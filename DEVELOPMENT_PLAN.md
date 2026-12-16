@@ -1,0 +1,14 @@
+# Plano incremental
+
+1. Fundação: preservar template, Git local, versão e dependências existentes. Implementada.
+2. Protótipo: câmera, movimento, calor, chunks, energia. Implementado; validar sensação em playtest.
+3. Mecânica: escala volumétrica, resistência, transparência, vapor e revelação. Implementação inicial; gotas e deformação local pendentes.
+4. Progressão: cinco ferramentas, seis melhorias, coleção, venda e metas. Implementação inicial orientada a dados.
+5. Mundo: costa procedural e estação menor. Conteúdo inicial; arte comercial e exploração demandam iteração.
+6. Multiplayer: TCP autoritativo direto 1–4. Testes locais automatizados; relay, Steam, perfis e reconexão pendentes.
+7. Persistência e interface: arquivos versionados e backup, menus PT/EN. Perfis convidados e localização integral pendentes.
+8. Polimento: modelos e áudio originais iniciais. UI final, animações, humor físico e paisagem comercial pendentes.
+9. Validação: executar domínio, transporte e build; ampliar Play Mode, redes adversas, soak e desempenho.
+10. Entrega: executável de desenvolvimento e documentação; aceite comercial depende das pendências registradas.
+
+Não expandir às oito regiões definitivas antes de validar diversão, rede e performance da costa. Próxima prioridade: playtest cooperativo, perfis estáveis e persistência de convidados, validação de colisões na autoridade, transporte modular, testes de carga e revisão visual.

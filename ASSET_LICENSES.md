@@ -1,0 +1,14 @@
+# Recursos e licenças
+
+Nenhum modelo, textura, áudio ou código extraído de jogos de referência foi usado. Nenhum asset externo foi baixado ou comprado nesta implementação.
+
+| Recurso | Origem | Condição |
+|---|---|---|
+| Geleiras, montanhas, base, veículos, ferramentas | Código procedural original no projeto | Sem licença de asset externo |
+| Shader de gelo | HLSL original, APIs URP | Código do projeto; dependência Unity |
+| Sons de motor, vento, passos e descoberta | Síntese procedural original | Sem gravações externas |
+| Fontes e primitivas padrão | Recursos embarcados Unity | Termos de uso da Unity |
+| URP 17.7.0, Input System 6.7.0 e demais pacotes do template | Instalação Unity / manifest existente | Consultar LICENSE.md e Third Party Notices nos pacotes |
+| Scripts e assets de tutorial do template | Template URP original preservado | Termos originais da Unity |
+
+Licença comercial do produto final, autoria da equipe, créditos e termos da versão do editor devem ser revisados pelo titular antes da publicação. Os pacotes existentes foram preservados, sem alegação de licença universal para redistribuição isolada de seus fontes.
