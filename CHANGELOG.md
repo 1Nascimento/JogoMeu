@@ -1,5 +1,9 @@
 # Histórico
 
+## Ajustes 0.4 — neve e secadores
+
+Removidos texto e barra de gelo restante da mira. Passos no gelo usam ruído filtrado com compressão e arrasto suaves de neve, sem o ataque seco anterior. Consumo do secador doméstico reduzido de 7 para 3,5 energia/s (cerca de 29 s de uso com carga básica); profissional de 9 para 5 (20 s). Catálogo salvo e valores padrão sincronizados.
+
 ## 0.4.0 — 16/12/2026
 
 Degelo circular por raio/alcance do equipamento em campo fino 512², interpolação de superfície e detalhe de malha local, substituindo rebaixamento por blocos de 3 m. Cinco rigs animados com modelos e sons próprios, ar quente, fogo/fumaça/luz e passos por superfície. Uma central acessível com sete setores substitui casinhas de serviços. Removido dinheiro instantâneo por gelo: m² concluídos e bônus ficam pendentes até relatório ao chefe no balcão correto. Relatórios não pagam duas vezes. Schema/protocolo 4, compressão limitada e migração 1–3. Validação: 36 checks, 17 Edit Mode, 5 Play Mode e quatro executáveis.

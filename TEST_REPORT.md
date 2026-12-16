@@ -1,5 +1,9 @@
 # Relatório de testes
 
+## Ajuste de passos, HUD e autonomia dos secadores
+
+Build Windows recompilada com sucesso e zero erros; 36 verificações de domínio/transporte aprovadas. Removidos texto/barra de gelo restante; passos de neve com ataque suave e ruído filtrado; catálogo salvo e padrão com consumo doméstico de 3,5 energia/s e profissional de 5. Testes Edit/Play e quatro processos abaixo referem-se à validação anterior da 0.4, não foram repetidos para este ajuste. A percepção do áudio ainda depende de avaliação humana.
+
 ## Versão 0.4 — ferramentas, degelo fino, central e relatórios
 
 Validado em 16/12/2026, Unity 6000.7.0f1 / Windows x64. Build atual: Builds/Windows.

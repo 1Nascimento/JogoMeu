@@ -216,7 +216,7 @@ namespace MeltAntarctica
                 Label(934,78,305,Text("ESTAÇÃO 02","STATION 02")+"   "+(p1*100).ToString("F1")+"%",small);Bar(934,108,300,p1,orange);Label(934,123,310,Text("Expedição ","Expedition ")+((p0+p1)*50).ToString("F1")+"% · "+session.snapshot.players.Length+"/4",small);
                 if(panel=="") {
                     Box(new Rect(638,352,4,16),Color.white);Box(new Rect(632,358,16,4),Color.white);
-                    if(aimedCell>=0){Label(520,397,260,aimedGround?Text("ÁREA LIMPA · terreno exposto","CLEARED · exposed ground"):Text("Gelo restante: ","Ice remaining: ")+(aimedRemaining*100).ToString("F0")+"%",small);if(!aimedGround)Bar(520,425,240,aimedRemaining,aqua);}
+                    if(aimedCell>=0&&aimedGround)Label(520,397,260,Text("ÁREA LIMPA · terreno exposto","CLEARED · exposed ground"),small);
                     Label(30,664,1200,Text("WASD mover · Shift correr · Espaço pular · Mouse aquecer · R recarregar · 1–5 ferramentas · Tab coleção · Esc menu","WASD move · Shift sprint · Space jump · Mouse heat · R recharge · 1–5 tools · Tab collection · Esc menu"),small);
                     var near=CentralLayout.Nearby(body.transform.position);if(near!=CentralStation.None)Label(350,550,800,"[E]  "+CentralLayout.Title(near,settings.english),heading);
                 }
