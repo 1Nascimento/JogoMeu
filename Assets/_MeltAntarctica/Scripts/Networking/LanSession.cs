@@ -7,7 +7,25 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public int protocol=2, id; public string type; public Command command; public ExpeditionState state; }
+    [Serializable] public class WireMessage { public int protocol=3, id; public string type; public Command command; public NetSnapshot snapshot; }
+    [Serializable] public class NetSnapshot
+    {
+        public float[] remaining;public Worker[] players;public bool secondRegion,coastReward,baseReward;public float elapsed;
+        public static NetSnapshot From(ExpeditionState state)
+        {
+            var result=new NetSnapshot{remaining=new float[state.ice.Length],players=state.players,secondRegion=state.secondRegion,coastReward=state.coastReward,baseReward=state.baseReward,elapsed=state.elapsed};
+            for(int i=0;i<result.remaining.Length;i++)result.remaining[i]=state.ice[i].remaining;
+            return result;
+        }
+        public ExpeditionState Apply(ExpeditionState current)
+        {
+            if(remaining==null||remaining.Length!=IceLandscape.Count)throw new System.IO.InvalidDataException("Invalid landscape snapshot");
+            foreach(float v in remaining)if(!Expedition.Finite(v)||v<0||v>1)throw new System.IO.InvalidDataException("Invalid melt value");
+            current=current??Expedition.Create();current.players=players;current.secondRegion=secondRegion;current.coastReward=coastReward;current.baseReward=baseReward;current.elapsed=elapsed;
+            for(int i=0;i<remaining.Length;i++)current.ice[i].remaining=remaining[i];
+            SaveStore.Validate(current);return current;
+        }
+    }
     public sealed class LanSession : IDisposable
     {
         public const int Port=28787;
@@ -32,7 +50,7 @@ namespace MeltAntarctica
                     if(length<2||length>131072) throw new System.IO.IOException("Invalid frame");
                     if(bytes.Count<length+4) break;
                     string json=Encoding.UTF8.GetString(bytes.GetRange(4,length).ToArray()); bytes.RemoveRange(0,length+4);
-                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=2) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
+                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=3) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
                 }
                 if(socket.Client.Poll(0,SelectMode.SelectRead)&&socket.Available==0) throw new System.IO.IOException("Disconnected");
             }
@@ -80,14 +98,14 @@ namespace MeltAntarctica
                         else authority.Apply(p.id,msg.command);
                     });
                     if(now-p.lastSeen>10) throw new System.IO.IOException("Timeout");
-                    if(now>=nextSnapshot) p.Send(new WireMessage {type="state",state=authority.state,id=p.id});
+                    if(now>=nextSnapshot) p.Send(new WireMessage {type="state",snapshot=NetSnapshot.From(authority.state),id=p.id});
                 } catch(Exception e) { status="Player "+p.id+": "+e.Message; p.Dispose(); peers.RemoveAt(i); authority.state.players=Array.FindAll(authority.state.players,w=>w.id!=p.id); }
             }
             if(IsHost) { snapshot=authority.state; if(now>=nextSnapshot) nextSnapshot=now+.2f; }
             else if(server!=null) try {
                 server.Receive(msg=> {
                     if(msg.type=="welcome") {localId=msg.id;status="Connected";}
-                    if(msg.type=="state") { SaveStore.Validate(msg.state); snapshot=msg.state; localId=msg.id; }
+                    if(msg.type=="state") {if(msg.snapshot==null)throw new System.IO.InvalidDataException("Missing snapshot");snapshot=msg.snapshot.Apply(snapshot);localId=msg.id;}
                 });
             } catch(Exception e) { status="Disconnected: "+e.Message; server.Dispose(); server=null; }
         }

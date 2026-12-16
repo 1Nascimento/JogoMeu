@@ -26,7 +26,7 @@ namespace MeltAntarctica.Editor
             var pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
             if(pipeline==null) {foreach(string guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset")) {var p=AssetDatabase.GUIDToAssetPath(guid);if(!p.Contains("Mobile")){pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(p);break;}}}
             if(pipeline!=null)GraphicsSettings.defaultRenderPipeline=pipeline;
-            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.2.0";
+            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.3.0";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             AssetDatabase.SaveAssets();Debug.Log("BETA_GENERATED "+Scene);
         }
@@ -52,6 +52,7 @@ namespace MeltAntarctica.Editor
             foreach(string shaderName in new[]{"Universal Render Pipeline/Lit","Universal Render Pipeline/Particles/Unlit"}) {
                 string materialPath="Assets/_MeltAntarctica/Resources/"+(shaderName.EndsWith("Lit")?"WorldLit":"Vapor")+".mat";
                 if(AssetDatabase.LoadAssetAtPath<Material>(materialPath)==null)AssetDatabase.CreateAsset(new Material(Shader.Find(shaderName)),materialPath);
+                if(shaderName.EndsWith("Unlit")){var vapor=AssetDatabase.LoadAssetAtPath<Material>(materialPath);BetaWorld.ConfigureVapor(vapor);EditorUtility.SetDirty(vapor);}
             }
             var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0];
             var so=new SerializedObject(settings);var list=so.FindProperty("m_AlwaysIncludedShaders");
@@ -67,7 +68,7 @@ namespace MeltAntarctica.Editor
             Directory.CreateDirectory("Builds/Windows");
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {scenes=new[]{Scene},locationPathName="Builds/Windows/MeltAntarctica.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
             Directory.CreateDirectory("TestResults");File.WriteAllText("TestResults/build.txt",report.summary.result+"\nErrors: "+report.summary.totalErrors+"\nBytes: "+report.summary.totalSize);
-            if(report.summary.result!=BuildResult.Succeeded)throw new Exception("Windows build failed");Debug.Log("WINDOWS_BUILD_SUCCEEDED");
+            if(report.summary.result!=BuildResult.Succeeded||report.summary.totalErrors>0)throw new Exception("Windows build contains errors (including shader compilation)");Debug.Log("WINDOWS_BUILD_SUCCEEDED");
         }
     }
 }

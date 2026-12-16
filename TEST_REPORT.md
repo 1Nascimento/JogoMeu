@@ -1,5 +1,25 @@
 # Relatório de testes
 
+## Versão 0.3 — mapa ampliado, neve física e degelo por partes
+
+Executado em 16/12/2026, Unity 6000.7.0f1 / Windows x64. Build atual em `Builds/Windows/`.
+
+| Verificação | Resultado |
+|---|---|
+| Regras e transporte (`BetaTests.Run`) | 30 verificações aprovadas |
+| Edit Mode | 10/10 testes aprovados |
+| Play Mode | 3/3 testes aprovados |
+| Build Windows | Succeeded, 0 erros, incluindo shaders |
+| Host e três clientes em processos distintos | 4 jogadores e 4.096 trechos sincronizados |
+
+Os testes novos verificam: terreno concluído continua sem gelo, sem novo gasto de energia nem pagamento; mapa superior a 30.000 m²; travas antigas de x/z ausentes nas validações de movimento; paredes de neve com altura e colisão físicas; migração de saves 1 e 2; transição visual intermediária de degelo; convergência exata a zero; collider final coincide com o solo exposto; terreno e bordas visíveis persistem.
+
+As capturas de inspeção incluem visão inicial, panorama, detalhe antes/depois e oito etapas da animação em `Docs/MeltFrames/`. O cenário descongelado das capturas é uma configuração controlada para inspeção visual, não uma partida humana; calor real, conclusão e replicação foram executados pelos testes automatizados. Render offscreen exclui o HUD. Não foi medido FPS de referência em 1080p nem realizado playtest humano prolongado.
+
+Durante a verificação foram encontrados e corrigidos: include URP ausente no shader de iluminação; criação do collider enquanto a malha ainda estava zerada; teste de solo posicionado na borda do laboratório, onde o raio acertava corretamente o telhado. O teste foi movido para terreno desocupado. A automação de build agora falha também com totalErrors > 0, pois a Unity pode indicar Succeeded mesmo com erro de shader. Os testes foram repetidos após as correções.
+
+Evidências: `Docs/Validation/excavation-EditMode.xml`, `excavation-PlayMode.xml`, `excavation-network-summary.txt`, `domain-tests.txt`, `build.txt` e hashes dos executáveis. A validação abaixo é histórica, de versões anteriores.
+
 ## Versão 0.2 — mapa congelado contínuo
 
 Executado em 16/12/2026, Unity 6000.7.0f1, Windows. A build em `Builds/Windows/` foi substituída pela versão 0.2.

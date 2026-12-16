@@ -5,11 +5,12 @@
 - Preservação do template Unity, Git local, ignore de caches e backup inicial.
 - Catálogo ScriptableObject com cinco ferramentas e seis categorias de melhoria.
 - Simulação autoritativa de calor, energia, dinheiro, vendas, coleção e bônus únicos.
-- Superfície de gelo contínua: 480 amostras, montanhas, vales, derretimento por redução local da espessura e MeshCollider atualizado.
+- Mapa ampliado de 36.864 m²: 4.096 partes, 64 setores, montanhas, vales, animação local de degelo e solo final sem gelo nem repetição de recompensas.
+- Limites físicos formados por neve visível; controlador sem travas de coordenadas.
 - Costa procedural, base, terminais, veículos, montanhas e estação desbloqueável.
 - Controlador FPS com Input System, HUD e menus iniciais PT/EN.
 - TCP direto para host + três convidados, snapshots e validações básicas.
-- Salvamento JSON versão 2, migração dos saves anteriores, backup e settings separados.
+- Salvamento JSON versão 3, migração de schemas 1/2, backup e settings separados.
 - Áudio sintetizado, vapor limitado e materiais originais.
 - Automação de cena, catálogo, validação, testes e build.
 
@@ -19,4 +20,4 @@ Arte e UI com acabamento comercial; localização integral; perfis persistentes 
 
 ## Validação executada
 
-Versão 0.2: 30 verificações de domínio/transporte aprovadas; 7 testes Edit Mode e 2 Play Mode aprovados; build Windows gerada sem erros; quatro executáveis independentes sincronizaram as 480 amostras do terreno contínuo. Os testes de dois e três executáveis pertencem à validação da versão 0.1. Capturas do novo mapa e de um trecho descongelado foram inspecionadas. Detalhes e limites em TEST_REPORT.md.
+Versão 0.3: 30 verificações de domínio/transporte, 10 testes Edit Mode e 3 Play Mode aprovados; build Windows sem erros, incluindo shaders; quatro executáveis independentes sincronizaram 4.096 trechos. Foram testados o estado final limpo sem repetição de calor/pagamento, animação intermediária, colisão no chão exposto, paredes físicas de neve e migração de saves. Detalhes e limites em TEST_REPORT.md.

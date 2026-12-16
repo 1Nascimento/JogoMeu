@@ -8,7 +8,7 @@
 - Configurações gráficas por preset; falta controle individual completo de resolução, partículas, sombras e distância.
 - Modelos, aurora e cenário são arte procedural inicial. Não representam qualidade visual final. Apenas subconjunto visual das descobertas planejadas.
 - Música e voz ainda não implementadas. Sons sintetizados precisam mixagem e variação. Gotas e física cômica estão pendentes. O gelo já é deformado localmente pelo calor.
-- Salvamento só persiste perfil do host na continuação. Schema 1 é migrado para 2 preservando a porcentagem por região; a localização exata dos antigos blocos não se aplica ao novo mapa. Não existe múltiplo slot nem Steam Cloud.
-- Terreno de gelo é um heightfield: permite rebaixar montanhas e abrir caminhos, mas não escavar túneis ou criar saliências. Colisões podem acompanhar a mudança visual com atraso de até cerca de 0,3 s. Montanhas de fundo e plataforma da base são cenário congelado permanente.
+- Salvamento só persiste perfil do host na continuação. Schemas 1 e 2 são migrados para 3 preservando a porcentagem por região; a distribuição espacial antiga é convertida para o mapa maior. Não existe múltiplo slot nem Steam Cloud.
+- Terreno usa trechos de altura com faces de corte: permite escavar até o solo, mas não túneis ou saliências. Colisões podem acompanhar a mudança visual com atraso de até cerca de 0,1 s. Montanhas de fundo, paredões de neve e plataforma da base são cenário permanente, fora do objetivo de degelo.
 - Snapshots completos a 5 Hz e envio TCP síncrono requerem profiling. Sem benchmark real em hardware intermediário.
 - Necessários playtests humanos de conforto, diversão, economia, reconexão, descoberta simultânea e quatro jogadores em PCs distintos.

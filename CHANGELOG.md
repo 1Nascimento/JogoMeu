@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.3.0 — 16/12/2026
+
+Área de degelo ampliada de 7.560 para 36.864 m². Removidas travas de coordenadas e barreira transparente; adicionados paredões físicos de neve e crista de neve na passagem regional. Implementadas 4.096 partes de gelo, interpolação de remoção por trecho, faces de escavação e solo permanentemente limpo ao finalizar. Calor, energia, vapor e pagamento são interrompidos sobre terreno concluído. Novos materiais procedurais com luz e sombra, textura circular de vapor, brilho térmico, indicador local no HUD, ferramentas menores e detalhes na base. Snapshot compacto de protocolo 3 e migração de saves 1/2 para schema 3. A validação de build agora rejeita também erros de shader mesmo se a Unity indicar Succeeded.
+
 ## 0.2.0 — 16/12/2026
 
 Substituídas geleiras isoladas por uma única superfície congelada com montanhas, vales e cobertura contínua. Calor agora deforma a espessura local do terreno e atualiza MeshCollider; o basalto aparece na superfície descongelada. Laboratório e estação soterrados e oito descobertas esparsas substituem o padrão de um prêmio por bloco. Adicionada migração de saves 1 → 2 com preservação econômica e da porcentagem regional; protocolo de rede 2 para o novo mapa.

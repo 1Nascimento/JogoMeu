@@ -21,6 +21,7 @@ namespace MeltAntarctica
         string panel="main",address="127.0.0.1",notice="",savePath,settingsPath;
         float yaw,pitch,vertical,nextInput,nextSave,notifyUntil,stepAt; int displayedTool=-1,lastDiscoveries; bool wasUnlocked;
         GUIStyle heading,bodyStyle,small,button,title; Texture2D pixel; float smokeEnd; bool smoke; int smokeMaxPlayers;
+        int aimedCell=-1;float aimedRemaining;bool aimedGround;
         public string Text(string pt,string en)=>settings.english?en:pt;
         Worker Me=>session?.snapshot==null?null:Array.Find(session.snapshot.players,w=>w.id==session.localId);
         void Awake()
@@ -41,11 +42,14 @@ namespace MeltAntarctica
             yield return new WaitForSeconds(1);StartGame(false,false);smokeEnd=float.MaxValue;
             yield return new WaitForSeconds(3);yield return new WaitForEndOfFrame();CaptureWorldFrame(Path.Combine(directory,"coast.png"));
             Vector3 eye=view.transform.position;Quaternion rotation=view.transform.rotation;
-            view.transform.position=new Vector3(21,34,-28);view.transform.LookAt(new Vector3(0,6,23));if(toolRoot!=null)toolRoot.gameObject.SetActive(false);
+            panel="capture";view.transform.position=new Vector3(43,53,-32);view.transform.LookAt(new Vector3(0,4,48));if(toolRoot!=null)toolRoot.gameObject.SetActive(false);
             CaptureWorldFrame(Path.Combine(directory,"landscape-overview.png"));
-            foreach(var cell in session.authority.state.ice)if(cell.position.x>-12&&cell.position.x<14&&cell.position.z<20)cell.remaining=.04f;
-            world.landscape.Sync(session.authority.state,true);CaptureWorldFrame(Path.Combine(directory,"landscape-thawed.png"));
-            view.transform.SetPositionAndRotation(eye,rotation);if(toolRoot!=null)toolRoot.gameObject.SetActive(true);
+            view.transform.position=new Vector3(13,7,0);view.transform.LookAt(new Vector3(0,.3f,12));CaptureWorldFrame(Path.Combine(directory,"melt-detail-before.png"));
+            foreach(var cell in session.authority.state.ice)if(Vector2.Distance(new Vector2(cell.position.x,cell.position.z),new Vector2(0,12))<9)cell.remaining=0;
+            for(int i=0;i<8;i++){yield return new WaitForSeconds(.12f);CaptureWorldFrame(Path.Combine(directory,"melt-frame-"+i.ToString("D2")+".png"));}
+            world.landscape.Sync(session.authority.state,true);CaptureWorldFrame(Path.Combine(directory,"melt-detail-after.png"));
+            view.transform.position=new Vector3(43,53,-32);view.transform.LookAt(new Vector3(0,4,48));CaptureWorldFrame(Path.Combine(directory,"landscape-thawed.png"));
+            view.transform.SetPositionAndRotation(eye,rotation);panel="";if(toolRoot!=null)toolRoot.gameObject.SetActive(true);
             yield return new WaitForSeconds(2);Debug.Log("CAPTURE_BETA_SUCCESS");Application.Quit(0);
         }
         void CaptureWorldFrame(string path)
@@ -73,15 +77,16 @@ namespace MeltAntarctica
         {
             world=new GameObject("Aurora coast / generated beta").AddComponent<BetaWorld>();world.Generate(state);
             var p=new GameObject("Local worker");p.transform.SetParent(world.transform);p.transform.position=new Vector3(0,1,-12);
-            body=p.AddComponent<CharacterController>();body.height=1.8f;body.radius=.32f;body.center=Vector3.zero;body.stepOffset=.35f;
-            var c=new GameObject("First person view");c.transform.SetParent(p.transform,false);c.transform.localPosition=Vector3.up*.65f;view=c.AddComponent<Camera>();view.nearClipPlane=.07f;view.farClipPlane=250;view.fieldOfView=settings.fov;view.backgroundColor=new Color(.055f,.12f,.23f);view.clearFlags=CameraClearFlags.Skybox;c.AddComponent<AudioListener>();
+            body=p.AddComponent<CharacterController>();body.height=1.8f;body.radius=.32f;body.center=Vector3.zero;body.stepOffset=.35f;body.slopeLimit=42;
+            var c=new GameObject("First person view");c.transform.SetParent(p.transform,false);c.transform.localPosition=Vector3.up*.65f;view=c.AddComponent<Camera>();view.nearClipPlane=.07f;view.farClipPlane=420;view.fieldOfView=settings.fov;view.backgroundColor=new Color(.055f,.12f,.23f);view.clearFlags=CameraClearFlags.Skybox;c.AddComponent<AudioListener>();
             motor=c.AddComponent<AudioSource>();motor.loop=true;motor.clip=Tone(90,1,true);motor.Play();motor.volume=0;
             wind=c.AddComponent<AudioSource>();wind.loop=true;wind.clip=Tone(25,3,true);wind.volume=.08f*settings.ambient;wind.Play();
             feedback=c.AddComponent<AudioSource>();chime=Tone(660,.22f,false);step=Tone(60,.11f,true);
             var effect=new GameObject("Pooled melt vapor");effect.transform.SetParent(world.transform);steam=effect.AddComponent<ParticleSystem>();
-            var main=steam.main;main.startLifetime=.6f;main.startSpeed=.7f;main.startSize=.15f;main.startColor=new Color(.7f,.93f,1,.4f);main.maxParticles=80;main.simulationSpace=ParticleSystemSimulationSpace.World;
-            var emission=steam.emission;emission.rateOverTime=0;var shape=steam.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=.2f;
-            var renderer=steam.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));renderer.sharedMaterial.color=new Color(.7f,.95f,1,.3f);
+            var main=steam.main;main.startLifetime=.8f;main.startSpeed=.65f;main.startSize=new ParticleSystem.MinMaxCurve(.06f,.22f);main.startColor=new Color(.86f,.94f,1,.28f);main.maxParticles=96;main.simulationSpace=ParticleSystemSimulationSpace.World;
+            var emission=steam.emission;emission.rateOverTime=0;var shape=steam.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.radius=.14f;shape.angle=23;steam.transform.rotation=Quaternion.Euler(-90,0,0);
+            var renderer=steam.GetComponent<ParticleSystemRenderer>();var vapor=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));BetaWorld.ConfigureVapor(vapor);
+            var round=new Texture2D(32,32,TextureFormat.RGBA32,false);var pixels=new Color[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float a=Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(15.5f,15.5f))/15.5f);pixels[y*32+x]=new Color(1,1,1,a*a);}round.SetPixels(pixels);round.Apply();vapor.SetTexture("_BaseMap",round);renderer.sharedMaterial=vapor;
             if(Me!=null)body.transform.position=Me.position;
             nextSave=Time.unscaledTime+30;lastDiscoveries=Me?.discoveries??0;wasUnlocked=state.secondRegion;
         }
@@ -119,9 +124,15 @@ namespace MeltAntarctica
                 for(int i=0;i<5;i++)if(Keyboard.current[(Key)((int)Key.Digit1+i)].wasPressedThisFrame)session.Send(new Command{kind="equip",value=i});
             }
             if(displayedTool!=me.tool)BuildTool(me.tool);
-            if(toolRoot!=null) {toolRoot.localPosition=new Vector3(.31f,-.29f,.55f)+Vector3.up*(heat?Mathf.Sin(Time.time*35)*.003f:0);}
-            motor.volume=Mathf.Lerp(motor.volume,heat&&me.energy>0?.18f*settings.effects:0,Time.deltaTime*10);motor.pitch=.8f+me.tool*.16f;wind.volume=.1f*settings.ambient;
-            if(heat&&me.energy>0&&Physics.Raycast(view.transform.position,view.transform.forward,out var hit,20)) {steam.transform.position=hit.point;steam.Emit(2);}
+            if(toolRoot!=null) {toolRoot.localPosition=new Vector3(.27f,-.24f,.52f)+Vector3.up*(heat?Mathf.Sin(Time.time*35)*.002f:0);}
+            motor.pitch=.8f+me.tool*.16f;wind.volume=.1f*settings.ambient;
+            var spec=(catalog==null?EquipmentCatalog.Defaults():catalog.tools)[me.tool];Vector3 meltPoint=Vector3.zero;
+            bool aimed=IceLandscape.Trace(session.snapshot,view.transform.position,view.transform.forward,spec.range+me.Level(1)*1.5f,out meltPoint);
+            aimedCell=aimed?IceLandscape.CellAt(meltPoint.x,meltPoint.z):-1;aimedGround=aimedCell>=0&&session.snapshot.ice[aimedCell].remaining==0;aimedRemaining=aimedCell>=0?session.snapshot.ice[aimedCell].remaining:0;
+            bool melting=heat&&me.energy>0&&aimed&&IceLandscape.MeltableAt(session.snapshot,meltPoint.x,meltPoint.z);
+            motor.volume=Mathf.Lerp(motor.volume,melting?.18f*settings.effects:0,Time.deltaTime*10);
+            if(melting) {steam.transform.position=meltPoint;steam.Emit(2);}
+            world.landscape.SetHeat(meltPoint,spec.radius*(1+me.Level(2)*.22f),melting);
             world.Sync(session.snapshot,session.localId);
             if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Descoberta recuperada! Venda na base.","Discovery recovered! Sell at base."));feedback.PlayOneShot(chime,settings.effects);}
             if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · +$300","STATION 02 UNLOCKED · +$300"));feedback.PlayOneShot(chime,settings.effects);}
@@ -136,20 +147,20 @@ namespace MeltAntarctica
             if(body.isGrounded) {vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=6;}
             vertical=Mathf.Max(-10,vertical-18*Time.deltaTime);
             var motion=body.transform.TransformDirection(axis)*(k.leftShiftKey.isPressed?8:4.5f);motion.y=vertical;body.Move(motion*Time.deltaTime);
-            var pos=body.transform.position;pos.x=Mathf.Clamp(pos.x,-52,52);pos.z=Mathf.Clamp(pos.z,-30,60);if(!session.snapshot.secondRegion)pos.z=Mathf.Min(pos.z,28.5f);if(pos.y<.9f)pos.y=1;body.transform.position=pos;
             if(axis.sqrMagnitude>.1f&&body.isGrounded&&Time.time>stepAt) {feedback.PlayOneShot(step,.18f*settings.effects);stepAt=Time.time+.42f;}
         }
         void BuildTool(int index)
         {
             if(toolRoot!=null)Destroy(toolRoot.gameObject);displayedTool=index;
             toolRoot=new GameObject("Equipment visual "+index).transform;toolRoot.SetParent(view.transform,false);toolRoot.localPosition=new Vector3(.31f,-.29f,.55f);
-            var colors=new[]{world.orange,world.snow,world.cyan,world.metal,world.orange};float width=.17f+index*.035f;
-            world.Shape(PrimitiveType.Cylinder,"Heat barrel",Vector3.zero,new Vector3(width,.19f+index*.04f,width),colors[index],false,toolRoot).transform.localRotation=Quaternion.Euler(90,0,0);
-            world.Shape(PrimitiveType.Cube,"Grip",new Vector3(0,-.15f,-.06f),new Vector3(.09f,.23f,.12f),world.dark,false,toolRoot);
-            world.Shape(PrimitiveType.Cylinder,"Nozzle",new Vector3(0,0,.22f+index*.03f),new Vector3(width*.8f,.05f,width*.8f),world.dark,false,toolRoot).transform.localRotation=Quaternion.Euler(90,0,0);
+            var colors=new[]{world.snow,world.orange,world.cyan,world.metal,world.orange};float width=.105f+index*.024f;
+            world.Shape(PrimitiveType.Cylinder,"Heat barrel",Vector3.zero,new Vector3(width,.115f+index*.03f,width),colors[index],false,toolRoot).transform.localRotation=Quaternion.Euler(90,0,0);
+            world.Shape(PrimitiveType.Cube,"Grip",new Vector3(0,-.1f,-.04f),new Vector3(.065f,.16f,.08f),world.orange,false,toolRoot);
+            world.Shape(PrimitiveType.Cylinder,"Nozzle",new Vector3(0,0,.15f+index*.03f),new Vector3(width*.8f,.035f,width*.8f),world.dark,false,toolRoot).transform.localRotation=Quaternion.Euler(90,0,0);
             for(int i=0;i<=index;i++)world.Shape(PrimitiveType.Cube,"Thermal indicator",new Vector3(width*.5f,.04f,-.12f+i*.055f),new Vector3(.025f,.04f,.026f),world.cyan,false,toolRoot);
             if(index>=2)world.Shape(PrimitiveType.Sphere,"Energy reservoir",new Vector3(-.13f,-.08f,-.14f),new Vector3(.16f,.22f,.16f),world.orange,false,toolRoot);
             if(index==4)world.Shape(PrimitiveType.Cylinder,"Auxiliary heat chamber",new Vector3(.12f,0,0),new Vector3(.12f,.23f,.12f),world.metal,false,toolRoot).transform.localRotation=Quaternion.Euler(90,0,0);
+            foreach(var renderer in toolRoot.GetComponentsInChildren<Renderer>())renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         void Notify(string message) {notice=message;notifyUntil=Time.unscaledTime+6;}
         void Lock(bool value) {Cursor.lockState=value?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!value;}
@@ -197,6 +208,7 @@ namespace MeltAntarctica
                 Label(934,78,305,Text("ESTAÇÃO 02","STATION 02")+"   "+(p1*100).ToString("F1")+"%",small);Bar(934,108,300,p1,orange);Label(934,123,310,Text("Expedição ","Expedition ")+((p0+p1)*50).ToString("F1")+"% · "+session.snapshot.players.Length+"/4",small);
                 if(panel=="") {
                     Box(new Rect(638,352,4,16),Color.white);Box(new Rect(632,358,16,4),Color.white);
+                    if(aimedCell>=0){Label(520,397,260,aimedGround?Text("ÁREA LIMPA · terreno exposto","CLEARED · exposed ground"):Text("Gelo restante: ","Ice remaining: ")+(aimedRemaining*100).ToString("F0")+"%",small);if(!aimedGround)Bar(520,425,240,aimedRemaining,aqua);}
                     Label(30,664,1200,Text("WASD mover · Shift correr · Espaço pular · Mouse aquecer · R recarregar · 1–5 ferramentas · Tab coleção · Esc menu","WASD move · Shift sprint · Space jump · Mouse heat · R recharge · 1–5 tools · Tab collection · Esc menu"),small);
                     if(Vector3.Distance(body.transform.position,new Vector3(0,1,-12))<13)Label(410,550,550,Text("[E]  TERMINAIS DA EXPEDIÇÃO","[E]  EXPEDITION TERMINALS"),heading);
                 }

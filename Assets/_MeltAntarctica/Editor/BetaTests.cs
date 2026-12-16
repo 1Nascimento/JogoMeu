@@ -22,7 +22,7 @@ namespace MeltAntarctica.Editor
             Check(!g.Apply(0,new Command{kind="input",position=new Vector3(float.NaN,1,0)}),"NaN movement rejected");
             Check(!g.Apply(0,new Command{kind="input",position=new Vector3(40,1,0)}),"Teleport rejected");
             w.position=new Vector3(0,1,32);Check(!g.Apply(0,new Command{kind="buy",value=2}),"Remote purchase rejected");
-            w.position=new Vector3(0,1,29);Check(!g.Apply(0,new Command{kind="input",position=new Vector3(0,1,30)}),"Locked region movement rejected");
+            w.position=new Vector3(0,25,89);Check(g.Apply(0,new Command{kind="input",position=new Vector3(0,25,90)}),"No invisible region coordinate barrier");
             g=new Expedition();w=g.AddPlayer(0);var ice=g.state.ice[0];Aim(g,w,ice);w.heating=true;g.Tick(.1f);
             Check(ice.remaining<1&&ice.remaining>0,"Gradual melting");float first=1-ice.remaining;
             ice.remaining=1;ice.resistance*=2;g.Tick(.1f);Check(Mathf.Abs((1-ice.remaining)*2-first)<.0001f,"Thermal resistance");

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2,4048494">
+  <test-suite type="TestSuite" id="1011" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2.404849" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1016" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2.397136" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="36220" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1017" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2.396727" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1018" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2.396455" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1012" name="WorldTests" fullname="MeltAntarctica.Tests.WorldTests" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:33Z" duration="2.395261" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1015" name="MeltAnimationInterpolatesThenLeavesEmptyGround" fullname="MeltAntarctica.Tests.WorldTests.MeltAnimationInterpolatesThenLeavesEmptyGround" methodname="MeltAnimationInterpolatesThenLeavesEmptyGround" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="648282083" result="Passed" start-time="2026-12-16 06:11:31Z" end-time="2026-12-16 06:11:32Z" duration="1.152813" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="MeltingLowersContinuousSurfaceAndRefreshesCollision" fullname="MeltAntarctica.Tests.WorldTests.MeltingLowersContinuousSurfaceAndRefreshesCollision" methodname="MeltingLowersContinuousSurfaceAndRefreshesCollision" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1392247045" result="Passed" start-time="2026-12-16 06:11:32Z" end-time="2026-12-16 06:11:33Z" duration="0.648717" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="SoloEntryCreatesControllablePlayerAndWorld" fullname="MeltAntarctica.Tests.WorldTests.SoloEntryCreatesControllablePlayerAndWorld" methodname="SoloEntryCreatesControllablePlayerAndWorld" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="330735997" result="Passed" start-time="2026-12-16 06:11:33Z" end-time="2026-12-16 06:11:33Z" duration="0.577565" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

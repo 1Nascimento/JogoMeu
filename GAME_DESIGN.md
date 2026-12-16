@@ -1,4 +1,4 @@
-# Melt Antarctica — design 0.2
+# Melt Antarctica — design 0.3
 
 ## Identidade
 
@@ -12,7 +12,7 @@ Cinco ferramentas iniciais: secador doméstico (grátis, 1×), profissional ($15
 
 ## Mundo da implementação inicial
 
-Costa Aurora: paisagem inteiramente congelada, com mantos de gelo contínuos, vales e montanhas de até cerca de 30 m na área explorável; picos maiores ao fundo. A base inicial tem três terminais. Laboratório e segunda estação ficam soterrados. O jogador abre depressões e caminhos no gelo em vez de limpar peças isoladas. O terreno usa 480 amostras de espessura sem separações visíveis entre elas. Resistência inicial 1 na costa e 4 na estação. Passagem abre em 65% do volume costeiro removido e paga $300. Concluir costa paga $1000; estação, $2500. Metas são compartilhadas; renda por trabalho é individual.
+Costa Aurora e estação ocupam uma área de degelo de 192 × 192 m, com mantos contínuos, vales, encostas e montanhas. Paredões de neve visíveis delimitam o mapa; não há travas artificiais nos eixos de movimento. O jogador abre cortes locais no gelo, observa a espessura ser removida e deixa terreno mineral exposto. Cada trecho concluído fica vazio de gelo e não recebe mais calor nem paga novamente. A mira mostra progresso local e conclusão. O terreno tem 4.096 trechos organizados em 64 setores de malha, com relevo contínuo inicial e faces laterais nas escavações. Resistência inicial 1 na costa e 4 na estação. A crista de neve da segunda região abaixa ao desbloquear em 65% de conclusão da costa, com bônus de $300. Concluir costa paga $1000; estação, $2500. Metas são compartilhadas; renda por trabalho é individual.
 
 Cada amostra completamente descongelada paga até $90, em parcelas durante o trabalho. Existem oito descobertas fixas e esparsas, sem uma recompensa escondida em cada trecho. Estruturas soterradas maiores são pontos de exploração. Recuperação concede de $35 a $210 em carga. Arquivo de coleção registra tipos por bits. O catálogo de objetos necessita expansão com descrições, arte e história específicas.
 

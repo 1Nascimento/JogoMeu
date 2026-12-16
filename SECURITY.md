@@ -2,6 +2,8 @@
 
 Host decide saldo, compras, níveis, equipamento, energia, gelo, recompensas e abertura das regiões. ID do remetente vem do socket. Compras duplicadas, equipamento não adquirido, índices inválidos, NaN, teleporte e distância dos terminais são rejeitados. Descobertas e bônus têm transição única. Clientes não enviam dinheiro, preço, dano ou ID de recompensa.
 
+Na versão 0.3, a autoridade verifica se o trecho atingido ainda possui gelo antes de consumir energia ou distribuir pagamento. Remaining = 0 é persistente e não é regenerado pela simulação. Limites visíveis são geometria física de neve; as antigas travas de coordenadas do controlador foram removidas. O protocolo 3 transmite frações de degelo compactas e reconstrói a geometria estática localmente. Todos os peers devem usar a mesma versão.
+
 TCP: versão de protocolo, limite de frame 128 KiB, buffer disponível 256 KiB, até 32 mensagens processadas por poll, 45 solicitações/segundo, máximo quatro operadores, timeout de inatividade de 10 segundos. Conexão usa IP numérico e timeout de dois segundos. Não se altera firewall nem configurações do sistema. Arquivos carregados passam por validação estrutural e de limites; backup é tentado em caso de corrupção.
 
 ## Limitações reais

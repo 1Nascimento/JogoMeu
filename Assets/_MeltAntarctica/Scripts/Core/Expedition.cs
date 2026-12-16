@@ -24,7 +24,7 @@ namespace MeltAntarctica
     }
     [Serializable] public class ExpeditionState
     {
-        public int version=2; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
+        public int version=3; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
         public bool secondRegion, coastReward, baseReward; public float elapsed;
     }
     [Serializable] public class Command
@@ -35,17 +35,29 @@ namespace MeltAntarctica
     {
         public ExpeditionState state; public readonly ToolSpec[] tools;
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
-        public static ExpeditionState Create(int version=2)
+        public static ExpeditionState Create(int version=3)
         {
-            if(version==2) {
+            if(version==3) {
                 var landscape=new ExpeditionState {ice=new IceState[IceLandscape.Count]};
                 for(int i=0;i<landscape.ice.Length;i++) {
                     Vector3 p=IceLandscape.Center(i);int region=i<IceLandscape.Columns*IceLandscape.CoastRows?0:1;
                     landscape.ice[i]=new IceState {id=i,region=region,position=p,size=IceLandscape.InitialDepth(p.x,p.z),resistance=region==0?1:4,loot=0};
                 }
                 // Sparse expedition landmarks, rather than a prize inside every ice cell.
-                foreach(int id in new[]{0,66,104,171,229,307,378,445})landscape.ice[id].loot=1+(id%6);
+                foreach(int id in new[]{0,397,794,1142,1646,2407,3052,3659})landscape.ice[id].loot=1+(id%6);
                 return landscape;
+            }
+            if(version==2) {
+                var old=new ExpeditionState{version=2,ice=new IceState[480]};
+                for(int i=0;i<480;i++) {
+                    int row=i/24;var p=new Vector3(-54+(i%24+.5f)*4.5f,0,row<12?-6+(row+.5f)*3:30+(row-12+.5f)*4.25f);
+                    float mountains=IceLandscape.Peak(p.x,p.z,-34,15,13,17,22)+IceLandscape.Peak(p.x,p.z,34,24,15,20,27)+IceLandscape.Peak(p.x,p.z,-23,51,16,15,24)+IceLandscape.Peak(p.x,p.z,42,55,16,18,18);
+                    float folds=.65f*Mathf.Sin(p.x*.19f+p.z*.14f)+.4f*Mathf.Cos(p.x*.33f-p.z*.18f);
+                    float depth=Mathf.Max(.8f,2.3f+mountains+folds);
+                    old.ice[i]=new IceState{id=i,position=p,region=row<12?0:1,size=depth,resistance=row<12?1:4};
+                }
+                foreach(int i in new[]{0,66,104,171,229,307,378,445})old.ice[i].loot=1+i%6;
+                return old;
             }
             var rng=new System.Random(2087); var s=new ExpeditionState { version=1,ice=new IceState[84] };
             for(int i=0;i<s.ice.Length;i++) {
@@ -69,13 +81,12 @@ namespace MeltAntarctica
             return total>0?1-left/total:0;
         }
         public static bool Finite(float n) => !float.IsNaN(n)&&!float.IsInfinity(n);
-        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<65&&p.z>-35&&p.z<65&&p.y>0&&p.y<80;
+        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<300&&p.y>0&&p.y<150;
         public bool Apply(int id, Command c, float budget=.1f)
         {
             var w=Player(id); if(w==null||c==null) return false;
             if(c.kind=="input") {
                 if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>11*budget+.3f) return false;
-                if(!state.secondRegion&&c.position.z>29) return false;
                 w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat; w.reload=c.reload; return true;
             }
             if(c.kind=="equip"&&c.value>=0&&c.value<tools.Length&&(w.owned&(1<<c.value))!=0) { w.tool=c.value; return true; }
@@ -100,17 +111,21 @@ namespace MeltAntarctica
                 var t=tools[w.tool]; float capacity=100+25*w.Level(4);
                 if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f)); continue; }
                 if(w.energy<=0) continue;
-                w.energy=Mathf.Max(0,w.energy-dt*t.drain/(1+w.Level(3)*.3f));
                 Vector3 origin=w.position+Vector3.up*.65f, dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
                 float range=t.range+w.Level(1)*1.5f, radius=t.radius*(1+w.Level(2)*.22f);
                 if(!IceLandscape.Trace(state,origin,dir,range,out var hit))continue;
-                if(IceLandscape.Thickness(state,hit.x,hit.z)<.00001f)continue;
-                foreach(var ice in state.ice) {
+                if(!IceLandscape.MeltableAt(state,hit.x,hit.z))continue;
+                w.energy=Mathf.Max(0,w.energy-dt*t.drain/(1+w.Level(3)*.3f));
+                int minX=Mathf.Clamp(Mathf.FloorToInt((hit.x-radius-IceLandscape.MinX)/IceLandscape.Width),0,IceLandscape.Columns-1),maxX=Mathf.Clamp(Mathf.FloorToInt((hit.x+radius-IceLandscape.MinX)/IceLandscape.Width),0,IceLandscape.Columns-1);
+                int minZ=Mathf.Clamp(Mathf.FloorToInt((hit.z-radius-IceLandscape.Front)/IceLandscape.Width),0,IceLandscape.Rows-1),maxZ=Mathf.Clamp(Mathf.FloorToInt((hit.z+radius-IceLandscape.Front)/IceLandscape.Width),0,IceLandscape.Rows-1);
+                for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++) {
+                    var ice=state.ice[z*IceLandscape.Columns+x];
                     if(ice.remaining<=0||(ice.region==1&&!state.secondRegion)) continue;
                     float influence=IceLandscape.Influence(ice.id,hit.x,hit.z,radius);
                     if(influence<=0)continue;
                     float before=ice.remaining;
-                    ice.remaining=Mathf.Max(0,before-dt*t.power*(1+w.Level(0)*.35f)*influence/(ice.resistance*ice.size*6));
+                    ice.remaining=Mathf.Max(0,before-dt*t.power*(1+w.Level(0)*.35f)*influence/(ice.resistance*ice.size*4));
+                    if(ice.remaining<.00001f)ice.remaining=0;
                     // Fractional rewards accumulate through deterministic integer thresholds.
                     w.money+=Mathf.FloorToInt((1-ice.remaining)*90)-Mathf.FloorToInt((1-before)*90);
                     if(before>0&&ice.remaining==0&&ice.loot>0) { w.cargo+=ice.loot*35; w.discoveries|=1<<ice.loot; }
@@ -125,7 +140,7 @@ namespace MeltAntarctica
     {
         public static void Validate(ExpeditionState s)
         {
-            if(s==null||(s.version!=1&&s.version!=2)||s.ice==null||s.ice.Length!=(s.version==1?84:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
+            if(s==null||(s.version<1||s.version>3)||s.ice==null||s.ice.Length!=(s.version==1?84:s.version==2?480:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
             var canonical=Expedition.Create(s.version);
             for(int i=0;i<s.ice.Length;i++) {
                 var c=s.ice[i]; var b=canonical.ice[i];
@@ -150,11 +165,11 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Migrate(ExpeditionState old)
         {
-            if(old.version==2)return old;
+            if(old.version==3)return old;
             Validate(old);var current=Expedition.Create();current.players=old.players;current.elapsed=old.elapsed;
             current.secondRegion=old.secondRegion;current.coastReward=old.coastReward;current.baseReward=old.baseReward;
             for(int region=0;region<2;region++) {
-                float total=0,left=0;foreach(var c in old.ice)if(c.region==region){float volume=c.size*c.size*c.size;total+=volume;left+=volume*c.remaining;}
+                float total=0,left=0;foreach(var c in old.ice)if(c.region==region){float volume=old.version==1?c.size*c.size*c.size:c.size*4.5f*(c.id/24<12?3:4.25f);total+=volume;left+=volume*c.remaining;}
                 foreach(var c in current.ice)if(c.region==region)c.remaining=left/total;
             }
             // Preserve income/equipment/collection; restart at camp rather than inside a new mountain.

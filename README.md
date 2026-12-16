@@ -1,6 +1,8 @@
-# Melt Antarctica · beta de desenvolvimento 0.2
+# Melt Antarctica · beta de desenvolvimento 0.3
 
-O mapa agora é uma paisagem congelada contínua, com vales, montanhas e instalações soterradas. Aquecer rebaixa a superfície e abre caminho pelo gelo; não há mais peças isoladas que encolhem. Saves antigos são convertidos preservando dinheiro, equipamentos e progresso percentual por região. Use o mesmo executável atualizado em todos os participantes do cooperativo.
+O mapa tem 192 × 192 m de área de degelo, quase cinco vezes a área anterior, com limites formados por paredões de neve visíveis. As travas de coordenadas foram removidas do controlador. O degelo acontece em trechos animados: a espessura baixa até o chão, aparece solo exposto e a área fica permanentemente limpa, sem consumir energia nem gerar novos pagamentos. A mira mostra a porcentagem restante ou “ÁREA LIMPA”.
+
+Saves antigos são convertidos preservando dinheiro, equipamentos e progresso percentual por região. Para explorar toda a versão ampliada inicialmente congelada, escolha uma nova expedição; Continuar mantém a conclusão anterior. Use a mesma build atualizada em todos os participantes do cooperativo.
 
 Projeto Unity **6000.7.0f1**, Windows x64, URP 17.7.0 e Input System 6.7.0 já presentes no template. A versão do editor foi preservada. Pasta real: `MeltAntartica`.
 
