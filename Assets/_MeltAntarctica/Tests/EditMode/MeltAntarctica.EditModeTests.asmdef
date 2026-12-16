@@ -1,0 +1,6 @@
+{
+  "name": "MeltAntarctica.EditModeTests",
+  "references": ["MeltAntarctica.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

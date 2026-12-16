@@ -11,3 +11,4 @@
 *.user
 *.tmp
 /TestResults/
+/.validation-project/

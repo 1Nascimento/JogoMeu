@@ -1,0 +1,141 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace MeltAntarctica
+{
+    [Serializable] public class ToolSpec
+    {
+        public string pt, en; public int price; public float power, range, radius, drain;
+        public ToolSpec(string p, string e, int c, float h, float r, float a, float d) { pt=p; en=e; price=c; power=h; range=r; radius=a; drain=d; }
+    }
+    [Serializable] public class Worker
+    {
+        public int id, money, tool, owned=1, cargo, discoveries;
+        public int[] upgrades = new int[30];
+        public Vector3 position = new Vector3(0,1,-12);
+        public float yaw, pitch, energy=100;
+        public bool heating, reload;
+        public int Level(int category) => upgrades[tool*6+category];
+    }
+    [Serializable] public class IceState
+    {
+        public int id, region, loot; public Vector3 position; public float size, resistance, remaining=1;
+    }
+    [Serializable] public class ExpeditionState
+    {
+        public int version=1; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
+        public bool secondRegion, coastReward, baseReward; public float elapsed;
+    }
+    [Serializable] public class Command
+    {
+        public string kind; public int value; public Vector3 position; public float yaw, pitch; public bool heat, reload;
+    }
+    public sealed class Expedition
+    {
+        public ExpeditionState state; public readonly ToolSpec[] tools;
+        public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
+        public static ExpeditionState Create()
+        {
+            var rng=new System.Random(2087); var s=new ExpeditionState { ice=new IceState[84] };
+            for(int i=0;i<s.ice.Length;i++) {
+                int region=i<60?0:1, n=region==0?i:i-60;
+                s.ice[i]=new IceState { id=i,region=region,loot=i%4==0?1+(i/4)%6:0,
+                    position=new Vector3((n%10-4.5f)*3.5f,0,(region==0?2:40)+(n/10)*3.7f),
+                    size=1.8f+(float)rng.NextDouble()*1.2f,resistance=region==0?(i%3==0?3:1):8 };
+            }
+            return s;
+        }
+        public Worker AddPlayer(int id)
+        {
+            if(state.players.Length>=4) return null;
+            var w=new Worker { id=id, position=new Vector3(id*1.5f,1,-12) };
+            var list=new System.Collections.Generic.List<Worker>(state.players) { w }; state.players=list.ToArray(); return w;
+        }
+        public Worker Player(int id) => Array.Find(state.players,w=>w.id==id);
+        public float Progress(int region)
+        {
+            float total=0,left=0; foreach(var c in state.ice) if(c.region==region) { float v=c.size*c.size*c.size; total+=v; left+=v*c.remaining; }
+            return total>0?1-left/total:0;
+        }
+        public static bool Finite(float n) => !float.IsNaN(n)&&!float.IsInfinity(n);
+        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<65&&p.z>-35&&p.z<65&&p.y>0&&p.y<12;
+        public bool Apply(int id, Command c, float budget=.1f)
+        {
+            var w=Player(id); if(w==null||c==null) return false;
+            if(c.kind=="input") {
+                if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>11*budget+.3f) return false;
+                if(!state.secondRegion&&c.position.z>29) return false;
+                w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat; w.reload=c.reload; return true;
+            }
+            if(c.kind=="equip"&&c.value>=0&&c.value<tools.Length&&(w.owned&(1<<c.value))!=0) { w.tool=c.value; return true; }
+            // All economic operations require physical proximity to the expedition base.
+            if(Vector3.Distance(w.position,new Vector3(0,1,-12))>13) return false;
+            if(c.kind=="buy"&&c.value>0&&c.value<tools.Length) {
+                int bit=1<<c.value; if((w.owned&bit)!=0||w.money<tools[c.value].price) return false;
+                w.money-=tools[c.value].price; w.owned|=bit; w.tool=c.value; return true;
+            }
+            if(c.kind=="upgrade"&&c.value>=0&&c.value<6) {
+                int idx=w.tool*6+c.value, level=w.upgrades[idx], cost=UpgradeCost(w,c.value);
+                if(level>=5||w.money<cost) return false; w.money-=cost; w.upgrades[idx]++; return true;
+            }
+            if(c.kind=="sell"&&w.cargo>0) { w.money+=w.cargo; w.cargo=0; return true; }
+            return false;
+        }
+        public int UpgradeCost(Worker w,int category) => (int)(65*(w.tool+1)*Math.Pow(1.8,w.upgrades[w.tool*6+category]));
+        public void Tick(float dt)
+        {
+            dt=Mathf.Clamp(dt,0,.1f); state.elapsed+=dt;
+            foreach(var w in state.players) {
+                var t=tools[w.tool]; float capacity=100+25*w.Level(4);
+                if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f)); continue; }
+                if(w.energy<=0) continue;
+                w.energy=Mathf.Max(0,w.energy-dt*t.drain/(1+w.Level(3)*.3f));
+                Vector3 origin=w.position+Vector3.up*.65f, dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
+                float range=t.range+w.Level(1)*1.5f, radius=t.radius*(1+w.Level(2)*.22f);
+                foreach(var ice in state.ice) {
+                    if(ice.remaining<=0||(ice.region==1&&!state.secondRegion)) continue;
+                    Vector3 offset=ice.position+Vector3.up*ice.size*.45f-origin;
+                    float along=Vector3.Dot(offset,dir);
+                    if(along<0||along>range|| (offset-dir*along).sqrMagnitude>Mathf.Pow(radius+ice.size*.45f,2)) continue;
+                    float before=ice.remaining;
+                    ice.remaining=Mathf.Max(0,before-dt*t.power*(1+w.Level(0)*.35f)/(ice.resistance*ice.size*6));
+                    // Fractional rewards accumulate through deterministic integer thresholds.
+                    w.money+=Mathf.FloorToInt((1-ice.remaining)*90)-Mathf.FloorToInt((1-before)*90);
+                    if(before>0&&ice.remaining==0&&ice.loot>0) { w.cargo+=ice.loot*35; w.discoveries|=1<<ice.loot; }
+                }
+            }
+            if(!state.secondRegion&&Progress(0)>=.65f) { state.secondRegion=true; foreach(var w in state.players) w.money+=300; }
+            if(!state.coastReward&&Progress(0)>=.99999f) { state.coastReward=true; foreach(var w in state.players) w.money+=1000; }
+            if(!state.baseReward&&Progress(1)>=.99999f) { state.baseReward=true; foreach(var w in state.players) w.money+=2500; }
+        }
+    }
+    public static class SaveStore
+    {
+        public static void Validate(ExpeditionState s)
+        {
+            if(s==null||s.version!=1||s.ice==null||s.ice.Length!=84||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
+            var canonical=Expedition.Create();
+            for(int i=0;i<s.ice.Length;i++) {
+                var c=s.ice[i]; var b=canonical.ice[i];
+                if(c==null||c.id!=i||c.region!=b.region||c.position!=b.position||c.size!=b.size||c.resistance!=b.resistance||c.loot!=b.loot||!Expedition.Finite(c.remaining)||c.remaining<0||c.remaining>1) throw new InvalidDataException("Invalid ice");
+            }
+            var ids=new System.Collections.Generic.HashSet<int>();
+            foreach(var w in s.players) {
+                if(w==null||!ids.Add(w.id)||w.id<0||w.id>3||w.money<0||w.money>100000000||w.cargo<0||w.cargo>1000000||w.tool<0||w.tool>4||w.owned<1||w.owned>31||(w.owned&(1<<w.tool))==0||w.upgrades==null||w.upgrades.Length!=30||!Expedition.ValidPosition(w.position)||!Expedition.Finite(w.energy)||w.energy<0||w.energy>225||!Expedition.Finite(w.yaw)||!Expedition.Finite(w.pitch)) throw new InvalidDataException("Invalid player");
+                foreach(int n in w.upgrades) if(n<0||n>5) throw new InvalidDataException("Invalid upgrade");
+            }
+        }
+        public static void Write(string path, ExpeditionState state)
+        {
+            Validate(state); Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string tmp=path+".tmp"; File.WriteAllText(tmp,JsonUtility.ToJson(state));
+            if(File.Exists(path)) File.Replace(tmp,path,path+".bak"); else File.Move(tmp,path);
+        }
+        public static ExpeditionState Read(string path)
+        {
+            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); Validate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
+            return null;
+        }
+    }
+}

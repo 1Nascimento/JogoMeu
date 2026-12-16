@@ -1,0 +1,6 @@
+{
+  "name": "MeltAntarctica.Runtime",
+  "rootNamespace": "MeltAntarctica",
+  "references": ["Unity.InputSystem"],
+  "autoReferenced": true
+}

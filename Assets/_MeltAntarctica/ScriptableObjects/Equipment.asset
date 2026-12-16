@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94b2249fb1a60f14abc1e18248571795, type: 3}
+  m_Name: Equipment
+  m_EditorClassIdentifier: MeltAntarctica.Runtime::MeltAntarctica.EquipmentCatalog
+  tools:
+  - pt: "Secador dom\xE9stico"
+    en: Hair dryer
+    price: 0
+    power: 1
+    range: 5
+    radius: 0.65
+    drain: 7
+  - pt: Secador profissional
+    en: Pro dryer
+    price: 150
+    power: 3
+    range: 7
+    radius: 1
+    drain: 9
+  - pt: "Soprador t\xE9rmico"
+    en: Heat blower
+    price: 500
+    power: 8
+    range: 9
+    radius: 1.5
+    drain: 12
+  - pt: "Pistola t\xE9rmica"
+    en: Heat gun
+    price: 1500
+    power: 20
+    range: 12
+    radius: 2
+    drain: 16
+  - pt: "Lan\xE7a-chamas Aurora"
+    en: Aurora flame thrower
+    price: 5000
+    power: 50
+    range: 16
+    radius: 3
+    drain: 21
