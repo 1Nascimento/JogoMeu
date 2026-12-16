@@ -1,0 +1,5 @@
+Windows 0.4, 2026-12-16, helper PASS, four exit codes 0
+smoke-4-client-1.log: SMOKE_RESULT maxPlayers=4 local=1 ice=4096
+smoke-4-client-2.log: SMOKE_RESULT maxPlayers=4 local=2 ice=4096
+smoke-4-client-3.log: SMOKE_RESULT maxPlayers=4 local=3 ice=4096
+smoke-4-host.log: SMOKE_RESULT maxPlayers=4 local=0 ice=4096

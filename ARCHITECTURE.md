@@ -1,31 +1,29 @@
-# Arquitetura
+# Arquitetura 0.4
 
-## Dados e autoridade
+`Expedition` concentra regras e autoridade sem GameObjects. `BetaGame` adapta entrada, FPS, câmera, menus, áudio e apresentação. `BetaWorld` gera o cenário; `MissionCentral` cria a única instalação de serviços. `CentralLayout` define interior, sete balcões e distância de interação. Compras, melhorias, vendas, relatórios e recarga exigem o balcão correto na autoridade. Equipar ferramenta adquirida continua possível fora da central.
 
-`Expedition` implementa as regras sem depender de GameObjects. `ExpeditionState` contém 4.096 trechos de espessura (64 × 64), estados das regiões e até quatro operadores. `EquipmentCatalog` é um ScriptableObject editável com cinco ferramentas. Cada operador possui seis níveis independentes por ferramenta. Preço, alcance, potência, área, energia e níveis são calculados na autoridade.
+## Superfície
 
-`BetaGame` adapta Input System, câmera, CharacterController, menus, áudio e apresentação ao domínio. `BetaWorld` constrói montanhas, base, contêineres, geleiras facetadas, veículos, marcadores, segunda estação e aurora. Separação futura recomendada: extrair menus e controlador de BetaGame à medida que o produto crescer.
+`IceLandscape` define 192 × 192 m, com 512² amostras de fração de espessura, espaçadas em 0,375 m. Calor atinge somente amostras dentro do raio circular do equipamento, com queda radial suave; alcance limita o traçado. As 4.096 células antigas de 3 m são resumos de progresso/descobertas, sem controlar quadrados de escavação.
 
-## Gelo
+Interpolação bicúbica limitada mantém valores entre vizinhos. `FrozenLandscape` usa 256 malhas contínuas, sem faces quadradas independentes. Malhas próximas usam espaçamento de 0,1875 m; distantes, 0,375 m, com histerese. Frações visuais convergem exponencialmente e chegam exatamente a zero. Somente setores sujos são reconstruídos; colisões são atualizadas a cada 0,12 s, ou ao trocar detalhe. Normais derivam da altura. O shader mostra neve, gelo, solo e brilho térmico.
 
-`IceLandscape` define o terreno de 192 × 192 m (36.864 m² de degelo), com 4.096 trechos de 3 × 3 m. Cada topo segue a mesma função de relevo para compor uma superfície contínua inicialmente. Durante o degelo, cada trecho rebaixa sua altura até o solo; faces laterais cobrem as diferenças de altura entre vizinhos, permitindo cortes visíveis sem buracos na malha. Um trecho com remaining = 0 tem altura de solo e deixa de ser alvo de calor. A validação acontece antes de consumir energia e antes de calcular recompensas.
+O perímetro tem paredões visíveis com MeshCollider, sem travas de coordenadas no controlador. Crista regional de neve abaixa ao desbloquear. Montanhas de fundo e limites são permanentes. Heightfield não permite túneis nem saliências.
 
-`FrozenLandscape` agrupa o terreno em 64 setores de malha. Frações visuais interpolam exponencialmente até o estado autoritativo; os setores alterados e seus vizinhos são atualizados por frame, e apenas colisões sujas são refeitas, no máximo a cada 0,1 s. Trechos finalizados convergem exatamente a zero. Vapor com textura circular original, brilho térmico e HUD mostram a parte atingida e sua porcentagem restante; o HUD indica área limpa ao terminar.
+## Economia
 
-O shader opaco combina ruído procedural, neve, gelo e solo mineral exposto por cores de vértice; usa luz direcional e sombras URP. Estruturas e oito descobertas esparsas já existem soterradas. Paredões de neve de aproximadamente 32 a 48 m delimitam o perímetro e uma crista de neve obstrui a passagem principal à segunda região até seu desbloqueio. Essas superfícies visíveis têm MeshCollider. Foram removidas as travas de coordenadas no controlador e a rejeição de movimento por fronteira regional. Limites amplos de sanidade continuam na rede para rejeitar posições inválidas, fora do perímetro normalmente acessível. Não há simulação de fluidos, túneis ou saliências.
+Cada amostra que chega pela primeira vez a zero acrescenta 0,140625 m² ao operador que finalizou. Trata-se de área horizontal projetada concluída, não volume removido ou área inclinada. Área parcial não paga. `cleanedArea` e `reportedArea` são doubles. O relatório paga floor(cleanedArea × 25) − floor(reportedArea × 25), mais `pendingBonus`; atualiza o total reportado e zera os bônus. Não há pagamento repetido. Missões acrescentam bônus pendentes; recuperação de objetos gera carga vendável separada.
 
-Recompensas por gelo usam diferenças de limiares inteiros, evitando perda de frações por frame. Descobertas são pagas apenas na transição para zero. Metas usam volume original ponderado pelo tamanho. A resistência afeta energia térmica necessária, não o volume usado no cálculo de conclusão.
+## Equipamento e áudio
+
+`EquipmentRig` gera cinco modelos, anima equipar/usar/recarregar, rotores, mãos de apoio e vibração. Partículas de ar quente, chama e fumaça e luz acompanham o uso. Avatares remotos usam os mesmos rigs. `ExpeditionAudio` sintetiza cinco loops distintos e três variantes por superfície de passos: gelo, solo e metal. Recursos são descartados ao trocar/destruir ferramentas.
 
 ## Rede
 
-`LanSession`: TCP direto usando bibliotecas do .NET incluídas na Unity. Não foram instaladas dependências externas. Escolha inicial reduz necessidade de serviços/credenciais; custo: transporte próprio experimental exige revisão e testes adicionais antes de uso comercial. Interface de plataforma e voz reservam pontos de integração; não há implementação Steam nem captura de voz.
+`LanSession`: TCP .NET, protocolo 4, JSON UTF-8 prefixado. Host valida entrada e finanças; cliente não envia dinheiro ou m². Snapshots a 5 Hz incluem resumos e superfície fina codificada. Compressão é feita uma vez por broadcast e compartilhada entre peers. `SurfaceCodec`: ushort arredondado para cima, Deflate e base64; zero permanece zero e positivo não vira zero na quantização. Descompressão exige exatamente 524.288 bytes. Snapshot é validado antes de alterar estado. Frame máximo 2 MiB, buffer disponível 4 MiB; até quatro jogadores. Envio síncrono e snapshots completos precisam profiling. Sem autenticação, Steam, voz ou relay.
 
-Mensagens JSON UTF-8 com tamanho prefixado e protocolo 3. Conexão recebe identidade do host. O cliente envia intenção de aquecimento, postura, compras e interação; nunca valores monetários, potência ou IDs de gelo escolhidos. Host valida e envia snapshots a 5 Hz. `NetSnapshot` transmite apenas as 4.096 frações e estados dinâmicos, em vez de repetir posições e geometria estática; isso mantém os frames abaixo do limite de 128 KiB. A configuração estática é reconstruída pelo cliente da mesma versão. Movimento envia a 20 Hz; avatares são interpolados. Limites de tamanho e frequência reduzem abusos. TCP síncrono ainda pode provocar pausas sob rede adversa. Deltas, transportes Steam/UDP e autenticação são evolução futura.
+## Persistência e automação
 
-## Persistência
+JSON schema 4 com superfície comprimida, contadores financeiros, backup e substituição atômica. Migrações 1–3 preservam economia e progresso; schema 3 expande cada célula antiga para 8 × 8 amostras. Trabalho histórico não gera crédito retroativo. Nome expedition-v1.json permanece para localizar saves. Continuação preserva perfil do host; convidados ainda são temporários.
 
-JSON versão 3, com validação, substituição atômica e backup. Saves 1 e 2 são convertidos preservando dinheiro, ferramentas, melhorias, coleção e porcentagem regional; a distribuição espacial anterior é convertida em cobertura média no mapa ampliado. O operador volta à base. Dentro do schema 3, trechos limpos são salvos como zero e permanecem limpos após carregar. O arquivo permanece expedition-v1.json para localizar saves existentes. Perfis convidados persistentes continuam pendentes. Todos os participantes precisam da build de protocolo 3.
-
-## Automação
-
-BetaBuilder gera ponto de entrada e catálogo somente se ausentes, configura URP e cenas do build, valida, testa e compila Windows x64. BetaAutomation permite consumir `Temp/melt-build.request` pelo editor aberto; não fecha processos e não apaga locks. Esse mecanismo só executa a operação fixa de build, sem executar conteúdo arbitrário do arquivo.
+`BetaBuilder` preserva cena/catálogo existentes, valida regras e constrói Windows. Build com erros de shader é rejeitada. `BetaAutomation` aceita apenas pedido fixo de build em Temp/melt-build.request, sem comandos arbitrários. Testes no clone ignorado evitam disputar o projeto com o editor aberto.

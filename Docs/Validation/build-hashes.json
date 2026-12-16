@@ -1,10 +1,4 @@
-[
-  {
-    "Path": "C:\\Users\\vitor\\Documents\\GamesProjects\\MeltAntartica\\Builds\\Windows\\MeltAntarctica.exe",
-    "Hash": "729E4487C655A72B64E6C69E5BBACC3B61FC2B672497017D4F0B624D585EB3AB"
-  },
-  {
-    "Path": "C:\\Users\\vitor\\Documents\\GamesProjects\\MeltAntartica\\Builds\\Windows\\MeltAntarctica_Data\\Managed\\MeltAntarctica.Runtime.dll",
-    "Hash": "74670262F79ACAD6BEB42847A4641C97BC112C0731848802F1DE7ED91CCFDA4F"
-  }
-]
+{
+  "Builds\\Windows\\MeltAntarctica.exe": "729e4487c655a72b64e6c69e5bbacc3b61fc2b672497017d4f0b624d585eb3ab",
+  "Builds\\Windows\\MeltAntarctica_Data\\Managed\\MeltAntarctica.Runtime.dll": "be96cbf113ed8df0d91a8f2a4d9e24a6a9bafb73f88b3c31ce2f759909095610"
+}

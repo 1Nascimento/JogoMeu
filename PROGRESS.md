@@ -1,23 +1,9 @@
 # Progresso — 16/12/2026
 
-## Implementado nos fontes
+Versão 0.4 implementada e compilada: superfície fina 512² com degelo circular por ferramenta, animação de espessura e solo permanente; central acessível com sete setores; m² pendentes e pagamento por relatório; cinco equipamentos animados com modelos/efeitos/sons distintos; passos por gelo/solo/metal; saves schema 4 com migração 1–3 e protocolo 4 com superfície comprimida.
 
-- Preservação do template Unity, Git local, ignore de caches e backup inicial.
-- Catálogo ScriptableObject com cinco ferramentas e seis categorias de melhoria.
-- Simulação autoritativa de calor, energia, dinheiro, vendas, coleção e bônus únicos.
-- Mapa ampliado de 36.864 m²: 4.096 partes, 64 setores, montanhas, vales, animação local de degelo e solo final sem gelo nem repetição de recompensas.
-- Limites físicos formados por neve visível; controlador sem travas de coordenadas.
-- Costa procedural, base, terminais, veículos, montanhas e estação desbloqueável.
-- Controlador FPS com Input System, HUD e menus iniciais PT/EN.
-- TCP direto para host + três convidados, snapshots e validações básicas.
-- Salvamento JSON versão 3, migração de schemas 1/2, backup e settings separados.
-- Áudio sintetizado, vapor limitado e materiais originais.
-- Automação de cena, catálogo, validação, testes e build.
+Preservados mapa de 36.864 m², montanhas, limites físicos de neve, controlador FPS, cinco ferramentas/seis melhorias, coleção, duas regiões e cooperativo experimental para quatro jogadores.
 
-## Critérios ainda não completos
+Validação: 36 verificações de domínio/transporte, 17 Edit Mode, 5 Play Mode aprovados; build Windows sem erros; quatro executáveis sincronizados. Captura controlada confirmou relatório de 15,75 m² pagando $393. Detalhes e limitações em TEST_REPORT.md.
 
-Arte e UI com acabamento comercial; localização integral; perfis persistentes de convidados; reconexão por identidade; Steam/relay; voz; animações; física cômica; oclusão do calor e colisões autoritativas completas; cenários extensos; gráficos individuais completos; testes humanos 1–4, internet real e performance 1080p. Não classificar este estado como atendimento integral à beta comercial do briefing.
-
-## Validação executada
-
-Versão 0.3: 30 verificações de domínio/transporte, 10 testes Edit Mode e 3 Play Mode aprovados; build Windows sem erros, incluindo shaders; quatro executáveis independentes sincronizaram 4.096 trechos. Foram testados o estado final limpo sem repetição de calor/pagamento, animação intermediária, colisão no chão exposto, paredes físicas de neve e migração de saves. Detalhes e limites em TEST_REPORT.md.
+Próximo trabalho: playtests humanos de ritmo/economia, polimento artístico e UI, profiling 1080p, convidados persistentes/reconexão, colisão/oclusão na autoridade, redes adversas, Steam/relay e voz. Não constitui aceite comercial integral.

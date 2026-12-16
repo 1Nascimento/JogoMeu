@@ -1,35 +1,35 @@
-# Melt Antarctica · beta de desenvolvimento 0.3
+# Melt Antarctica · desenvolvimento 0.4
 
-O mapa tem 192 × 192 m de área de degelo, quase cinco vezes a área anterior, com limites formados por paredões de neve visíveis. As travas de coordenadas foram removidas do controlador. O degelo acontece em trechos animados: a espessura baixa até o chão, aparece solo exposto e a área fica permanentemente limpa, sem consumir energia nem gerar novos pagamentos. A mira mostra a porcentagem restante ou “ÁREA LIMPA”.
+O degelo agora segue uma área circular com alcance e raio próprios de cada equipamento. A superfície baixa gradualmente até revelar o solo, e o terreno concluído permanece limpo. O mapa de 192 × 192 m mantém montanhas e limites físicos de neve.
 
-Saves antigos são convertidos preservando dinheiro, equipamentos e progresso percentual por região. Para explorar toda a versão ampliada inicialmente congelada, escolha uma nova expedição; Continuar mantém a conclusão anterior. Use a mesma build atualizada em todos os participantes do cooperativo.
+As antigas casinhas de serviço deram lugar a uma central com interior acessível, portas automáticas e sete setores: equipamentos, melhorias, venda de recuperação, relatórios ao chefe, coleção, progresso e energia. Cada serviço exige estar junto ao balcão correspondente, dentro da central.
 
-Projeto Unity **6000.7.0f1**, Windows x64, URP 17.7.0 e Input System 6.7.0 já presentes no template. A versão do editor foi preservada. Pasta real: `MeltAntartica`.
+Derreter gelo registra **m² limpos pendentes**, sem dinheiro imediato. No balcão 04, envie o relatório para receber **$25 por m² concluído**, mais bônus de missão pendentes. O envio é apenas uma interação do jogo. O mesmo trabalho não pode ser cobrado duas vezes. Objetos recuperados continuam sendo vendidos separadamente no setor 03.
+
+Os cinco equipamentos têm modelos, sons e animações de uso distintos. Secadores emitem ar quente; o profissional é maior e azul; o lança-chamas emite fogo, fumaça e luz. Há sons diferentes ao andar no gelo, solo exposto e piso metálico.
 
 ## Executar
 
-Abra `Builds/Windows/MeltAntarctica.exe`. A build Windows de desenvolvimento foi gerada e testada localmente. No editor, abra `Assets/_MeltAntarctica/Scenes/Beta.unity` e pressione Play. Se a cena ainda não existir, use **Melt Antarctica > Generate Beta World**. A cena é um ponto de entrada; o cenário é construído proceduralmente ao iniciar a partida.
+Abra `Builds/Windows/MeltAntarctica.exe`. No editor Unity **6000.7.0f1**, abra `Assets/_MeltAntarctica/Scenes/Beta.unity` e pressione Play. A cena gera o cenário proceduralmente. URP 17.7 e Input System 6.7 do template foram preservados.
 
-Solo inicia uma expedição nova; Continuar carrega o arquivo do host. Uma expedição nova só substitui a anterior no próximo salvamento. Backup do arquivo anterior é mantido. O menu não pausa a simulação.
+Comece na central, saia pela porta automática, descongele o terreno e volte ao balcão 04 para receber. Use o balcão 01 para comprar equipamentos e o 02 para melhorias.
 
-WASD: movimento; mouse: câmera; Shift: corrida; Espaço: salto; botão esquerdo: calor; R: recarga acelerada; 1–5: equipamentos adquiridos; E perto da base: terminais; Tab: coleção; Esc: menu. Derreta as geleiras azuis para receber dinheiro. Compre ferramentas e melhorias na base. Objetos recuperados geram carga vendável. Limpe 65% do volume da costa para abrir a Estação 02.
+WASD: movimento; mouse: câmera; Shift: corrida; Espaço: salto; botão esquerdo: calor; R: recarga acelerada; 1–5: equipamentos adquiridos; E: interagir com o balcão próximo; Tab: coleção; Esc: menu. O menu não pausa a simulação.
+
+Solo inicia uma expedição nova; Continuar carrega o save do host. Saves 1–3 são migrados preservando dinheiro, equipamentos e progresso. Cortes antigos do schema 3 mantêm sua distribuição anterior; uma nova expedição começa com a nova superfície totalmente congelada. Uma nova partida só substitui o save no próximo salvamento; há backup.
 
 ## Cooperativo experimental
 
-Crie uma sala LAN e entre pelo IP numérico do host, TCP **28787**. Para duas instâncias no mesmo PC, use `127.0.0.1`. Limite total: quatro jogadores. O mundo pertence ao host; a sessão termina se ele sair. Não há relay, descoberta de salas ou integração Steam. Internet depende de conectividade direta; nenhuma configuração de firewall é alterada pelo projeto.
+Host e até três convidados, TCP 28787, pelo IP numérico do host. No mesmo PC use `127.0.0.1`. Todos precisam desta build de protocolo 4. Não há relay, Steam ou descoberta automática. Nenhuma regra de firewall é alterada.
 
-O progresso compartilhado e os dados do host são persistentes. Perfis persistentes dos convidados e reconexão com identidade estável ainda são pendências; convidados recebem um perfil temporário por conexão.
+O mundo e o perfil do host são persistentes. **Convidados ainda usam perfis temporários**, sem recuperação de identidade após desconectar; seu saldo e área individual pendente não são recuperados. A sessão termina quando o host sai.
 
-## Ferramentas
+## Validação e ferramentas
 
-Menu **Melt Antarctica**: gerar cena/catálogo, validar, executar testes e gerar Windows beta. A geração preserva cenas e catálogos já existentes. Materiais, modelos e áudio do cenário são originais, gerados em runtime. A interface usa IMGUI como solução inicial e precisa de polimento antes de uma beta comercial.
+36 verificações de domínio/transporte, 17 testes Edit Mode e 5 Play Mode aprovados. Build Windows sem erros e quatro executáveis sincronizados. Veja [TEST_REPORT.md](TEST_REPORT.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) e [ARCHITECTURE.md](ARCHITECTURE.md). Ainda há arte procedural e interface IMGUI de desenvolvimento; não houve benchmark nem playtest humano prolongado.
 
-Build em editor fechado:
+Menu Melt Antarctica: gerar cena/catálogo, validar, testar e gerar build. Não execute dois editores no mesmo projeto; `.validation-project` é a cópia ignorada usada para validação isolada. Saves e settings ficam em `Application.persistentDataPath`, Operation Thaw/Melt Antarctica.
 
-```powershell
-& 'C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe' -batchmode -nographics -projectPath 'C:\Users\vitor\Documents\GamesProjects\MeltAntartica' -executeMethod MeltAntarctica.Editor.BetaBuilder.Build -logFile 'Logs\build.log' -quit
-```
+![Interior da central](Docs/CentralInterior.png)
 
-Não execute dois editores no mesmo projeto. Uma cópia ignorada pelo Git, `.validation-project`, pode ser usada para validar enquanto o editor original permanece aberto.
-
-Salvamento e configurações ficam em `Application.persistentDataPath` (`Operation Thaw/Melt Antarctica`). Veja [TEST_REPORT.md](TEST_REPORT.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) e [PROGRESS.md](PROGRESS.md) para o estado efetivamente validado. Este projeto ainda não equivale à beta comercial completa especificada no briefing.
+![Equipamento em uso](Docs/Flamethrower.png)

@@ -1,5 +1,26 @@
 # Relatório de testes
 
+## Versão 0.4 — ferramentas, degelo fino, central e relatórios
+
+Validado em 16/12/2026, Unity 6000.7.0f1 / Windows x64. Build atual: Builds/Windows.
+
+| Verificação | Resultado |
+|---|---|
+| BetaTests.Run | 36 verificações aprovadas |
+| Edit Mode | 17/17 aprovados |
+| Play Mode | 5/5 aprovados |
+| Build Windows | Succeeded, 0 erros |
+| Host + três clientes independentes | 4 jogadores sincronizados, saída 0 |
+| Cenário controlado de relatório | 15,75 m² → $393, envio aceito |
+
+Cobertura: raio circular e alcance próprios; raio maior limpa área maior; terreno concluído não gasta energia nem registra m² novamente; dinheiro só no relatório e sem duplicação; estação correta e presença dentro da central; vendas e recarga; precisão de zero do codec; migrações 1–3; save com superfície e finanças; replicação do campo fino; contadores inválidos; loops e passos diferentes. Play Mode cobre transição de degelo e colisão final, continuidade entre malhas, sete setores/porta/piso/neve e modelos/partículas distintos.
+
+Capturas controladas executam calor real da simulação e registram central, cinco ferramentas e dez etapas de transição. Não são playtest humano. Render offscreen exclui IMGUI; HUD não foi inspecionado visualmente nesse método. O corte pequeno ainda evidencia a discretização da superfície e exige polimento artístico adicional.
+
+O primeiro teste de quatro executáveis excedeu a espera de 25 s ao rodar junto à captura e ao editor; os quatro logs chegaram a maxPlayers=4 e encerraram. A espera do helper foi ampliada para 45 s; a repetição isolada passou com todos os códigos de saída 0. Não houve benchmark de FPS, rede adversa ou PCs distintos.
+
+Evidências: Docs/Validation/central-EditMode.xml, central-PlayMode.xml, central-network-summary.txt, report-scenario.txt, domain-tests.txt, build.txt e build-hashes.json. Capturas em Docs/Central*.png, Docs/Equipment/ e Docs/MeltFrames/. Seções seguintes são históricas.
+
 ## Versão 0.3 — mapa ampliado, neve física e degelo por partes
 
 Executado em 16/12/2026, Unity 6000.7.0f1 / Windows x64. Build atual em `Builds/Windows/`.

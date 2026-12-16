@@ -1,0 +1,2 @@
+CAPTURE_REPORT paid=True amount=393 area=15,75
+CAPTURE_BETA_SUCCESS

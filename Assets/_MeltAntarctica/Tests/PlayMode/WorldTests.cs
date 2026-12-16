@@ -6,48 +6,57 @@ namespace MeltAntarctica.Tests
 {
     public class WorldTests
     {
-        [UnityTest] public IEnumerator MeltingLowersContinuousSurfaceAndRefreshesCollision()
+        static Vector3 Target=new Vector3(0,0,12);
+        static ToolSpec Fast=>new ToolSpec("fixture","fixture",0,10000000,10,1,1);
+        [UnityTest] public IEnumerator FineCircularMeltAnimatesToSolidGround()
         {
-            var g=new Expedition();var world=new GameObject("World test").AddComponent<BetaWorld>();world.Generate(g.state);world.Sync(g.state,0);yield return null;
-            var chunk=g.state.ice[150];float before=IceLandscape.Height(g.state,chunk.position.x,chunk.position.z);
-            chunk.remaining=.125f;world.landscape.Sync(g.state,true);
-            Assert.Less(IceLandscape.Height(g.state,chunk.position.x,chunk.position.z),before);
-            Assert.AreEqual(world.landscape.MeshRevision,world.landscape.CollisionRevision);
-            Assert.IsNotNull(world.landscape.GetComponentInChildren<MeshCollider>().sharedMesh);
-            Assert.AreEqual(1,world.GetComponentsInChildren<FrozenLandscape>().Length);
-            foreach(var ice in g.state.ice)ice.remaining=0;world.landscape.Sync(g.state,true);
-            Assert.AreEqual(IceLandscape.Bedrock(chunk.position.x,chunk.position.z),IceLandscape.Height(g.state,chunk.position.x,chunk.position.z),.001f);
-            Assert.IsTrue(world.landscape.gameObject.activeSelf);
-            Object.Destroy(world.gameObject);yield return null;
+            var g=new Expedition();var w=g.AddPlayer(0);var world=new GameObject("Fine melt integration").AddComponent<BetaWorld>();world.Generate(g.state);
+            float before=world.landscape.DisplayedAt(Target.x,Target.z);g.ApplyHeat(w,Target,Fast,.1f,1);yield return null;world.landscape.Sync(g.state);
+            Assert.Less(world.landscape.DisplayedAt(Target.x,Target.z),before);Assert.Greater(world.landscape.DisplayedAt(Target.x,Target.z),0);
+            float deadline=Time.realtimeSinceStartup+3;while(world.landscape.DisplayedAt(Target.x,Target.z)>0&&Time.realtimeSinceStartup<deadline){yield return null;world.landscape.Sync(g.state);}
+            Assert.AreEqual(0,world.landscape.DisplayedAt(Target.x,Target.z));yield return new WaitForSecondsRealtime(.15f);world.landscape.Sync(g.state);Physics.SyncTransforms();
+            Assert.IsTrue(Physics.Raycast(Target+Vector3.up*20,Vector3.down,out var ground,30));Assert.AreEqual(IceLandscape.Bedrock(Target.x,Target.z),ground.point.y,.035f);
+            Assert.AreEqual(world.landscape.MeshRevision,world.landscape.CollisionRevision);Assert.IsFalse(IceLandscape.MeltableAt(g.state,Target.x,Target.z));
         }
-        [UnityTest] public IEnumerator SoloEntryCreatesControllablePlayerAndWorld()
+        [UnityTest] public IEnumerator CentralHasSevenStationsAndAUsableEntrance()
         {
-            var game=new GameObject("Game integration test").AddComponent<BetaGame>();game.StartGame(false,false);yield return null;
-            Assert.IsNotNull(game.world);Assert.IsTrue(game.session.IsHost);Assert.AreEqual(1,game.session.snapshot.players.Length);
-            Assert.IsNotNull(game.world.GetComponentInChildren<CharacterController>());Assert.AreEqual(IceLandscape.Count,game.session.snapshot.ice.Length);
-            Assert.IsNotNull(game.world.landscape);Assert.Greater(game.world.landscape.SurfaceMesh.vertexCount,1000);
-            Object.Destroy(game.world.gameObject);Object.Destroy(game.gameObject);yield return null;
+            var g=new Expedition();var world=new GameObject("Central integration").AddComponent<BetaWorld>();world.Generate(g.state);
+            Assert.AreEqual(1,world.GetComponentsInChildren<MissionCentral>().Length);
+            for(int i=1;i<=7;i++)Assert.AreEqual((CentralStation)i,CentralLayout.Nearby(CentralLayout.Position((CentralStation)i)));
+            float until=Time.realtimeSinceStartup+.7f;while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(CentralLayout.Spawn);yield return null;}
+            Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Spawn+Vector3.up*.3f,.25f,Vector3.forward,out var obstacle,10));
+            Assert.IsTrue(Physics.Raycast(CentralLayout.Spawn+Vector3.up,Vector3.down,out var floor,4));Assert.AreEqual(.35f,floor.point.y,.02f);
+            Assert.IsTrue(Physics.Raycast(new Vector3(0,100,-60),Vector3.down,out var snow,140));Assert.Greater(snow.point.y,25);
         }
-        [UnityTest] public IEnumerator MeltAnimationInterpolatesThenLeavesEmptyGround()
+        [UnityTest] public IEnumerator EquipmentModelsAndParticlesDiffer()
         {
-            var g=new Expedition();var world=new GameObject("Animation test").AddComponent<BetaWorld>();world.Generate(g.state);
-            int id=1004;g.state.ice[id].remaining=0;yield return null;world.landscape.Sync(g.state);
-            Assert.Greater(world.landscape.DisplayedFraction(id),0);Assert.Less(world.landscape.DisplayedFraction(id),1);
-            float deadline=Time.realtimeSinceStartup+3;
-            while(world.landscape.DisplayedFraction(id)>0&&Time.realtimeSinceStartup<deadline){yield return null;world.landscape.Sync(g.state);}
-            Assert.AreEqual(0,world.landscape.DisplayedFraction(id));
-            Assert.IsFalse(IceLandscape.MeltableAt(g.state,g.state.ice[id].position.x,g.state.ice[id].position.z));
-            var p=g.state.ice[id].position;yield return new WaitForSecondsRealtime(.12f);world.landscape.Sync(g.state);Physics.SyncTransforms();
-            Assert.IsTrue(Physics.Raycast(p+Vector3.up*30,Vector3.down,out var ground,40));Assert.AreEqual(IceLandscape.Bedrock(p.x,p.z),ground.point.y,.05f);
-            Assert.IsTrue(Physics.Raycast(new Vector3(108,100,25),Vector3.down,out var hit,150));Assert.Greater(hit.point.y,35);
-            Assert.IsTrue(Physics.Raycast(new Vector3(0,100,-36),Vector3.down,out var frontWall,150));Assert.Greater(frontWall.point.y,25);
-            Object.Destroy(world.gameObject);yield return null;
+            var g=new Expedition();var world=new GameObject("Equipment integration").AddComponent<BetaWorld>();world.Generate(g.state);
+            var holder=new GameObject("Equipment holder");holder.transform.SetParent(world.transform);var audio=holder.AddComponent<AudioSource>();var rigObject=new GameObject("Rig");rigObject.transform.SetParent(holder.transform);var rig=rigObject.AddComponent<EquipmentRig>();
+            rig.Configure(world,0,audio);yield return null;float basicScale=rig.transform.Find("Tool model").localScale.x;
+            rig.Animate(true,false,0,5,.65f,Vector3.forward*5,0);Assert.Greater(rig.GetComponentInChildren<ParticleSystem>().particleCount,0);string sound=audio.clip.name;
+            rig.Configure(world,1,audio);yield return null;Assert.Greater(rig.transform.Find("Tool model").localScale.x,basicScale);Assert.AreNotEqual(sound,audio.clip.name);
+            rig.Configure(world,4,audio);yield return null;rig.Animate(true,false,0,16,3,Vector3.forward*16,0);
+            Assert.AreEqual(2,rig.GetComponentsInChildren<ParticleSystem>().Length);Assert.IsNotNull(rig.GetComponentInChildren<Light>());Assert.Greater(rig.GetComponentInChildren<ParticleSystem>().particleCount,0);
+        }
+        [UnityTest] public IEnumerator SoloStartsInsideCentralWithReportCounters()
+        {
+            var game=new GameObject("Solo integration").AddComponent<BetaGame>();game.StartGame(false,false);yield return null;
+            Assert.IsNotNull(game.world.central);Assert.IsNotNull(game.world.GetComponentInChildren<CharacterController>());
+            Assert.IsTrue(CentralLayout.Contains(game.session.snapshot.players[0].position));Assert.AreEqual(0,game.session.snapshot.players[0].ReportValue);
+            Assert.AreEqual(IceLandscape.FineCount,game.session.snapshot.surface.Length);
+        }
+        [UnityTest] public IEnumerator AdjacentMeshesKeepSharedEdgeDuringSmoothMelting()
+        {
+            var g=new Expedition();g.state.surface[47*512+255]=.4f;var world=new GameObject("Mesh seam integration").AddComponent<BetaWorld>();world.Generate(g.state);
+            var left=world.landscape.transform.Find("Continuous ice mesh 7,1").GetComponent<MeshFilter>().sharedMesh;
+            var right=world.landscape.transform.Find("Continuous ice mesh 8,1").GetComponent<MeshFilter>().sharedMesh;
+            g.state.surface[47*512+254]=0;
+            for(int i=0;i<12;i++){yield return null;world.landscape.Sync(g.state);Assert.AreEqual(left.vertices[15*33+32].y,right.vertices[15*33].y,.00001f);}
         }
         [UnityTearDown] public IEnumerator Cleanup()
         {
             foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);
-            foreach(var game in Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))Object.Destroy(game.gameObject);
-            yield return null;
+            foreach(var game in Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))Object.Destroy(game.gameObject);yield return null;
         }
     }
 }

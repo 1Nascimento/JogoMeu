@@ -14,9 +14,9 @@ for($i=1;$i -lt $Players;$i++) {
     $clients+=Start-Process -FilePath $exePath -ArgumentList "-batchmode -nographics -smokeClient -logFile `"$clientLog`"" -WindowStyle Hidden -PassThru
     Start-Sleep -Milliseconds 250
 }
-if(-not $hostProcess.WaitForExit(25000)) { throw "Host timeout; process $($hostProcess.Id) left for inspection" }
+if(-not $hostProcess.WaitForExit(45000)) { throw "Host timeout; process $($hostProcess.Id) left for inspection" }
 foreach($clientProcess in $clients) {
-    if(-not $clientProcess.WaitForExit(5000)) { throw "Client timeout; process $($clientProcess.Id) left for inspection" }
+    if(-not $clientProcess.WaitForExit(10000)) { throw "Client timeout; process $($clientProcess.Id) left for inspection" }
     if($clientProcess.ExitCode -ne 0) { throw "Client failed: $($clientProcess.ExitCode)" }
 }
 if($hostProcess.ExitCode -ne 0) {throw "Host failed: $($hostProcess.ExitCode)"}

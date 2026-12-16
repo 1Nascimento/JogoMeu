@@ -1,0 +1,75 @@
+using UnityEngine;
+namespace MeltAntarctica
+{
+    public sealed class MissionCentral : MonoBehaviour
+    {
+        Transform leftDoor,rightDoor;float opening;
+        Font labelFont;Material labelMaterial;
+        public void Generate(BetaWorld w)
+        {
+            labelFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");string characters="0123456789 / CENTRAL DE MISSÃO OPERAÇÃO DEGELO CHEFIA RELATÓRIOS AO FUNDO ·";for(int i=1;i<=7;i++)characters+=CentralLayout.Title((CentralStation)i);labelFont.RequestCharactersInTexture(characters,48,FontStyle.Normal);
+            labelMaterial=new Material(Shader.Find("Melt Antarctica/World Text"));labelMaterial.SetTexture("_MainTex",labelFont.material.mainTexture);Font.textureRebuilt+=RefreshFont;
+            var structure=BetaWorld.Material("Central painted panels",new Color(.18f,.28f,.34f),.45f);
+            var floor=BetaWorld.Material("Central steel floor",new Color(.12f,.17f,.21f),.35f);
+            var ceiling=BetaWorld.Material("Central interior ivory",new Color(.64f,.72f,.75f));
+            w.Shape(PrimitiveType.Cube,"Central floor",new Vector3(0,.175f,-24),new Vector3(28,.35f,22),floor,true,transform);
+            w.Shape(PrimitiveType.Cube,"Central roof",new Vector3(0,5.85f,-24),new Vector3(28.8f,.3f,22.8f),structure,true,transform);
+            w.Shape(PrimitiveType.Cube,"Roof snow",new Vector3(0,6.1f,-24),new Vector3(29,.25f,23),w.snow,false,transform);
+            w.Shape(PrimitiveType.Cube,"Rear wall",new Vector3(0,3,-35),new Vector3(28,5.6f,.4f),structure,true,transform);
+            foreach(float x in new[]{-14f,14f}) {
+                w.Shape(PrimitiveType.Cube,"Side wall",new Vector3(x,3,-24),new Vector3(.4f,5.6f,22),structure,true,transform);
+                for(int i=0;i<5;i++)w.Shape(PrimitiveType.Cube,"Interior support",new Vector3(x*.96f,3,-32+i*4),new Vector3(.22f,5.5f,.22f),w.orange,false,transform);
+            }
+            foreach(float x in new[]{-8f,8f}) {
+                w.Shape(PrimitiveType.Cube,"Front wall",new Vector3(x,3,-13),new Vector3(12,5.6f,.4f),structure,true,transform);
+                w.Shape(PrimitiveType.Cube,"Front window",new Vector3(x,3.4f,-12.76f),new Vector3(8,1.5f,.08f),w.cyan,false,transform);
+                w.Shape(PrimitiveType.Cube,"Window interior",new Vector3(x,3.4f,-13.25f),new Vector3(8,1.5f,.08f),w.metal,false,transform);
+            }
+            w.Shape(PrimitiveType.Cube,"Door header",new Vector3(0,4.9f,-13),new Vector3(4,1.8f,.5f),w.orange,true,transform);
+            leftDoor=w.Shape(PrimitiveType.Cube,"Automatic door left",new Vector3(-.95f,2.15f,-13),new Vector3(1.85f,3.6f,.2f),w.metal,true,transform).transform;
+            rightDoor=w.Shape(PrimitiveType.Cube,"Automatic door right",new Vector3(.95f,2.15f,-13),new Vector3(1.85f,3.6f,.2f),w.metal,true,transform).transform;
+            w.Shape(PrimitiveType.Cube,"Door stripe",new Vector3(0,0,-.6f),new Vector3(.08f,.8f,.2f),w.orange,false,leftDoor);
+            w.Shape(PrimitiveType.Cube,"Door stripe",new Vector3(0,0,-.6f),new Vector3(.08f,.8f,.2f),w.orange,false,rightDoor);
+            w.Shape(PrimitiveType.Cube,"Central sign board",new Vector3(0,6.8f,-12.8f),new Vector3(19,1.05f,.22f),w.metal,false,transform);
+            Sign("CENTRAL DE MISSÃO  /  OPERAÇÃO DEGELO",new Vector3(0,6.8f,-12.6f),180,.15f,w.orange.color);
+            Sign("CHEFIA · RELATÓRIOS AO FUNDO",new Vector3(0,4.6f,-33.6f),180,.13f,Color.white);
+            for(int i=1;i<=7;i++) {
+                var station=(CentralStation)i;var p=CentralLayout.Position(station);bool left=p.x<0,right=p.x>0;
+                Color color=i==4?new Color(.25f,.65f,1):i==3?new Color(.25f,.85f,.48f):i==2?new Color(.95f,.64f,.12f):w.orange.color;
+                var accent=BetaWorld.Material("Sector "+station,color,.35f);
+                w.Shape(PrimitiveType.Cube,"Floor zone "+station,new Vector3(p.x,.365f,p.z),new Vector3(4,.025f,3.3f),accent,false,transform);
+                Vector3 desk=left?p+Vector3.left*2:right?p+Vector3.right*2:p+Vector3.back*1.5f;
+                desk.y=.9f;w.Shape(PrimitiveType.Cube,"Counter "+station,desk,new Vector3(left||right?1.2f:4,1.1f,left||right?3:1.1f),w.metal,true,transform);
+                w.Shape(PrimitiveType.Cube,"Counter top",desk+Vector3.up*.65f,new Vector3(left||right?1.4f:4.2f,.12f,left||right?3.2f:1.3f),ceiling,true,transform);
+                Vector3 screen=desk+Vector3.up*1.1f;var monitor=w.Shape(PrimitiveType.Cube,"Terminal display "+station,screen,new Vector3(left||right?.12f:2.8f,1,left||right?1.6f:.12f),w.cyan,false,transform);
+                Vector3 label=left?new Vector3(-12.5f,3.7f,p.z):right?new Vector3(12.5f,3.7f,p.z):new Vector3(0,3.8f,-34.6f);
+                w.Shape(PrimitiveType.Cube,"Sector sign board",label+(left?Vector3.left:right?Vector3.right:Vector3.back)*.12f,left||right?new Vector3(.12f,.85f,5):new Vector3(10,.85f,.12f),w.metal,false,transform);
+                Sign(i.ToString("D2")+"  /  "+CentralLayout.Title(station),label,left?-90:right?90:180,left||right?.06f:.095f,Color.white);
+                if(station==CentralStation.Shop)for(int k=0;k<3;k++) {
+                    var mount=new GameObject("Equipment showcase "+k).transform;mount.SetParent(transform);mount.localPosition=desk+new Vector3(.3f,.8f,-.8f+k*.8f);mount.localRotation=Quaternion.Euler(0,90,0);EquipmentRig.BuildModel(w,mount,k,false);
+                }
+                if(station==CentralStation.Sales)w.Shape(PrimitiveType.Cube,"Recovery shipping crate",new Vector3(10.6f,.75f,-33),new Vector3(1.6f,.8f,1.2f),w.orange,true,transform);
+                if(station==CentralStation.Collection)for(int k=0;k<3;k++)w.Shape(PrimitiveType.Sphere,"Archive recovered sample",desk+new Vector3(-.35f,1,-.8f+k*.8f),Vector3.one*.25f,w.cyan,false,transform);
+            }
+            for(int i=0;i<3;i++) {
+                float z=-18-i*6;w.Shape(PrimitiveType.Cube,"Ceiling light housing",new Vector3(0,5.55f,z),new Vector3(10,.14f,.55f),ceiling,false,transform);
+                var light=new GameObject("Interior light").AddComponent<Light>();light.transform.SetParent(transform);light.transform.localPosition=new Vector3(0,4.8f,z);light.type=LightType.Point;light.color=new Color(.82f,.91f,1);light.intensity=2.5f;light.range=12;light.shadows=LightShadows.None;
+                w.Shape(PrimitiveType.Cube,"Aisle guide",new Vector3(0,.37f,z),new Vector3(.1f,.02f,4),w.orange,false,transform);
+            }
+            var mast=w.Shape(PrimitiveType.Cylinder,"Central radio mast",new Vector3(-8,9,-28),new Vector3(.09f,3,.09f),w.metal,true,transform);
+            w.Shape(PrimitiveType.Sphere,"Radio beacon",new Vector3(-8,12,-28),Vector3.one*.3f,w.orange,false,transform);
+        }
+        void Sign(string text,Vector3 position,float yaw,float size,Color color)
+        {
+            var g=new GameObject(text);g.transform.SetParent(transform);g.transform.localPosition=position;g.transform.localRotation=Quaternion.Euler(0,yaw,0);var t=g.AddComponent<TextMesh>();t.text=text;t.fontSize=48;t.characterSize=size;t.anchor=TextAnchor.MiddleCenter;t.color=color;
+            t.font=labelFont;g.GetComponent<Renderer>().sharedMaterial=labelMaterial;
+        }
+        void RefreshFont(Font font){if(font==labelFont&&labelMaterial!=null)labelMaterial.SetTexture("_MainTex",labelFont.material.mainTexture);}
+        void OnDestroy(){Font.textureRebuilt-=RefreshFont;if(labelMaterial!=null)Destroy(labelMaterial);}
+        public void AnimateDoor(Vector3 player)
+        {
+            opening=Mathf.MoveTowards(opening,Vector3.Distance(player,new Vector3(0,1.25f,-13))<6?1:0,Time.deltaTime*2.2f);
+            leftDoor.localPosition=new Vector3(-.95f-opening*2.1f,2.15f,-13);rightDoor.localPosition=new Vector3(.95f+opening*2.1f,2.15f,-13);
+        }
+    }
+}

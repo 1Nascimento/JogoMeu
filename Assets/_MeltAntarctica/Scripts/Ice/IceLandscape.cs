@@ -5,6 +5,34 @@ namespace MeltAntarctica
     {
         public const int Columns=64,Rows=64,CoastRows=32,Count=Columns*Rows;
         public const float MinX=-96,MaxX=96,Front=-6,Border=90,Back=186,Width=3;
+        public const int FineColumns=512,FineCount=FineColumns*FineColumns;
+        public const float FineWidth=(MaxX-MinX)/FineColumns;
+        public static Vector3 FineCenter(int id)=>new Vector3(MinX+(id%FineColumns+.5f)*FineWidth,0,Front+(id/FineColumns+.5f)*FineWidth);
+        public static int FineAt(float x,float z)=>CellAt(x,z)<0?-1:Mathf.Clamp(Mathf.FloorToInt((z-Front)/FineWidth),0,FineColumns-1)*FineColumns+Mathf.Clamp(Mathf.FloorToInt((x-MinX)/FineWidth),0,FineColumns-1);
+        public static int ParentCell(int fine)=>((fine/FineColumns)/8)*Columns+(fine%FineColumns)/8;
+        public static float Fraction(float[] surface,float x,float z)
+        {
+            if(surface==null)return 1;
+            float fx=Mathf.Clamp((x-MinX)/FineWidth-.5f,0,FineColumns-1),fz=Mathf.Clamp((z-Front)/FineWidth-.5f,0,FineColumns-1);
+            int ix=(int)fx,iz=(int)fz,bx=Mathf.Min(ix+1,FineColumns-1),bz=Mathf.Min(iz+1,FineColumns-1);
+            float tx=fx-ix,tz=fz-iz;
+            float a=surface[iz*FineColumns+ix],b=surface[iz*FineColumns+bx],c=surface[bz*FineColumns+ix],d=surface[bz*FineColumns+bx];float lo=Mathf.Min(Mathf.Min(a,b),Mathf.Min(c,d)),hi=Mathf.Max(Mathf.Max(a,b),Mathf.Max(c,d));
+            if(lo==hi)return lo;
+            float r0=Row(surface,Mathf.Max(0,iz-1),ix,tx),r1=Row(surface,iz,ix,tx),r2=Row(surface,bz,ix,tx),r3=Row(surface,Mathf.Min(FineColumns-1,iz+2),ix,tx);
+            return Mathf.Clamp(Cubic(r0,r1,r2,r3,tz),Mathf.Min(r1,r2),Mathf.Max(r1,r2));
+        }
+        static float Row(float[] s,int z,int x,float t)
+        {
+            float b=s[z*FineColumns+x],c=s[z*FineColumns+Mathf.Min(FineColumns-1,x+1)];
+            return Mathf.Clamp(Cubic(s[z*FineColumns+Mathf.Max(0,x-1)],b,c,s[z*FineColumns+Mathf.Min(FineColumns-1,x+2)],t),Mathf.Min(b,c),Mathf.Max(b,c));
+        }
+        static float Cubic(float a,float b,float c,float d,float t)=>.5f*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+        public static void RefreshCell(ExpeditionState state,int id)
+        {
+            int sx=(id%Columns)*8,sz=(id/Columns)*8;float sum=0;
+            for(int z=0;z<8;z++)for(int x=0;x<8;x++)sum+=state.surface[(sz+z)*FineColumns+sx+x];
+            state.ice[id].remaining=sum/64;
+        }
         public static float RowDepth(int row)=>Width;
         public static Vector3 Center(int id)=>new Vector3(MinX+(id%Columns+.5f)*Width,0,Front+(id/Columns+.5f)*Width);
         public static int CellAt(float x,float z)
@@ -26,7 +54,7 @@ namespace MeltAntarctica
         {
             float irregular=1+.1f*Mathf.Sin(x*.17f+z*.11f)+.06f*Mathf.Cos(z*.29f-x*.13f);
             float side=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(Mathf.Abs(x)-108)/10),.8f);
-            float front=32*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z+36)/10),.8f),back=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-198)/10),.8f);
+            float front=32*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z+60)/10),.8f),back=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-198)/10),.8f);
             return Mathf.Max(side,Mathf.Max(front,back))*irregular;
         }
         public static float RegionSnow(float x,float z)=>18*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-Border)/7),.8f)*(1+.13f*Mathf.Sin(x*.22f));
@@ -40,7 +68,7 @@ namespace MeltAntarctica
         public static float Volume(IceState c)=>Width*Width*c.size;
         public static float Thickness(ExpeditionState state,float x,float z)
         {
-            int id=CellAt(x,z);return id<0?0:InitialDepth(x,z)*state.ice[id].remaining;
+            int id=CellAt(x,z);return id<0?0:InitialDepth(x,z)*Fraction(state.surface,x,z);
         }
         public static float Height(ExpeditionState state,float x,float z)
         {
@@ -51,7 +79,7 @@ namespace MeltAntarctica
         public static bool MeltableAt(ExpeditionState state,float x,float z)
         {
             int id=CellAt(x,z);
-            return id>=0&&state.ice[id].remaining>0&&(state.ice[id].region==0||state.secondRegion)&&(state.secondRegion||Mathf.Abs(z-Border)>7);
+            return id>=0&&Thickness(state,x,z)>.00001f&&(state.ice[id].region==0||state.secondRegion)&&(state.secondRegion||Mathf.Abs(z-Border)>7);
         }
         public static bool Trace(ExpeditionState state,Vector3 origin,Vector3 direction,float range,out Vector3 hit)
         {
@@ -63,10 +91,8 @@ namespace MeltAntarctica
         }
         public static float Influence(int id,float x,float z,float radius)
         {
-            if(CellAt(x,z)==id)return 1;
-            Vector3 p=Center(id);
-            float dx=Mathf.Max(0,Mathf.Abs(x-p.x)-Width*.5f),dz=Mathf.Max(0,Mathf.Abs(z-p.z)-Width*.5f);
-            return Mathf.Clamp01(1-Mathf.Sqrt(dx*dx+dz*dz)/Mathf.Max(.01f,radius))*.5f;
+            Vector3 p=FineCenter(id);float distance=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(x,z));
+            float t=distance/Mathf.Max(.01f,radius);return t>=1?0:Mathf.Pow(1-t*t,2);
         }
     }
 }

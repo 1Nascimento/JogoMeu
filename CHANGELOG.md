@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.4.0 — 16/12/2026
+
+Degelo circular por raio/alcance do equipamento em campo fino 512², interpolação de superfície e detalhe de malha local, substituindo rebaixamento por blocos de 3 m. Cinco rigs animados com modelos e sons próprios, ar quente, fogo/fumaça/luz e passos por superfície. Uma central acessível com sete setores substitui casinhas de serviços. Removido dinheiro instantâneo por gelo: m² concluídos e bônus ficam pendentes até relatório ao chefe no balcão correto. Relatórios não pagam duas vezes. Schema/protocolo 4, compressão limitada e migração 1–3. Validação: 36 checks, 17 Edit Mode, 5 Play Mode e quatro executáveis.
+
 ## 0.3.0 — 16/12/2026
 
 Área de degelo ampliada de 7.560 para 36.864 m². Removidas travas de coordenadas e barreira transparente; adicionados paredões físicos de neve e crista de neve na passagem regional. Implementadas 4.096 partes de gelo, interpolação de remoção por trecho, faces de escavação e solo permanentemente limpo ao finalizar. Calor, energia, vapor e pagamento são interrompidos sobre terreno concluído. Novos materiais procedurais com luz e sombra, textura circular de vapor, brilho térmico, indicador local no HUD, ferramentas menores e detalhes na base. Snapshot compacto de protocolo 3 e migração de saves 1/2 para schema 3. A validação de build agora rejeita também erros de shader mesmo se a Unity indicar Succeeded.

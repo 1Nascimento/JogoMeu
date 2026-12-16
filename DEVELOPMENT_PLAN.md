@@ -3,11 +3,11 @@
 1. Fundação: preservar template, Git local, versão e dependências existentes. Implementada.
 2. Protótipo: câmera, movimento, calor, terreno contínuo, energia. Implementado; validar sensação em playtest.
 3. Mecânica: deformação local por espessura, resistência, vapor e revelação de estruturas soterradas. Implementada a versão heightfield; gotas, cavernas escaváveis e simulação volumétrica permanecem futuras.
-4. Progressão: cinco ferramentas, seis melhorias, coleção, venda e metas. Implementação inicial orientada a dados.
+4. Progressão: cinco ferramentas animadas, seis melhorias, coleção, venda, central e relatórios por m². Implementação inicial orientada a dados.
 5. Mundo: costa procedural e estação menor. Conteúdo inicial; arte comercial e exploração demandam iteração.
 6. Multiplayer: TCP autoritativo direto 1–4. Testes locais automatizados; relay, Steam, perfis e reconexão pendentes.
 7. Persistência e interface: arquivos versionados e backup, menus PT/EN. Perfis convidados e localização integral pendentes.
-8. Polimento: modelos e áudio originais iniciais. UI final, animações, humor físico e paisagem comercial pendentes.
+8. Polimento: modelos e áudio originais iniciais. UI final, refinamento das animações, humor físico e paisagem comercial pendentes.
 9. Validação: executar domínio, transporte e build; ampliar Play Mode, redes adversas, soak e desempenho.
 10. Entrega: executável de desenvolvimento e documentação; aceite comercial depende das pendências registradas.
 
