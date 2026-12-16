@@ -1,4 +1,6 @@
-# Melt Antarctica · beta de desenvolvimento 0.1
+# Melt Antarctica · beta de desenvolvimento 0.2
+
+O mapa agora é uma paisagem congelada contínua, com vales, montanhas e instalações soterradas. Aquecer rebaixa a superfície e abre caminho pelo gelo; não há mais peças isoladas que encolhem. Saves antigos são convertidos preservando dinheiro, equipamentos e progresso percentual por região. Use o mesmo executável atualizado em todos os participantes do cooperativo.
 
 Projeto Unity **6000.7.0f1**, Windows x64, URP 17.7.0 e Input System 6.7.0 já presentes no template. A versão do editor foi preservada. Pasta real: `MeltAntartica`.
 

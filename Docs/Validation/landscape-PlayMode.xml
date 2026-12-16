@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0,3012515">
+  <test-suite type="TestSuite" id="1010" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.301252" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1014" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.293594" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35476" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1015" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.293148" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1016" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.292851" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1011" name="WorldTests" fullname="MeltAntarctica.Tests.WorldTests" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.291571" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1012" name="MeltingLowersContinuousSurfaceAndRefreshesCollision" fullname="MeltAntarctica.Tests.WorldTests.MeltingLowersContinuousSurfaceAndRefreshesCollision" methodname="MeltingLowersContinuousSurfaceAndRefreshesCollision" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="727589141" result="Passed" start-time="2026-12-16 05:43:39Z" end-time="2026-12-16 05:43:40Z" duration="0.222763" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="SoloEntryCreatesControllablePlayerAndWorld" fullname="MeltAntarctica.Tests.WorldTests.SoloEntryCreatesControllablePlayerAndWorld" methodname="SoloEntryCreatesControllablePlayerAndWorld" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="600481364" result="Passed" start-time="2026-12-16 05:43:40Z" end-time="2026-12-16 05:43:40Z" duration="0.054963" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

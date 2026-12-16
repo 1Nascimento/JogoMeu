@@ -8,6 +8,7 @@ namespace MeltAntarctica.Editor
     {
         static int passed;
         static void Check(bool condition,string name) {if(!condition)throw new Exception("FAILED: "+name);passed++;Debug.Log("TEST_PASS "+name);}
+        static void Aim(Expedition g,Worker w,IceState c) {w.position=new Vector3(c.position.x,IceLandscape.Height(g.state,c.position.x,c.position.z)+2,c.position.z);w.pitch=85;}
         public static void Run()
         {
             passed=0;var g=new Expedition();var w=g.AddPlayer(0);
@@ -22,10 +23,10 @@ namespace MeltAntarctica.Editor
             Check(!g.Apply(0,new Command{kind="input",position=new Vector3(40,1,0)}),"Teleport rejected");
             w.position=new Vector3(0,1,32);Check(!g.Apply(0,new Command{kind="buy",value=2}),"Remote purchase rejected");
             w.position=new Vector3(0,1,29);Check(!g.Apply(0,new Command{kind="input",position=new Vector3(0,1,30)}),"Locked region movement rejected");
-            g=new Expedition();w=g.AddPlayer(0);var ice=g.state.ice[0];w.position=ice.position+new Vector3(0,1,-3);w.heating=true;g.Tick(.1f);
+            g=new Expedition();w=g.AddPlayer(0);var ice=g.state.ice[0];Aim(g,w,ice);w.heating=true;g.Tick(.1f);
             Check(ice.remaining<1&&ice.remaining>0,"Gradual melting");float first=1-ice.remaining;
             ice.remaining=1;ice.resistance*=2;g.Tick(.1f);Check(Mathf.Abs((1-ice.remaining)*2-first)<.0001f,"Thermal resistance");
-            ice.remaining=.00001f;g.Tick(.1f);int cargo=w.cargo;g.Tick(.1f);Check(cargo>0&&w.cargo==cargo,"Discovery pays exactly once");
+            ice.remaining=.00000001f;Aim(g,w,ice);g.Tick(.1f);int cargo=w.cargo;g.Tick(.1f);Check(cargo>0&&w.cargo==cargo,"Discovery pays exactly once");
             w.position=new Vector3(0,1,-12);Check(g.Apply(0,new Command{kind="sell"})&&!g.Apply(0,new Command{kind="sell"}),"Cargo sale cannot duplicate");
             foreach(var c in g.state.ice)if(c.region==0)c.remaining=0;g.Tick(.1f);int balance=w.money;g.Tick(.1f);
             Check(g.state.secondRegion&&g.state.coastReward&&balance==w.money,"Region rewards once");Check(g.Progress(0)>.9999f,"Volume progress");
@@ -44,14 +45,16 @@ namespace MeltAntarctica.Editor
                 host.Host(g,true,0);c1.Join("127.0.0.1",host.BoundPort);c2.Join("127.0.0.1",host.BoundPort);c3.Join("127.0.0.1",host.BoundPort);
                 for(int i=0;i<12;i++) {host.Pump(i*.21f);c1.Pump(i*.21f);c2.Pump(i*.21f);c3.Pump(i*.21f);}
                 Check(g.state.players.Length==4&&c1.snapshot.players.Length==4&&c2.snapshot.players.Length==4&&c3.snapshot.players.Length==4,"Four peer TCP snapshot synchronization");
-                var chunk=g.state.ice[0];var worker=g.Player(c1.localId);worker.position=chunk.position+new Vector3(0,1,-3);
-                c1.Send(new Command{kind="input",position=worker.position,heat=true});host.Pump(2.8f);g.Tick(.1f);host.Pump(3.05f);c2.Pump(3.05f);
+                var chunk=g.state.ice[0];var worker=g.Player(c1.localId);Aim(g,worker,chunk);
+                c1.Send(new Command{kind="input",position=worker.position,pitch=85,heat=true});
+                for(int i=0;i<8;i++) {System.Threading.Thread.Sleep(10);host.Pump(2.8f+i*.21f);g.Tick(.1f);c1.Pump(2.8f+i*.21f);c2.Pump(2.8f+i*.21f);c3.Pump(2.8f+i*.21f);}
+                host.Pump(4.7f);for(int i=0;i<8;i++){System.Threading.Thread.Sleep(3);c1.Pump(4.7f);c2.Pump(4.7f);c3.Pump(4.7f);}
                 Check(chunk.remaining<1&&Mathf.Abs(c2.snapshot.ice[0].remaining-chunk.remaining)<.00001f,"Network melt progress replicated to other client");
                 worker.position=new Vector3(0,1,-12);worker.heating=false;
-                c1.Send(new Command{kind="buy",value=4});host.Pump(3);Check(g.Player(c1.localId).owned==1,"Network unauthorized purchase rejected");
-                c2.Dispose();host.Pump(3.1f);Check(g.state.players.Length==3,"Network disconnect removes player");
+                c1.Send(new Command{kind="buy",value=4});System.Threading.Thread.Sleep(3);host.Pump(5);Check(g.Player(c1.localId).owned==1,"Network unauthorized purchase rejected");
+                c2.Dispose();host.Pump(5.1f);Check(g.state.players.Length==3,"Network disconnect removes player");
                 using(var invalid=new System.Net.Sockets.TcpClient()) {
-                    invalid.Connect("127.0.0.1",host.BoundPort);byte[] oversized=BitConverter.GetBytes(int.MaxValue);invalid.GetStream().Write(oversized,0,4);host.Pump(3.3f);
+                    invalid.Connect("127.0.0.1",host.BoundPort);byte[] oversized=BitConverter.GetBytes(int.MaxValue);invalid.GetStream().Write(oversized,0,4);System.Threading.Thread.Sleep(3);host.Pump(5.3f);
                     Check(g.state.players.Length==3,"Oversized network frame disconnects sender");
                 }
             }

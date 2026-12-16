@@ -24,7 +24,7 @@ namespace MeltAntarctica
     }
     [Serializable] public class ExpeditionState
     {
-        public int version=1; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
+        public int version=2; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
         public bool secondRegion, coastReward, baseReward; public float elapsed;
     }
     [Serializable] public class Command
@@ -35,9 +35,19 @@ namespace MeltAntarctica
     {
         public ExpeditionState state; public readonly ToolSpec[] tools;
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
-        public static ExpeditionState Create()
+        public static ExpeditionState Create(int version=2)
         {
-            var rng=new System.Random(2087); var s=new ExpeditionState { ice=new IceState[84] };
+            if(version==2) {
+                var landscape=new ExpeditionState {ice=new IceState[IceLandscape.Count]};
+                for(int i=0;i<landscape.ice.Length;i++) {
+                    Vector3 p=IceLandscape.Center(i);int region=i<IceLandscape.Columns*IceLandscape.CoastRows?0:1;
+                    landscape.ice[i]=new IceState {id=i,region=region,position=p,size=IceLandscape.InitialDepth(p.x,p.z),resistance=region==0?1:4,loot=0};
+                }
+                // Sparse expedition landmarks, rather than a prize inside every ice cell.
+                foreach(int id in new[]{0,66,104,171,229,307,378,445})landscape.ice[id].loot=1+(id%6);
+                return landscape;
+            }
+            var rng=new System.Random(2087); var s=new ExpeditionState { version=1,ice=new IceState[84] };
             for(int i=0;i<s.ice.Length;i++) {
                 int region=i<60?0:1, n=region==0?i:i-60;
                 s.ice[i]=new IceState { id=i,region=region,loot=i%4==0?1+(i/4)%6:0,
@@ -55,11 +65,11 @@ namespace MeltAntarctica
         public Worker Player(int id) => Array.Find(state.players,w=>w.id==id);
         public float Progress(int region)
         {
-            float total=0,left=0; foreach(var c in state.ice) if(c.region==region) { float v=c.size*c.size*c.size; total+=v; left+=v*c.remaining; }
+            float total=0,left=0; foreach(var c in state.ice) if(c.region==region) { float v=IceLandscape.Volume(c); total+=v; left+=v*c.remaining; }
             return total>0?1-left/total:0;
         }
         public static bool Finite(float n) => !float.IsNaN(n)&&!float.IsInfinity(n);
-        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<65&&p.z>-35&&p.z<65&&p.y>0&&p.y<12;
+        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<65&&p.z>-35&&p.z<65&&p.y>0&&p.y<80;
         public bool Apply(int id, Command c, float budget=.1f)
         {
             var w=Player(id); if(w==null||c==null) return false;
@@ -93,13 +103,14 @@ namespace MeltAntarctica
                 w.energy=Mathf.Max(0,w.energy-dt*t.drain/(1+w.Level(3)*.3f));
                 Vector3 origin=w.position+Vector3.up*.65f, dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
                 float range=t.range+w.Level(1)*1.5f, radius=t.radius*(1+w.Level(2)*.22f);
+                if(!IceLandscape.Trace(state,origin,dir,range,out var hit))continue;
+                if(IceLandscape.Thickness(state,hit.x,hit.z)<.00001f)continue;
                 foreach(var ice in state.ice) {
                     if(ice.remaining<=0||(ice.region==1&&!state.secondRegion)) continue;
-                    Vector3 offset=ice.position+Vector3.up*ice.size*.45f-origin;
-                    float along=Vector3.Dot(offset,dir);
-                    if(along<0||along>range|| (offset-dir*along).sqrMagnitude>Mathf.Pow(radius+ice.size*.45f,2)) continue;
+                    float influence=IceLandscape.Influence(ice.id,hit.x,hit.z,radius);
+                    if(influence<=0)continue;
                     float before=ice.remaining;
-                    ice.remaining=Mathf.Max(0,before-dt*t.power*(1+w.Level(0)*.35f)/(ice.resistance*ice.size*6));
+                    ice.remaining=Mathf.Max(0,before-dt*t.power*(1+w.Level(0)*.35f)*influence/(ice.resistance*ice.size*6));
                     // Fractional rewards accumulate through deterministic integer thresholds.
                     w.money+=Mathf.FloorToInt((1-ice.remaining)*90)-Mathf.FloorToInt((1-before)*90);
                     if(before>0&&ice.remaining==0&&ice.loot>0) { w.cargo+=ice.loot*35; w.discoveries|=1<<ice.loot; }
@@ -114,8 +125,8 @@ namespace MeltAntarctica
     {
         public static void Validate(ExpeditionState s)
         {
-            if(s==null||s.version!=1||s.ice==null||s.ice.Length!=84||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
-            var canonical=Expedition.Create();
+            if(s==null||(s.version!=1&&s.version!=2)||s.ice==null||s.ice.Length!=(s.version==1?84:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
+            var canonical=Expedition.Create(s.version);
             for(int i=0;i<s.ice.Length;i++) {
                 var c=s.ice[i]; var b=canonical.ice[i];
                 if(c==null||c.id!=i||c.region!=b.region||c.position!=b.position||c.size!=b.size||c.resistance!=b.resistance||c.loot!=b.loot||!Expedition.Finite(c.remaining)||c.remaining<0||c.remaining>1) throw new InvalidDataException("Invalid ice");
@@ -134,8 +145,21 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Read(string path)
         {
-            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); Validate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
+            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); Validate(s);s=Migrate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
             return null;
+        }
+        public static ExpeditionState Migrate(ExpeditionState old)
+        {
+            if(old.version==2)return old;
+            Validate(old);var current=Expedition.Create();current.players=old.players;current.elapsed=old.elapsed;
+            current.secondRegion=old.secondRegion;current.coastReward=old.coastReward;current.baseReward=old.baseReward;
+            for(int region=0;region<2;region++) {
+                float total=0,left=0;foreach(var c in old.ice)if(c.region==region){float volume=c.size*c.size*c.size;total+=volume;left+=volume*c.remaining;}
+                foreach(var c in current.ice)if(c.region==region)c.remaining=left/total;
+            }
+            // Preserve income/equipment/collection; restart at camp rather than inside a new mountain.
+            foreach(var w in current.players)w.position=new Vector3(w.id*1.5f,1,-12);
+            return current;
         }
     }
 }

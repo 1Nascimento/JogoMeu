@@ -1,0 +1,4 @@
+SMOKE_RESULT maxPlayers=4 local=2 ice=480
+SMOKE_RESULT maxPlayers=4 local=3 ice=480
+SMOKE_RESULT maxPlayers=4 local=1 ice=480
+SMOKE_RESULT maxPlayers=4 local=0 ice=480

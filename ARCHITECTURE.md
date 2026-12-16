@@ -2,13 +2,15 @@
 
 ## Dados e autoridade
 
-`Expedition` implementa as regras sem depender de GameObjects. `ExpeditionState` contém a malha lógica de 84 chunks, estados das regiões e até quatro operadores. `EquipmentCatalog` é um ScriptableObject editável com cinco ferramentas. Cada operador possui seis níveis independentes por ferramenta. Preço, alcance, potência, área, energia e níveis são calculados na autoridade.
+`Expedition` implementa as regras sem depender de GameObjects. `ExpeditionState` contém 480 amostras de espessura, estados das regiões e até quatro operadores. As amostras são dados de uma superfície única, não blocos visíveis. `EquipmentCatalog` é um ScriptableObject editável com cinco ferramentas. Cada operador possui seis níveis independentes por ferramenta. Preço, alcance, potência, área, energia e níveis são calculados na autoridade.
 
 `BetaGame` adapta Input System, câmera, CharacterController, menus, áudio e apresentação ao domínio. `BetaWorld` constrói montanhas, base, contêineres, geleiras facetadas, veículos, marcadores, segunda estação e aurora. Separação futura recomendada: extrair menus e controlador de BetaGame à medida que o produto crescer.
 
 ## Gelo
 
-Chunks irregulares de 54 triângulos laterais mais topo, com geometria facetada original e shader URP transparente. O volume restante determina escala pela raiz cúbica. Transparência e escala variam progressivamente. BoxColliders acompanham a escala; chunks esgotados são desativados. Objetos internos ficam visíveis antes de sua recuperação final. Não existe simulação de fluidos. Partículas são limitadas a 80 e reutilizadas por um único emissor.
+`IceLandscape` define uma altura contínua por interpolação bilinear das 480 espessuras (24 × 20). A costa contém 288 amostras e a estação 192. O mapa inclui geleiras, encostas, vales e montanhas integrados na mesma malha, sem peças separadas. O host traça o calor contra essa superfície e reduz as espessuras locais segundo a influência da ferramenta. `FrozenLandscape` aplica os mesmos dados à malha e ao MeshCollider. Renderização é atualizada até cerca de 8 Hz quando o gelo muda; colisão, até cerca de 3 Hz. Não há recálculo de terreno quando nada derrete.
+
+O shader opaco combina neve, gelo e basalto exposto por cores de vértice. Estruturas e oito descobertas esparsas já existem soterradas, sendo reveladas geometricamente pelo rebaixamento da superfície. O relevo distante e a plataforma de chegada são cenário congelado permanente, fora da meta de derretimento. Não existe simulação de fluidos. A aproximação por heightfield não permite túneis, cavernas escaváveis ou saliências; isso exigirá uma solução volumétrica futura.
 
 Recompensas por gelo usam diferenças de limiares inteiros, evitando perda de frações por frame. Descobertas são pagas apenas na transição para zero. Metas usam volume original ponderado pelo tamanho. A resistência afeta energia térmica necessária, não o volume usado no cálculo de conclusão.
 
@@ -20,7 +22,7 @@ Mensagens JSON UTF-8 com tamanho prefixado e protocolo versionado. Conexão rece
 
 ## Persistência
 
-JSON versão 1, validação de schema e valores, escrita temporária e substituição atômica com backup do arquivo anterior. Recuperação tenta principal e backup. Settings ficam em arquivo independente. Migrações futuras devem ser adicionadas antes de incrementar versão. Arquivos futuros de perfis convidados devem usar identidade persistente autenticada, em vez dos slots atuais. O slot do host é restaurado; convidados não reaproveitam dados de terceiros.
+JSON versão 2, validação de schema e valores, escrita temporária e substituição atômica com backup do arquivo anterior. Arquivos versão 1 são convertidos preservando dinheiro, equipamentos, melhorias, coleção e porcentagem de cada região; a distribuição espacial antiga é convertida em cobertura média no novo mapa. O operador volta à base para evitar surgir dentro de montanhas. O nome físico do arquivo permanece expedition-v1.json para localizar saves existentes. Settings ficam em arquivo independente. Perfis convidados persistentes continuam pendentes. Protocolo de rede 2 rejeita executáveis da versão anterior.
 
 ## Automação
 

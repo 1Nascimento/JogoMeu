@@ -26,7 +26,7 @@ namespace MeltAntarctica.Editor
             var pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
             if(pipeline==null) {foreach(string guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset")) {var p=AssetDatabase.GUIDToAssetPath(guid);if(!p.Contains("Mobile")){pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(p);break;}}}
             if(pipeline!=null)GraphicsSettings.defaultRenderPipeline=pipeline;
-            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.1.0";
+            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.2.0";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             AssetDatabase.SaveAssets();Debug.Log("BETA_GENERATED "+Scene);
         }
@@ -59,7 +59,7 @@ namespace MeltAntarctica.Editor
                 var shader=list.GetArrayElementAtIndex(i).objectReferenceValue as Shader;
                 if(shader!=null&&(shader.name=="Universal Render Pipeline/Lit"||shader.name=="Universal Render Pipeline/Particles/Unlit")) {list.GetArrayElementAtIndex(i).objectReferenceValue=null;list.DeleteArrayElementAtIndex(i);}
             }
-            foreach(string name in new[]{"Melt Antarctica/Glacial Ice","Melt Antarctica/Polar Sky"}) {
+            foreach(string name in new[]{"Melt Antarctica/Glacial Ice","Melt Antarctica/Polar Sky","Melt Antarctica/Frozen Landscape"}) {
                 var shader=Shader.Find(name);bool found=false;for(int i=0;i<list.arraySize;i++)if(list.GetArrayElementAtIndex(i).objectReferenceValue==shader)found=true;
                 if(!found&&shader!=null){int i=list.arraySize;list.InsertArrayElementAtIndex(i);list.GetArrayElementAtIndex(i).objectReferenceValue=shader;}
             }

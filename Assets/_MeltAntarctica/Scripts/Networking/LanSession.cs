@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public int protocol=1, id; public string type; public Command command; public ExpeditionState state; }
+    [Serializable] public class WireMessage { public int protocol=2, id; public string type; public Command command; public ExpeditionState state; }
     public sealed class LanSession : IDisposable
     {
         public const int Port=28787;
@@ -32,7 +32,7 @@ namespace MeltAntarctica
                     if(length<2||length>131072) throw new System.IO.IOException("Invalid frame");
                     if(bytes.Count<length+4) break;
                     string json=Encoding.UTF8.GetString(bytes.GetRange(4,length).ToArray()); bytes.RemoveRange(0,length+4);
-                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=1) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
+                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=2) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
                 }
                 if(socket.Client.Poll(0,SelectMode.SelectRead)&&socket.Available==0) throw new System.IO.IOException("Disconnected");
             }

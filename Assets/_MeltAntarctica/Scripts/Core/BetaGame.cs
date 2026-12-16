@@ -40,6 +40,12 @@ namespace MeltAntarctica
             yield return new WaitForSeconds(3);yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(directory,"menu.png"));
             yield return new WaitForSeconds(1);StartGame(false,false);smokeEnd=float.MaxValue;
             yield return new WaitForSeconds(3);yield return new WaitForEndOfFrame();CaptureWorldFrame(Path.Combine(directory,"coast.png"));
+            Vector3 eye=view.transform.position;Quaternion rotation=view.transform.rotation;
+            view.transform.position=new Vector3(21,34,-28);view.transform.LookAt(new Vector3(0,6,23));if(toolRoot!=null)toolRoot.gameObject.SetActive(false);
+            CaptureWorldFrame(Path.Combine(directory,"landscape-overview.png"));
+            foreach(var cell in session.authority.state.ice)if(cell.position.x>-12&&cell.position.x<14&&cell.position.z<20)cell.remaining=.04f;
+            world.landscape.Sync(session.authority.state,true);CaptureWorldFrame(Path.Combine(directory,"landscape-thawed.png"));
+            view.transform.SetPositionAndRotation(eye,rotation);if(toolRoot!=null)toolRoot.gameObject.SetActive(true);
             yield return new WaitForSeconds(2);Debug.Log("CAPTURE_BETA_SUCCESS");Application.Quit(0);
         }
         void CaptureWorldFrame(string path)
@@ -128,7 +134,7 @@ namespace MeltAntarctica
             body.transform.rotation=Quaternion.Euler(0,yaw,0);view.transform.localRotation=Quaternion.Euler(pitch,0,0);
             Vector3 axis=new Vector3((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),0,(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0)).normalized;
             if(body.isGrounded) {vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=6;}
-            vertical-=18*Time.deltaTime;
+            vertical=Mathf.Max(-10,vertical-18*Time.deltaTime);
             var motion=body.transform.TransformDirection(axis)*(k.leftShiftKey.isPressed?8:4.5f);motion.y=vertical;body.Move(motion*Time.deltaTime);
             var pos=body.transform.position;pos.x=Mathf.Clamp(pos.x,-52,52);pos.z=Mathf.Clamp(pos.z,-30,60);if(!session.snapshot.secondRegion)pos.z=Mathf.Min(pos.z,28.5f);if(pos.y<.9f)pos.y=1;body.transform.position=pos;
             if(axis.sqrMagnitude>.1f&&body.isGrounded&&Time.time>stepAt) {feedback.PlayOneShot(step,.18f*settings.effects);stepAt=Time.time+.42f;}
@@ -226,7 +232,7 @@ namespace MeltAntarctica
             }
             if(Time.unscaledTime<notifyUntil) {Box(new Rect(340,15,600,60),new Color(.08f,.28f,.31f,.98f));Label(355,28,570,notice);}
         }
-        float Progress(int region) {float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=c.size*c.size*c.size;total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
+        float Progress(int region) {float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
         void DrawTerminals()
         {
             var w=Me;if(w==null)return;

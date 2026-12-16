@@ -1,8 +1,8 @@
 # Plano incremental
 
 1. Fundação: preservar template, Git local, versão e dependências existentes. Implementada.
-2. Protótipo: câmera, movimento, calor, chunks, energia. Implementado; validar sensação em playtest.
-3. Mecânica: escala volumétrica, resistência, transparência, vapor e revelação. Implementação inicial; gotas e deformação local pendentes.
+2. Protótipo: câmera, movimento, calor, terreno contínuo, energia. Implementado; validar sensação em playtest.
+3. Mecânica: deformação local por espessura, resistência, vapor e revelação de estruturas soterradas. Implementada a versão heightfield; gotas, cavernas escaváveis e simulação volumétrica permanecem futuras.
 4. Progressão: cinco ferramentas, seis melhorias, coleção, venda e metas. Implementação inicial orientada a dados.
 5. Mundo: costa procedural e estação menor. Conteúdo inicial; arte comercial e exploração demandam iteração.
 6. Multiplayer: TCP autoritativo direto 1–4. Testes locais automatizados; relay, Steam, perfis e reconexão pendentes.

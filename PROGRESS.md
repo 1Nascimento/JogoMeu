@@ -5,11 +5,11 @@
 - Preservação do template Unity, Git local, ignore de caches e backup inicial.
 - Catálogo ScriptableObject com cinco ferramentas e seis categorias de melhoria.
 - Simulação autoritativa de calor, energia, dinheiro, vendas, coleção e bônus únicos.
-- 84 geleiras irregulares com escala gradual, transparência e colisão correspondente.
+- Superfície de gelo contínua: 480 amostras, montanhas, vales, derretimento por redução local da espessura e MeshCollider atualizado.
 - Costa procedural, base, terminais, veículos, montanhas e estação desbloqueável.
 - Controlador FPS com Input System, HUD e menus iniciais PT/EN.
 - TCP direto para host + três convidados, snapshots e validações básicas.
-- Salvamento JSON versão 1, backup e settings separados.
+- Salvamento JSON versão 2, migração dos saves anteriores, backup e settings separados.
 - Áudio sintetizado, vapor limitado e materiais originais.
 - Automação de cena, catálogo, validação, testes e build.
 
@@ -19,4 +19,4 @@ Arte e UI com acabamento comercial; localização integral; perfis persistentes 
 
 ## Validação executada
 
-30 verificações de domínio/transporte aprovadas; 5 testes Edit Mode e 2 Play Mode aprovados; build Windows gerada sem erros; sessões com 2, 3 e 4 executáveis independentes conectaram e sincronizaram snapshots. Falhas reais de inicialização do gelo e migração de assembly foram encontradas e corrigidas. Detalhes e limites em TEST_REPORT.md.
+Versão 0.2: 30 verificações de domínio/transporte aprovadas; 7 testes Edit Mode e 2 Play Mode aprovados; build Windows gerada sem erros; quatro executáveis independentes sincronizaram as 480 amostras do terreno contínuo. Os testes de dois e três executáveis pertencem à validação da versão 0.1. Capturas do novo mapa e de um trecho descongelado foram inspecionadas. Detalhes e limites em TEST_REPORT.md.
