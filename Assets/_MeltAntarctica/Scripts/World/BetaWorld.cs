@@ -17,7 +17,7 @@ namespace MeltAntarctica
 
         public static Material Material(string name,Color color,float smooth=.3f)
         {
-            var m=new Material(Shader.Find("Universal Render Pipeline/Lit")); m.name=name; m.color=color; m.SetFloat("_Smoothness",smooth); m.enableInstancing=true; return m;
+            var m=new Material(Shader.Find("Universal Render Pipeline/Lit")); m.name=name; m.color=color; m.SetFloat("_Smoothness",smooth); m.enableInstancing=true; VisualStyle.Finish(m,name.Contains("floor")?1:name.Contains("Basalt")?3:name.Contains("cyan")?2:0); return m;
         }
         public static void ConfigureVapor(Material m)
         {
@@ -25,7 +25,7 @@ namespace MeltAntarctica
         }
         public GameObject Shape(PrimitiveType type,string name,Vector3 pos,Vector3 scale,Material mat,bool collision=true,Transform parent=null)
         {
-            var g=GameObject.CreatePrimitive(type); g.name=name; g.transform.SetParent(parent==null?transform:parent,false); g.transform.localPosition=pos; g.transform.localScale=scale; g.GetComponent<Renderer>().sharedMaterial=mat;
+            var g=GameObject.CreatePrimitive(type); g.name=name; g.transform.SetParent(parent==null?transform:parent,false); g.transform.localPosition=pos; g.transform.localScale=scale; g.GetComponent<Renderer>().sharedMaterial=mat;if(type==PrimitiveType.Cube)g.GetComponent<MeshFilter>().sharedMesh=VisualStyle.RoundedBox();
             if(!collision) Destroy(g.GetComponent<Collider>()); return g;
         }
         public void Generate(ExpeditionState state)

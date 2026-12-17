@@ -1,5 +1,7 @@
 # Melt Antarctica · desenvolvimento 0.4
 
+A revisão visual acrescenta neve granulada com marcas suaves de vento, solo exposto mais escuro, carcaças curvas nos equipamentos, pintura texturizada, piso metálico e telas com gráficos próprios na central.
+
 O degelo agora segue uma área circular com alcance e raio próprios de cada equipamento. A superfície baixa gradualmente até revelar o solo, e o terreno concluído permanece limpo. O mapa de 192 × 192 m mantém montanhas e limites físicos de neve.
 
 As antigas casinhas de serviço deram lugar a uma central com interior acessível, portas automáticas e sete setores: equipamentos, melhorias, venda de recuperação, relatórios ao chefe, coleção, progresso e energia. Cada serviço exige estar junto ao balcão correspondente, dentro da central.

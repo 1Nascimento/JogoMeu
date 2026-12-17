@@ -11,6 +11,8 @@ namespace MeltAntarctica
             labelMaterial=new Material(Shader.Find("Melt Antarctica/World Text"));labelMaterial.SetTexture("_MainTex",labelFont.material.mainTexture);Font.textureRebuilt+=RefreshFont;
             var structure=BetaWorld.Material("Central painted panels",new Color(.18f,.28f,.34f),.45f);
             var floor=BetaWorld.Material("Central steel floor",new Color(.12f,.17f,.21f),.35f);
+            VisualStyle.Finish(floor,1);
+            var glazing=BetaWorld.Material("Polar glazing",new Color(.08f,.25f,.32f),.85f);
             var ceiling=BetaWorld.Material("Central interior ivory",new Color(.64f,.72f,.75f));
             w.Shape(PrimitiveType.Cube,"Central floor",new Vector3(0,.175f,-24),new Vector3(28,.35f,22),floor,true,transform);
             w.Shape(PrimitiveType.Cube,"Central roof",new Vector3(0,5.85f,-24),new Vector3(28.8f,.3f,22.8f),structure,true,transform);
@@ -22,9 +24,17 @@ namespace MeltAntarctica
             }
             foreach(float x in new[]{-8f,8f}) {
                 w.Shape(PrimitiveType.Cube,"Front wall",new Vector3(x,3,-13),new Vector3(12,5.6f,.4f),structure,true,transform);
-                w.Shape(PrimitiveType.Cube,"Front window",new Vector3(x,3.4f,-12.76f),new Vector3(8,1.5f,.08f),w.cyan,false,transform);
+                w.Shape(PrimitiveType.Cube,"Front window",new Vector3(x,3.4f,-12.76f),new Vector3(8,1.5f,.08f),glazing,false,transform);
                 w.Shape(PrimitiveType.Cube,"Window interior",new Vector3(x,3.4f,-13.25f),new Vector3(8,1.5f,.08f),w.metal,false,transform);
             }
+            // Rounded exterior ribs, corner columns and illuminated entrance.
+            foreach(float x in new[]{-13.6f,13.6f}) {
+                w.Shape(PrimitiveType.Cylinder,"Rounded structural column",new Vector3(x,3,-13),new Vector3(.8f,2.9f,.8f),w.metal,true,transform);
+                w.Shape(PrimitiveType.Capsule,"Roof side fairing",new Vector3(x,5.9f,-24),new Vector3(1.2f,6,1.2f),structure,false,transform).transform.localRotation=Quaternion.Euler(90,0,0);
+            }
+            for(int rib=0;rib<9;rib++)foreach(float x in new[]{-14.23f,14.23f})
+                w.Shape(PrimitiveType.Cylinder,"Exterior panel rib",new Vector3(x,3,-15-rib*2.2f),new Vector3(.16f,2.6f,.16f),w.metal,false,transform);
+            w.Shape(PrimitiveType.Capsule,"Entrance canopy",new Vector3(0,5.9f,-11.8f),new Vector3(1.1f,3.2f,2.7f),w.orange,false,transform).transform.localRotation=Quaternion.Euler(0,0,90);
             w.Shape(PrimitiveType.Cube,"Door header",new Vector3(0,4.9f,-13),new Vector3(4,1.8f,.5f),w.orange,true,transform);
             leftDoor=w.Shape(PrimitiveType.Cube,"Automatic door left",new Vector3(-.95f,2.15f,-13),new Vector3(1.85f,3.6f,.2f),w.metal,true,transform).transform;
             rightDoor=w.Shape(PrimitiveType.Cube,"Automatic door right",new Vector3(.95f,2.15f,-13),new Vector3(1.85f,3.6f,.2f),w.metal,true,transform).transform;
@@ -42,6 +52,13 @@ namespace MeltAntarctica
                 desk.y=.9f;w.Shape(PrimitiveType.Cube,"Counter "+station,desk,new Vector3(left||right?1.2f:4,1.1f,left||right?3:1.1f),w.metal,true,transform);
                 w.Shape(PrimitiveType.Cube,"Counter top",desk+Vector3.up*.65f,new Vector3(left||right?1.4f:4.2f,.12f,left||right?3.2f:1.3f),ceiling,true,transform);
                 Vector3 screen=desk+Vector3.up*1.1f;var monitor=w.Shape(PrimitiveType.Cube,"Terminal display "+station,screen,new Vector3(left||right?.12f:2.8f,1,left||right?1.6f:.12f),w.cyan,false,transform);
+                VisualStyle.Finish(monitor.GetComponent<Renderer>().sharedMaterial,2);
+                // Sculpted console supports, physical controls and small status lamps.
+                var pedestal=w.Shape(PrimitiveType.Cylinder,"Console pedestal",desk+Vector3.down*.1f,new Vector3(.7f,.5f,.7f),accent,false,transform);
+                for(int button=0;button<4;button++) {
+                    Vector3 bp=desk+new Vector3(left?.65f:right?-.65f:-.7f+button*.42f,.74f,left||right?-.6f+button*.4f:.45f);
+                    w.Shape(PrimitiveType.Sphere,"Console control",bp,new Vector3(.13f,.04f,.13f),button==0?accent:w.cyan,false,transform);
+                }
                 Vector3 label=left?new Vector3(-12.5f,3.7f,p.z):right?new Vector3(12.5f,3.7f,p.z):new Vector3(0,3.8f,-34.6f);
                 w.Shape(PrimitiveType.Cube,"Sector sign board",label+(left?Vector3.left:right?Vector3.right:Vector3.back)*.12f,left||right?new Vector3(.12f,.85f,5):new Vector3(10,.85f,.12f),w.metal,false,transform);
                 Sign(i.ToString("D2")+"  /  "+CentralLayout.Title(station),label,left?-90:right?90:180,left||right?.06f:.095f,Color.white);

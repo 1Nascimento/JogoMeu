@@ -1,5 +1,9 @@
 # Relatório de testes
 
+## Revisão visual — neve e modelos
+
+Build Windows final com zero erros e 36 verificações de domínio/transporte aprovadas. Cinco testes Play Mode passaram após introduzir as novas malhas e texturas; ajustes finais de cor, intensidade das ondulações, repetição do piso e material das janelas foram compilados novamente. Captura offscreen controlada inspecionou central, neve, solo limpo e cinco equipamentos. Ela não inclui IMGUI e não substitui playtest humano nem medição de FPS. Evidência de execução: Docs/Validation/visual-PlayMode.xml. Arte permanece estilizada e procedural.
+
 ## Ajuste de passos, HUD e autonomia dos secadores
 
 Build Windows recompilada com sucesso e zero erros; 36 verificações de domínio/transporte aprovadas. Removidos texto/barra de gelo restante; passos de neve com ataque suave e ruído filtrado; catálogo salvo e padrão com consumo doméstico de 3,5 energia/s e profissional de 5. Testes Edit/Play e quatro processos abaixo referem-se à validação anterior da 0.4, não foram repetidos para este ajuste. A percepção do áudio ainda depende de avaliação humana.

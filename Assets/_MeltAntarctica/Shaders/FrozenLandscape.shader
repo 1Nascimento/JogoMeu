@@ -27,19 +27,29 @@ Shader "Melt Antarctica/Frozen Landscape"
             {
                 float3 n=normalize(i.normal),v=normalize(_WorldSpaceCameraPos-i.world);
                 float broad=noise(i.world*.18),grain=noise(i.world*3.4),fine=hash(floor(i.world*65));
+                // Wind-packed ripples and powder grains remain readable without a white wash.
+                float drift=sin(i.world.x*7.5+i.world.z*2.1+noise(i.world*.7)*5);
+                float powder=noise(i.world*27),ripple=drift*.5+.5;
+                float detail=grain*.5+broad*.18+powder*.17+ripple*.15;
+                float3 tangent=normalize(abs(n.y)>.9?float3(1,0,0):cross(float3(0,1,0),n));
+                float3 bitangent=cross(n,tangent);
+                n=normalize(n+tangent*(noise((i.world+float3(.025,0,0))*27)-powder)*.24+bitangent*drift*.025);
                 float snow=smoothstep(.38,.87,n.y+(broad-.5)*.27);
-                float3 snowColor=lerp(float3(.65,.76,.82),float3(.91,.96,.98),grain*.35+.65);
+                float3 snowColor=lerp(float3(.44,.59,.69),float3(.82,.89,.92),detail);
                 float3 iceColor=lerp(float3(.09,.28,.36),float3(.3,.58,.65),broad);
                 float veins=pow(1-abs(noise(i.world*float3(.6,2.5,.6))*2-1),18)*.05;
                 float3 frozen=lerp(iceColor+veins,snowColor,snow);
                 float3 stone=lerp(float3(.09,.085,.075),float3(.24,.22,.18),broad*.65+grain*.35);
-                stone*=.88+grain*.22;
+                float pebbles=smoothstep(.62,.8,noise(i.world*16));
+                stone=lerp(stone,float3(.32,.26,.17),pebbles*.55);
+                stone*=.62+grain*.48;
+                frozen*=.88+broad*.16;
                 float coverage=saturate(i.color.r),wet=(1-coverage);
                 float3 albedo=lerp(stone,frozen,coverage);
                 Light sun=GetMainLight(TransformWorldToShadowCoord(i.world));
                 float direct=saturate(dot(n,sun.direction));
                 float3 ambient=max(SampleSH(n),float3(.18,.22,.27));
-                float3 color=albedo*(ambient*.75+sun.color*direct*sun.shadowAttenuation*.8);
+                float3 color=albedo*(ambient*.75+sun.color*direct*sun.shadowAttenuation*.72);
                 float sparkle=pow(saturate(dot(n,normalize(sun.direction+v))),snow>.5?85:42);
                 color+=sparkle*(.07+wet*.18+step(.995,fine)*.7*snow)*sun.color*sun.shadowAttenuation;
                 float rim=pow(1-saturate(dot(n,v)),5)*.055*coverage;color+=float3(.32,.65,.73)*rim;

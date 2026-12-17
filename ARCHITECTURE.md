@@ -27,3 +27,7 @@ Cada amostra que chega pela primeira vez a zero acrescenta 0,140625 m² ao opera
 JSON schema 4 com superfície comprimida, contadores financeiros, backup e substituição atômica. Migrações 1–3 preservam economia e progresso; schema 3 expande cada célula antiga para 8 × 8 amostras. Trabalho histórico não gera crédito retroativo. Nome expedition-v1.json permanece para localizar saves. Continuação preserva perfil do host; convidados ainda são temporários.
 
 `BetaBuilder` preserva cena/catálogo existentes, valida regras e constrói Windows. Build com erros de shader é rejeitada. `BetaAutomation` aceita apenas pedido fixo de build em Temp/melt-build.request, sem comandos arbitrários. Testes no clone ignorado evitam disputar o projeto com o editor aberto.
+
+## Acabamento visual
+
+`VisualStyle` fornece malha chanfrada compartilhada, carcaças por revolução com 40 segmentos e texturas de 128² com mipmaps para pintura industrial, metal, borracha e telas. Texturas são arte procedural original, sem downloads ou assets externos. Carcaças exclusivas descartam suas malhas ao serem destruídas. As colisões funcionais são preservadas. Neve usa ruído em múltiplas escalas, ondulação por vento e perturbação de normal; basalto exposto tem paleta terrosa escura e grãos minerais. Não há sprites planos substituindo as ferramentas 3D.

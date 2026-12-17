@@ -12,3 +12,5 @@ Nenhum modelo, textura, áudio ou código extraído de jogos de referência foi 
 | Scripts e assets de tutorial do template | Template URP original preservado | Termos originais da Unity |
 
 Licença comercial do produto final, autoria da equipe, créditos e termos da versão do editor devem ser revisados pelo titular antes da publicação. Os pacotes existentes foram preservados, sem alegação de licença universal para redistribuição isolada de seus fontes.
+
+Texturas de pintura, borracha, piso metálico e gráficos de terminal são originais, geradas em `VisualStyle`. Carcaças curvas e malhas chanfradas são código original. Nenhum recurso externo adicionado nesta revisão visual.

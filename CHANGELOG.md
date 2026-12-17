@@ -1,5 +1,9 @@
 # Histórico
 
+## Revisão visual — neve, equipamentos e central
+
+Neve com variação azulada, granulação e ondulações de vento; solo exposto mais escuro, terroso e pedregoso. Materiais com texturas originais geradas em runtime: pintura, borracha estriada, piso metálico e interface gráfica das telas. Carcaças de ferramentas curvas com perfil próprio, bocais e aros. Peças retangulares recebem malha chanfrada; central com colunas cilíndricas, cobertura arredondada, nervuras e controles físicos nos consoles. Modelos continuam 3D, com movimento e efeitos existentes.
+
 ## Ajustes 0.4 — neve e secadores
 
 Removidos texto e barra de gelo restante da mira. Passos no gelo usam ruído filtrado com compressão e arrasto suaves de neve, sem o ataque seco anterior. Consumo do secador doméstico reduzido de 7 para 3,5 energia/s (cerca de 29 s de uso com carga básica); profissional de 9 para 5 (20 s). Catálogo salvo e valores padrão sincronizados.
