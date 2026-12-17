@@ -1,5 +1,9 @@
 # Histórico
 
+## Bordas derretidas arredondadas — 0.5
+
+Substituída a extração por tetraedros por Surface Nets com reconstrução cúbica, pontos compartilhados, orientação consistente e suavização limitada. Corrigidos salto de densidade ao remover apoio e invalidação de chunks vizinhos. Colisões estáticas usam a nova malha; materiais, massa, resistências e economia mantidos. Evidências em Docs/RoundedMelt.
+
 ## Refinamento visual das camadas — 0.5
 
 Neve branca e fosca versus gelo glacial azul opaco, com mapas próprios, BRDF dielétrica, fissuras/riscos e rugosidade variável. Material persistente conectado ao runtime, cavernas e fragmentos; identificação tridimensional da massa e texturas que acompanham os corpos. Capturas de luz/sombra e testes de integração em Docs/FrozenSurface.

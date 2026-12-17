@@ -4,6 +4,8 @@ A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades
 
 O acabamento distingue neve branca/fosca de gelo glacial azul opaco, incluindo cavidades e fragmentos. Ajustes no Inspector, arquivos e capturas reais: [acabamento das camadas](Docs/FrozenSurface/README.md).
 
+As bordas derretidas agora usam reconstrução contínua com vértices compartilhados e suavização local, corrigindo pontas e recortes triangulares. [Capturas e detalhes da correção](Docs/RoundedMelt/README.md).
+
 Neve tem resistência 1×, gelo compacto 4×. Ajuste em `Assets/_MeltAntarctica/Resources/Cryosphere.asset`, campos Snow Resistance / Ice Resistance. A autoridade aplica as resistências e densidade térmica do asset durante a partida. Espessura de neve e limites de fragmentos são definidos ao criar/carregar o mundo.
 
 ## Jogar e testar equipamentos

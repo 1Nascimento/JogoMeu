@@ -1,0 +1,6 @@
+Four independent Windows processes; helper PASS; all exit codes 0.
+Host and clients 2/3 observed four players; client 1 ended its timed run after observing two. TCP domain checks separately verify all three clients.
+smoke-4-client-1.log: SMOKE_RESULT maxPlayers=2 local=1 ice=4096
+smoke-4-client-2.log: SMOKE_RESULT maxPlayers=4 local=2 ice=4096
+smoke-4-client-3.log: SMOKE_RESULT maxPlayers=4 local=3 ice=4096
+smoke-4-host.log: SMOKE_RESULT maxPlayers=4 local=0 ice=4096

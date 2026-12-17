@@ -1,6 +1,6 @@
 # Limitações conhecidas — 0.5
 
-- Visual e interface ainda são de desenvolvimento. Grade volumétrica de 1 m suavizada: detalhes menores e erosão podem revelar discretização.
+- Visual e interface ainda são de desenvolvimento. Grade lógica de 1 m reconstruída em passos de 0,5 m com suavização local: detalhes menores e o contorno entre materiais ainda podem revelar discretização.
 - Colisões estáticas seguem malha de cavidade. Fragmentos usam até oito caixas compostas; concavidades dinâmicas são aproximadas.
 - Limites padrão 48 fragmentos / 1.024 células por peça. Excedentes aguardam em fila até haver capacidade, sem descartar nem remunerar massa. Fragmentos grandes são particionados espacialmente; não há fratura por peso ou fusão ao repousar.
 - Montanhas de fundo, paredes de limite e crista de acesso regional são cenário fixo. Apenas a área jogável é volumétrica/removível.

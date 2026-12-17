@@ -40,6 +40,7 @@ namespace MeltAntarctica
             else if(Array.IndexOf(args,"-smokeClient")>=0) {smoke=true;Join();smokeEnd=Time.realtimeSinceStartup+12;}
             if(Array.IndexOf(args,"-captureVolumes")>=0){smoke=true;StartCoroutine(CaptureVolumes());}
             if(Array.IndexOf(args,"-captureFrozenSurfaces")>=0){smoke=true;StartCoroutine(CaptureFrozenSurfaces());}
+            if(Array.IndexOf(args,"-captureRoundedMelt")>=0){smoke=true;StartCoroutine(CaptureRoundedMelt());}
             if(Array.IndexOf(args,"-captureBeta")>=0) {smoke=true;StartCoroutine(CaptureBeta());}
         }
         System.Collections.IEnumerator CaptureBeta()
@@ -154,6 +155,22 @@ namespace MeltAntarctica
             for(int y=1;y<5;y++)v.MeltCell(VolumeWorld.Id(94,y,25),100);v.ProcessSupport();world.landscape.Sync(game.state,true);yield return new WaitForSeconds(2.5f);
             view.transform.position=new Vector3(9,6,10);view.transform.LookAt(new Vector3(0,2,21));CaptureWorldFrame(Path.Combine(directory,"fragment.png"));
             Debug.Log("FROZEN_SURFACE_CAPTURE_SUCCESS fragments="+v.fragments.Count);Application.Quit(0);
+        }
+        System.Collections.IEnumerator CaptureRoundedMelt()
+        {
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/RoundedMelt");Directory.CreateDirectory(directory);
+            yield return new WaitForSeconds(1);StartGame(false,false);smokeEnd=float.MaxValue;panel="capture";Lock(false);yield return null;toolRoot.gameObject.SetActive(false);
+            var game=session.authority;var v=game.state.volume;
+            Vector3 target=new Vector3(0,1.2f,7),origin=new Vector3(0,5,-1);Vector3 direction=(target-origin).normalized;
+            view.transform.position=new Vector3(7,6,-1);view.transform.LookAt(new Vector3(0,1.1f,7));CaptureWorldFrame(Path.Combine(directory,"before.png"));
+            for(int stage=0;stage<5;stage++){
+                Vector3[] aims={new Vector3(0,1.2f,7),new Vector3(-2,1.2f,7),new Vector3(2,1.2f,7),new Vector3(0,1.2f,9),new Vector3(0,.4f,6)};
+                direction=(aims[stage]-origin).normalized;
+                for(int i=0;i<150;i++)game.Player(0).meltedVolume+=v.Heat(origin,direction,18,2.8f,game.tools[4].power*.1f,true);
+                v.ProcessSupport();world.landscape.Sync(game.state,true);yield return null;CaptureWorldFrame(Path.Combine(directory,"melt-"+stage+".png"));
+            }
+            view.transform.position=new Vector3(3.5f,3.4f,2);view.transform.LookAt(new Vector3(0,.8f,8));CaptureWorldFrame(Path.Combine(directory,"close.png"));
+            Debug.Log("ROUNDED_MELT_SUCCESS removed="+game.Player(0).meltedVolume+" fragments="+v.fragments.Count);Application.Quit(0);
         }
         void CaptureWorldFrame(string path)
         {

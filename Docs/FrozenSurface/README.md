@@ -1,5 +1,7 @@
 # Neve e gelo — acabamento aplicado em runtime
 
+Esta página registra a etapa de materiais. A reconstrução geométrica foi refinada depois, conforme [correção das bordas derretidas](../RoundedMelt/README.md); as imagens desta página são da etapa anterior.
+
 A cena `Assets/_MeltAntarctica/Scenes/Beta.unity` entra por `BetaGame → BetaWorld → FrozenLandscape → VolumetricLandscape`. O gerador carrega `Resources/FrozenSurface/FrozenLayers.mat`, cria uma instância por mundo para o aquecimento e a compartilha entre chunks e fragmentos. Cavidades e faces recém-expostas usam o mesmo caminho. Não há superfícies de neve e gelo sobrepostas.
 
 ## Materiais e identificação

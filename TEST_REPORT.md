@@ -1,5 +1,13 @@
 # Relatório de testes
 
+## Correção de pontas e recortes triangulares
+
+Build Windows sem erros; 38 verificações de regras/rede aprovadas. Test Runner final: 28/28 Edit Mode e 10/10 Play Mode. Novos testes verificam malha fechada sem arestas abertas/duplicadas, orientação e área das faces, mesmos pontos/normais entre chunks e malha unificada, interpolação sem overshoot, invalidação das dependências, densidade sem inflação ao perder apoio e núcleo parcial representado até zerar. Testes de túnel, collider, fragmento em queda e material em runtime continuam aprovados.
+
+Executável renderizado pela cena principal: cinco direções de calor removeram 95,65508 m³, com captura de etapas e aproximação. Repetida a retirada controlada de neve no enquadramento da etapa anterior, preservando núcleo em 82,62121 antes/depois; capturadas cavidade, lado em sombra e fragmento. A inspeção mostra bordas mais arredondadas e elimina os grandes recortes triangulares dos enquadramentos reproduzidos. Fontes do shader/material, céu, clima, luz global, equipamentos e economia sem diff. Limites de grade e contorno material permanecem descritos em Docs/RoundedMelt/README.md; sem benchmark de FPS ou playtest humano prolongado.
+
+Teste final com quatro processos Windows: helper PASS e saídas 0. Host e clientes 2/3 observaram quatro jogadores; o cliente 1 encerrou seu prazo com dois observados. Não equivale a quatro PCs físicos. Detalhes em rounded-melt-network-summary.txt.
+
 ## Distinção visual de neve e gelo
 
 Build Windows sem erros; 38 verificações de regras/rede aprovadas. Test Runner: 22/22 Edit Mode e 10/10 Play Mode. Os testes novos verificam identificação de material pela massa, geometria preservada, coordenadas estáveis e conexão dos mapas reais a chunks e fragmentos, sem duplicar superfície. Resistências permanecem 1/4; fontes das regras e configurações gráficas sem diff.

@@ -47,25 +47,35 @@ namespace MeltAntarctica
             if(id<0||id>=Count)return 0;if(emptyFixture)return Density(Get(id));var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
             if(initial.Total<=0)return phi;
             var mass=Get(id);if(mass.Total<=0)return 0;
-            if(phi<.5f&&(g.y==0||Get(g.x,g.y-1,g.z).Total<=0))return Density(mass);
-            float ratio=Mathf.Clamp01(mass.Total/initial.Total);return phi>=.5f?.5f+(phi-.5f)*ratio:phi*ratio;
+            // Removing support must not inflate this sample or switch formulas.
+            float ratio=Mathf.Clamp01(mass.Total/initial.Total);
+            return phi>=.5f?.5f+(phi-.5f)*ratio:phi*ratio;
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
             if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)))foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);
         }
-        public void Mark(int id){var p=Grid(id);for(int z=Mathf.Max(0,(p.z-2)/Chunk);z<=Mathf.Min(23,(p.z+1)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-2)/Chunk);y<=Mathf.Min(8,(p.y+1)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-2)/Chunk);x<=Mathf.Min(23,(p.x+1)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
+        public void Mark(int id){var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(23,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
         public static IEnumerable<int> Neighbors(int id){var g=Grid(id);if(g.y>0)yield return Id(g.x,g.y-1,g.z);if(g.x>0)yield return id-1;if(g.x<NX-1)yield return id+1;if(g.z>0)yield return id-NX;if(g.z<NZ-1)yield return id+NX;if(g.y<NY-1)yield return id+NX*NZ;}
         public FrozenMass SampleMass(Vector3 p,Func<int,FrozenMass> get=null)
         {
             get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;FrozenMass result=default;
             for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k)){float w=(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);var m=get(Id(x+i,y+j,z+k));result.ice+=m.ice*w;result.snow+=m.snow*w;}return result;
         }
+        public static float Cubic(float a,float b,float c,float d,float t)
+        {
+            if(t==0)return b;float ab=b-a,bc=c-b,cd=d-c;
+            float m0=ab*bc<=0?0:2*ab*bc/(ab+bc),m1=bc*cd<=0?0:2*bc*cd/(bc+cd);
+            float t2=t*t,t3=t2*t;return Mathf.Clamp((2*t3-3*t2+1)*b+(t3-2*t2+t)*m0+(-2*t3+3*t2)*c+(t3-t2)*m1,Mathf.Min(b,c),Mathf.Max(b,c));
+        }
         public float SampleDensity(Vector3 p,Func<int,FrozenMass> get=null)
         {
             bool isStatic=get==null;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
-            for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k))total+=(isStatic?NodeDensity(Id(x+i,y+j,z+k)):Density(get(Id(x+i,y+j,z+k))))*(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);return total;
+            float Sample(int i,int j,int k)=>Valid(i,j,k)?(isStatic?NodeDensity(Id(i,j,k)):Density(get(Id(i,j,k)))):0;
+            float Row(int j,int k)=>Cubic(Sample(x-1,j,k),Sample(x,j,k),Sample(x+1,j,k),Sample(x+2,j,k),tx);
+            float Slice(int k)=>Cubic(Row(y-1,k),Row(y,k),Row(y+1,k),Row(y+2,k),ty);
+            total=Cubic(Slice(z-1),Slice(z),Slice(z+1),Slice(z+2),tz);return total;
         }
         public bool Trace(Vector3 origin,Vector3 dir,float range,out Vector3 hit,out FrozenFragment fragment)
         {
