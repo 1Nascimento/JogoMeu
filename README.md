@@ -1,6 +1,8 @@
 # Melt Antarctica · desenvolvimento 0.4
 
-Os setores agora têm telões TextMeshPro e telas com dados próprios da partida. Porta e interações receberam áudio; passos internos usam 60% do ganho anterior. Ajuste o interior em Assets/_MeltAntarctica/Resources/CommandArt/StationAudio.asset → Interior Footsteps Multiplier. [Áudio de diagnóstico](Docs/StationAudio.wav), sem avaliação auditiva pelo assistente.
+A entrada recebeu marquise estrutural, identidade vetorial DEGELO, caixilhos recortados e painéis de chapa texturizada. [Fachada atual](Docs/EntranceFront.png).
+
+Os setores agora têm telões TextMeshPro e telas com dados próprios da partida. Porta e interações receberam áudio; passos usam ganho base 0,30 e multiplicador interno 0,40. Ajuste o interior em Assets/_MeltAntarctica/Resources/CommandArt/StationAudio.asset → Interior Footsteps Multiplier. [Áudio de diagnóstico](Docs/StationAudio.wav), sem avaliação auditiva pelo assistente.
 
 A central agora usa bancadas completas com tampo fino, gabinetes e monitores sobre pedestal, teclado e cabos. Texturas e materiais estão em Resources/CommandArt e são carregados na partida. [Ver bancada no jogo](Docs/CommandBench.png).
 

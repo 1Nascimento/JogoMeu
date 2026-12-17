@@ -44,6 +44,10 @@ namespace MeltAntarctica
             yield return new WaitForSeconds(2);StartGame(false,false);smokeEnd=float.MaxValue;panel="capture";Lock(false);
             yield return new WaitForSeconds(2);if(toolRoot!=null)toolRoot.gameObject.SetActive(false);
             view.transform.SetPositionAndRotation(new Vector3(0,2,-16.5f),Quaternion.LookRotation(new Vector3(0,0,-1)));CaptureWorldFrame(Path.Combine(directory,"central-interior.png"));
+            view.transform.position=new Vector3(0,2.2f,-19);view.transform.LookAt(new Vector3(0,2.8f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-inside.png"));
+            body.transform.position=new Vector3(0,1.25f,-24);yield return new WaitForSeconds(.7f);
+            view.transform.position=new Vector3(0,3.3f,-2);view.transform.LookAt(new Vector3(0,3.3f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-front.png"));
+            view.transform.position=new Vector3(0,2.2f,-19);view.transform.LookAt(new Vector3(0,2.8f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-inside-closed.png"));
             view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-command.png"));
             view.transform.position=new Vector3(.65f,2.5f,-30.8f);view.transform.LookAt(new Vector3(0,1.8f,-32.5f));CaptureWorldFrame(Path.Combine(directory,"bench-close.png"));
             for(int sector=1;sector<=7;sector++){
@@ -73,8 +77,8 @@ namespace MeltAntarctica
                 body.transform.position=new Vector3(0,1.25f,-23);yield return new WaitForSeconds(.15f);
                 body.transform.position=new Vector3(0,1.25f,-15);yield return new WaitForSeconds(.75f);
                 body.transform.position=new Vector3(0,1.25f,-23);yield return new WaitForSeconds(.8f);
-                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[2,i],.33f*settings.effects);yield return new WaitForSeconds(.5f);}
-                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[0,i],.55f*settings.effects);yield return new WaitForSeconds(.5f);}
+                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[2,i],stationAudio.footstepsVolume*stationAudio.interiorFootstepsMultiplier*settings.effects);yield return new WaitForSeconds(.5f);}
+                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[0,i],stationAudio.footstepsVolume*settings.effects);yield return new WaitForSeconds(.5f);}
                 feedback.PlayOneShot(StationSounds.Click,.12f);yield return new WaitForSeconds(.3f);feedback.PlayOneShot(StationSounds.Confirm,.2f);yield return new WaitForSeconds(.4f);feedback.PlayOneShot(StationSounds.Charge,.18f);yield return new WaitForSeconds(.6f);feedback.PlayOneShot(StationSounds.Latch,.18f);yield return new WaitForSeconds(.5f);
                 Debug.Log("STATION_AUDIO_CAPTURE samples="+probe.Save(Path.Combine(directory,"StationAudio.wav")));
             }
@@ -183,7 +187,7 @@ namespace MeltAntarctica
             var motion=body.transform.TransformDirection(axis)*(k.leftShiftKey.isPressed?8:4.5f);motion.y=vertical;body.Move(motion*Time.deltaTime);
             if(axis.sqrMagnitude>.1f&&body.isGrounded&&new Vector2(body.velocity.x,body.velocity.z).sqrMagnitude>.2f&&Time.time>stepAt&&StationSounds.TrySurface(session.snapshot,body.transform.position,out var surface)) {
                 float variation=((stepSequence*17)%7-3)/50f;
-                footstepSource.pitch=surface==FootSurface.Metal?.98f+variation:.97f+(stepSequence%3)*.03f;float gain=(stationAudio==null?.55f:stationAudio.footstepsVolume)*(surface==FootSurface.Metal?(stationAudio==null?.6f:stationAudio.interiorFootstepsMultiplier):1);
+                footstepSource.pitch=surface==FootSurface.Metal?.98f+variation:.97f+(stepSequence%3)*.03f;float gain=(stationAudio==null?.3f:stationAudio.footstepsVolume)*(surface==FootSurface.Metal?(stationAudio==null?.4f:stationAudio.interiorFootstepsMultiplier):1);
                 footstepSource.PlayOneShot(footsteps[(int)surface,stepSequence++%3],gain*(surface==FootSurface.Metal?1+variation:1)*settings.effects);stepAt=Time.time+(k.leftShiftKey.isPressed?.3f:.46f);
             }
         }

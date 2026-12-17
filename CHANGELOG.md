@@ -1,5 +1,9 @@
 # Histórico
 
+## Nova entrada, identidade DEGELO e balanceamento sonoro
+
+Cobertura laranja em cápsula e letreiro legado substituídos por marquise estrutural chanfrada e logotipo geométrico original DEGELO. Fachada e parede interna recebem caixilhos recortados, juntas, ventilação e chapa texturizada. Folhas deslizantes com faces recortadas, proteção inferior e visores, mantendo o mecanismo físico. Som da porta com deslizamento/servo, vedação e batente. Passos reduzidos: ganho global 0,55 → 0,30, multiplicador interno 0,60 → 0,40; ganho interno combinado cai de 0,33 para 0,12. Volume da porta 0,18 → 0,24. Neve/terreno/céu, HUD e regras sem alteração.
+
 ## Telões, conteúdo por setor e áudio da estação
 
 Sete monitores com dados reais específicos do operador/expedição e pictogramas de função; sete telões em TextMeshPro com Liberation Sans SDF, sem alterar tipografia do HUD. Placas internas antigas removidas. Fixação evita pilares; títulos ajustam tamanho. Armários e caixa de transporte com apoios e fechos, ferramentas expostas com berços. Porta com motor espacial sincronizado e inversão sem reinício; feedback local de botões e confirmação por estado aceito. Passos internos com ganho de 60%, bota amortecida, fonte separada e detecção por colisão; neve externa preservada. Volumes em StationAudio.asset. Neve, cenário externo, mecânicas e protocolo sem alteração.

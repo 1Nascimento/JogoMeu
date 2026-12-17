@@ -19,6 +19,9 @@ namespace MeltAntarctica.Editor
                 string path=Root+"Finish"+id+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m==null){m=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(m,path);}
                 string kind=id==2?"Steel":id==3?"Grip":id==8?"Deck":"Coating";m.color=colors[id];m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-base.png"));m.SetTexture("_BumpMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-normal.png"));m.SetTexture("_MetallicGlossMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-mask.png"));m.SetFloat("_BumpScale",id==8?.5f:.25f);m.SetFloat("_Smoothness",1);m.EnableKeyword("_NORMALMAP");m.EnableKeyword("_METALLICSPECGLOSSMAP");m.enableInstancing=true;EditorUtility.SetDirty(m);
             }
+            string facadePath=Root+"FacadePanel.mat";var facade=AssetDatabase.LoadAssetAtPath<Material>(facadePath);
+            if(facade==null){facade=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(facade,facadePath);}
+            facade.color=new Color(.52f,.59f,.62f);facade.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"Facade-base.png"));facade.SetTexture("_BumpMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"Facade-normal.png"));facade.SetTexture("_MetallicGlossMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"Facade-mask.png"));facade.SetFloat("_Smoothness",1);facade.SetFloat("_BumpScale",.65f);facade.EnableKeyword("_NORMALMAP");facade.EnableKeyword("_METALLICSPECGLOSSMAP");EditorUtility.SetDirty(facade);
             const string fontPath=Root+"StationSans SDF.asset";
             if(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontPath)==null){
                 var font=AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf");

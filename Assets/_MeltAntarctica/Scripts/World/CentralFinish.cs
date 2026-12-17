@@ -84,6 +84,7 @@ namespace MeltAntarctica
                 IndustrialArt.Box("Transport case clasp",root,crate+new Vector3(x,.25f,.635f),new Vector3(.11f,.16f,.035f),frame);
             }
             IndustrialArt.Tube("Transport case carry grip",root,new[]{crate+new Vector3(-.23f,0,.64f),crate+new Vector3(-.23f,0,.71f),crate+new Vector3(.23f,0,.71f),crate+new Vector3(.23f,0,.64f)},.025f,rubber);
+            EntranceDesign.Apply(w,root);
             foreach(var light in root.GetComponentsInChildren<Light>())if(light.name=="Interior light"){light.intensity=4;light.color=new Color(.9f,.95f,1);}
         }
     }

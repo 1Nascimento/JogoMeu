@@ -3,7 +3,7 @@ namespace MeltAntarctica
 {
     public sealed class MissionCentral : MonoBehaviour
     {
-        Transform leftDoor,rightDoor;float opening;AudioSource doorSound;float effects=1;StationAudioSettings audioSettings;
+        Transform leftDoor,rightDoor;float opening;AudioSource doorSound,doorMechanics;float effects=1;StationAudioSettings audioSettings;
         public int DoorAudioStarts{get;private set;}public int DoorReversals{get;private set;}int doorDirection;
         public void SetEffects(float value){effects=value;}
         Font labelFont;Material labelMaterial;SectorDisplay[] displays;
@@ -11,6 +11,7 @@ namespace MeltAntarctica
         {
             audioSettings=StationAudioSettings.Load();
             var drive=new GameObject("Central door drive audio");drive.transform.SetParent(transform,false);drive.transform.localPosition=new Vector3(0,2,-13);doorSound=drive.AddComponent<AudioSource>();doorSound.clip=StationSounds.Door;doorSound.loop=true;doorSound.playOnAwake=false;doorSound.spatialBlend=1;doorSound.minDistance=2;doorSound.maxDistance=13;doorSound.rolloffMode=AudioRolloffMode.Linear;
+            doorMechanics=drive.AddComponent<AudioSource>();doorMechanics.playOnAwake=false;doorMechanics.spatialBlend=1;doorMechanics.minDistance=2;doorMechanics.maxDistance=13;doorMechanics.rolloffMode=AudioRolloffMode.Linear;
             labelFont=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");string characters="0123456789 / CENTRAL DE MISSÃO OPERAÇÃO DEGELO CHEFIA RELATÓRIOS AO FUNDO ·";for(int i=1;i<=7;i++)characters+=CentralLayout.Title((CentralStation)i);labelFont.RequestCharactersInTexture(characters,48,FontStyle.Normal);
             labelMaterial=new Material(Shader.Find("Melt Antarctica/World Text"));labelMaterial.SetTexture("_MainTex",labelFont.material.mainTexture);Font.textureRebuilt+=RefreshFont;
             var structure=BetaWorld.Material("Central painted panels",new Color(.18f,.28f,.34f),.45f);
@@ -96,10 +97,10 @@ namespace MeltAntarctica
             int direction=Mathf.Abs(target-opening)<.001f?0:target>opening?1:-1;
             if(direction!=0){
                 if(doorDirection!=0&&doorDirection!=direction)DoorReversals++;
-                if(doorDirection==0){doorSound.Play();DoorAudioStarts++;}
+                if(doorDirection==0){doorSound.Play();doorMechanics.PlayOneShot(StationSounds.Unseal,(audioSettings==null?.24f:audioSettings.doorVolume)*effects*.7f);DoorAudioStarts++;}
                 doorSound.pitch=direction>0?1:.86f;
-                doorSound.volume=(audioSettings==null?.18f:audioSettings.doorVolume)*effects;
-            }else if(doorDirection!=0)doorSound.Stop();
+                doorSound.volume=(audioSettings==null?.24f:audioSettings.doorVolume)*effects*(.45f+.55f*Mathf.Sin(opening*Mathf.PI));
+            }else if(doorDirection!=0){doorSound.Stop();doorMechanics.PlayOneShot(StationSounds.Stop,(audioSettings==null?.24f:audioSettings.doorVolume)*effects*.7f);}
             doorDirection=direction;opening=Mathf.MoveTowards(opening,target,Time.deltaTime*2.2f);
             leftDoor.localPosition=new Vector3(-.95f-opening*2.1f,2.15f,-13);rightDoor.localPosition=new Vector3(.95f+opening*2.1f,2.15f,-13);
         }

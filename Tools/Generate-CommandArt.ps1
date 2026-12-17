@@ -9,12 +9,13 @@ function Save-Surface($name,$kind) {
   if($kind -eq 'steel'){$h=[Math]::Sin($y*1.7)*.045;$v=232+[int](5*[Math]::Sin($y*1.7));$metal=220;$smooth=125}
   if($kind -eq 'rubber'){$h=if(($y%32) -lt 5){-.25}else{0};$v=if(($y%32) -lt 5){190}else{238};$metal=0;$smooth=28}
   if($kind -eq 'floor'){$sx=$x%64;$sy=$y%64;$h=if($sx -lt 2 -or $sy -lt 2){-.3}elseif((($x+$y)%32) -lt 3 -and $sx -gt 8 -and $sy -gt 8){.2}else{0};$v=if($h -lt 0){110}elseif($h -gt 0){235}else{200};$metal=150;$smooth=62}
+  if($kind -eq 'facade'){$h=.12*[Math]::Sin($y*[Math]::PI/16);$v=230+[int](10*[Math]::Sin($y*[Math]::PI/16));if($x -lt 3 -or $x -gt 252){$v=110};$metal=95;$smooth=95}
   if($kind -eq 'coat'){$h=.008*[Math]::Sin($x*.8)*[Math]::Sin($y*.8);$v=245+[int](2*[Math]::Sin($x*.07)*[Math]::Sin($y*.06));$metal=25;$smooth=82}
   $b.SetPixel($x,$y,[System.Drawing.Color]::FromArgb($v,$v,$v));$n.SetPixel($x,$y,[System.Drawing.Color]::FromArgb(128,[int](128+$h*110),255));$m.SetPixel($x,$y,[System.Drawing.Color]::FromArgb($smooth,$metal,0,0))
  }}
  $b.Save((Join-Path $artRoot "$name-base.png"));$n.Save((Join-Path $artRoot "$name-normal.png"));$m.Save((Join-Path $artRoot "$name-mask.png"));$b.Dispose();$n.Dispose();$m.Dispose()
 }
-Save-Surface 'Coating' 'coat';Save-Surface 'Steel' 'steel';Save-Surface 'Grip' 'rubber';Save-Surface 'Deck' 'floor'
+Save-Surface 'Facade' 'facade';Save-Surface 'Coating' 'coat';Save-Surface 'Steel' 'steel';Save-Surface 'Grip' 'rubber';Save-Surface 'Deck' 'floor'
 $img=[System.Drawing.Bitmap]::new(1024,512);$g=[System.Drawing.Graphics]::FromImage($img);$g.SmoothingMode='AntiAlias';$g.TextRenderingHint='AntiAliasGridFit'
 $bg=[System.Drawing.ColorTranslator]::FromHtml('#101d27');$g.Clear($bg)
 $white=[System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#c2d3d7'));$cyan=[System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#61aaa9'));$amber=[System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#c49b61'));$muted=[System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#546d7a'));$line=[System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml('#395361'),2)

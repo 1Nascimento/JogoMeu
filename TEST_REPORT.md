@@ -1,5 +1,13 @@
 # Relatório de testes
 
+## Entrada DEGELO e porta deslizante
+
+Build Windows final Succeeded, zero erros, 36 verificações de regras/transporte aprovadas. Play Mode 9/9 aprovados: entrada livre, paredes/solo, ferramentas, telas, piso sonoro e porta sem início repetido nem duplicação na inversão. Capturas executadas no jogo incluem frente e verso da entrada, porta aberta e fechada; uma câmera diagnóstica externa inicialmente ficou dentro do gelo e foi reposicionada sobre a plataforma de chegada, sem alterar relevo. Fontes de terreno, shaders externos, rede e regras permanecem sem diff.
+
+Logo DEGELO é geometria vetorial original, sem fonte comum ampliada. Material de fachada usa arquivos PNG reais de cor/normal/máscara. Renderers antigos foram desativados na geração runtime; colliders e transforms funcionais mantidos. Imagens de referência do usuário em Docs/BeforeEntrance/; resultado em EntranceFront.png, EntranceInside.png e EntranceInsideClosed.png. Enquadramentos comparáveis, não câmeras idênticas às referências do usuário. Capturas offscreen não incluem IMGUI.
+
+A gravação atualizada StationAudio.wav contém saída real do listener do Unity. Não foi possível ouvir neste ambiente; não se declara validação subjetiva do novo timbre. Redução de passos e sequência dos eventos foram verificadas em código/testes. Não houve benchmark de FPS ou playtest humano prolongado. Evidências em Docs/Validation/entrance-PlayMode.xml, entrance-audio-summary.txt, build e hashes. O teste de quatro processos anterior da revisão de setores continua histórico; não foi repetido para esta alteração visual/sonora.
+
 ## Setores digitais e áudio
 
 Build Windows: Succeeded, zero erros, 36 verificações de regras/transporte aprovadas. Play Mode: 9/9 aprovados em duas execuções da revisão. Testes novos verificam sete conteúdos distintos com dados semeados (energia 32/100 e carga 210), sete telões, fonte carregada; porta sem reinício repetido nem duplicação na inversão; piso detectado por colisão, neve externa e ausência de passo sem chão. Testes anteriores mantêm entrada, solo, equipamentos e interação espacial. Host e três clientes em processos Windows distintos passaram (quatro jogadores, saída 0). Ajustes finais de posição/encaixe de títulos e berços foram compilados e inspecionados por novas capturas.

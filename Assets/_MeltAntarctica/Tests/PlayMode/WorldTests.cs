@@ -86,7 +86,7 @@ namespace MeltAntarctica.Tests
             var g=new Expedition();var world=new GameObject("Floor audio integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;Physics.SyncTransforms();
             Assert.IsTrue(StationSounds.TrySurface(g.state,new Vector3(0,1.25f,-18),out var indoor));Assert.AreEqual(FootSurface.Metal,indoor);
             Vector3 outside=new Vector3(0,IceLandscape.Height(g.state,0,12)+.9f,12);Assert.IsTrue(StationSounds.TrySurface(g.state,outside,out var snow));Assert.AreEqual(FootSurface.Ice,snow);
-            Assert.IsFalse(StationSounds.TrySurface(g.state,outside+Vector3.up*40,out _));Assert.AreEqual(.6f,StationAudioSettings.Load().interiorFootstepsMultiplier);
+            Assert.IsFalse(StationSounds.TrySurface(g.state,outside+Vector3.up*40,out _));Assert.AreEqual(.4f,StationAudioSettings.Load().interiorFootstepsMultiplier);
         }
         [UnityTearDown] public IEnumerator Cleanup()
         {
