@@ -1,5 +1,15 @@
 # Relatório de testes
 
+## Setores digitais e áudio
+
+Build Windows: Succeeded, zero erros, 36 verificações de regras/transporte aprovadas. Play Mode: 9/9 aprovados em duas execuções da revisão. Testes novos verificam sete conteúdos distintos com dados semeados (energia 32/100 e carga 210), sete telões, fonte carregada; porta sem reinício repetido nem duplicação na inversão; piso detectado por colisão, neve externa e ausência de passo sem chão. Testes anteriores mantêm entrada, solo, equipamentos e interação espacial. Host e três clientes em processos Windows distintos passaram (quatro jogadores, saída 0). Ajustes finais de posição/encaixe de títulos e berços foram compilados e inspecionados por novas capturas.
+
+Execução renderizada real da cena principal, com sete closes de setores, enquadramentos anteriores e ferramentas. As primeiras capturas revelaram títulos encobertos por pilares e texto longo cortado; fixações avançadas e ajuste de tamanho corrigiram ambos antes da entrega. Fachada/ambiente e fontes do HUD não foram modificados. Comparação: Docs/BeforeSectorDisplays/ e Docs/Central*.png; detalhes em Docs/Sectors/.
+
+Áudio: gravação de 7,4 s da saída do listener Unity, com porta/inversão, passos internos, neve e interações. Captura inicial no modo batch foi silenciosa; gravação final foi feita em execução normal com listener diagnóstico isolado e tem sinal não nulo, sem clipping. O ambiente não permitiu audição pelo assistente; não há avaliação subjetiva do timbre/mixagem. Arquivo para ouvir: Docs/StationAudio.wav. Nenhuma gravação de microfone ou alteração de volume do sistema. Eventos foram validados por testes, não pela escuta.
+
+Evidências: Docs/Validation/station-PlayMode.xml, station-network-summary.txt, station-audio-summary.txt e hashes/build. Não houve playtest humano prolongado, quatro PCs físicos ou benchmark comparativo de FPS. Render offscreen não inclui IMGUI. A inspeção visual usa o runtime, e não assets isolados.
+
 ## Bancada completa integrada em runtime
 
 Build Windows final: Succeeded, zero erros; 36 verificações de regras/transporte aprovadas. Play Mode automatizado: 6/6 passaram. Nova sessão independente de Play Mode: teste da bancada repetido, 1/1 passou. O teste entra pela mesma classe BetaGame, verifica geração, material/PNG de 1024 px e aproximação ao balcão sem obstrução. Foram executados entrada e encerramento do Play Mode pelo Test Runner, sem operar a janela pessoal do usuário.

@@ -58,7 +58,7 @@ namespace MeltAntarctica
             foreach(var f in root.GetComponentsInChildren<MeshFilter>()){
                 var r=f.GetComponent<MeshRenderer>();if(r==null||!r.enabled||f.sharedMesh==null)continue;
                 bool moving=false;for(var p=f.transform;p!=root&&p!=null;p=p.parent)if(p.name=="Fan"||p.name=="Valve"||p.name.StartsWith("Automatic door"))moving=true;
-                if(moving||f.GetComponent<TextMesh>()!=null)continue;
+                if(moving||f.GetComponent<TextMesh>()!=null||f.GetComponentInParent<SectorDisplay>()!=null)continue;
                 var m=r.sharedMaterial;if(!groups.TryGetValue(m,out var list)){list=new List<CombineInstance>();groups[m]=list;}
                 list.Add(new CombineInstance{mesh=f.sharedMesh,transform=root.worldToLocalMatrix*f.transform.localToWorldMatrix});r.enabled=false;
             }

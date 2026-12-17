@@ -1,0 +1,2 @@
+Unity listener PCM capture: 7.42 s, 48000 Hz, 2 channels. Peak 0.01886. Clipped samples 0.
+Audition unavailable to assistant; no subjective audio validation.

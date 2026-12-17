@@ -1,6 +1,6 @@
 {
   "name": "MeltAntarctica.Runtime",
   "rootNamespace": "MeltAntarctica",
-  "references": ["Unity.InputSystem"],
+  "references": ["Unity.InputSystem", "Unity.TextMeshPro"],
   "autoReferenced": true
 }

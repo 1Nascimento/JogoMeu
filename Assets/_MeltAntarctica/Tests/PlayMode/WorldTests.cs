@@ -61,6 +61,33 @@ namespace MeltAntarctica.Tests
             foreach(var r in desk.GetComponentsInChildren<MeshRenderer>())if(r.enabled){Assert.IsNotNull(r.sharedMaterial);Assert.AreNotEqual("Hidden/InternalErrorShader",r.sharedMaterial.shader.name);}
             Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Position(CentralStation.Reports)+Vector3.up*.3f,.2f,Vector3.back,out var obstacle,.5f));
         }
+        [UnityTest] public IEnumerator SectorScreensUseDifferentLiveValues()
+        {
+            var g=new Expedition();var w=g.AddPlayer(0);w.energy=32;w.cleanedArea=12.5;w.cargo=210;
+            var world=new GameObject("Sector screen integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
+            world.central.BindDisplays(g.state,0);var content=new System.Collections.Generic.HashSet<string>();int walls=0;
+            foreach(var display in world.central.GetComponentsInChildren<SectorDisplay>()){
+                if(display.identification){walls++;continue;}content.Add(display.Content);
+                if(display.station==CentralStation.Energy)StringAssert.Contains("32 / 100",display.Content);
+                if(display.station==CentralStation.Sales)StringAssert.Contains("210",display.Content);
+            }
+            Assert.AreEqual(7,walls);Assert.AreEqual(7,content.Count);Assert.IsNotNull(Resources.Load("CommandArt/StationSans SDF"));
+        }
+        [UnityTest] public IEnumerator DoorSoundDoesNotRetriggerOrDuplicateOnReversal()
+        {
+            var g=new Expedition();var world=new GameObject("Door sound integration").AddComponent<BetaWorld>();world.Generate(g.state);
+            Vector3 near=new Vector3(0,1.25f,-15),far=new Vector3(0,1.25f,-25);float until=Time.realtimeSinceStartup+.7f;
+            while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(near);yield return null;}
+            Assert.AreEqual(1,world.central.DoorAudioStarts);for(int i=0;i<5;i++){world.central.AnimateDoor(near);yield return null;}Assert.AreEqual(1,world.central.DoorAudioStarts);
+            world.central.AnimateDoor(far);yield return null;int starts=world.central.DoorAudioStarts;world.central.AnimateDoor(near);Assert.AreEqual(starts,world.central.DoorAudioStarts);Assert.GreaterOrEqual(world.central.DoorReversals,1);
+        }
+        [UnityTest] public IEnumerator FootstepsFollowFloorCollisionAndPreserveOutsideSnow()
+        {
+            var g=new Expedition();var world=new GameObject("Floor audio integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;Physics.SyncTransforms();
+            Assert.IsTrue(StationSounds.TrySurface(g.state,new Vector3(0,1.25f,-18),out var indoor));Assert.AreEqual(FootSurface.Metal,indoor);
+            Vector3 outside=new Vector3(0,IceLandscape.Height(g.state,0,12)+.9f,12);Assert.IsTrue(StationSounds.TrySurface(g.state,outside,out var snow));Assert.AreEqual(FootSurface.Ice,snow);
+            Assert.IsFalse(StationSounds.TrySurface(g.state,outside+Vector3.up*40,out _));Assert.AreEqual(.6f,StationAudioSettings.Load().interiorFootstepsMultiplier);
+        }
         [UnityTearDown] public IEnumerator Cleanup()
         {
             foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);

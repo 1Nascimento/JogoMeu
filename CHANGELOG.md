@@ -1,5 +1,9 @@
 # Histórico
 
+## Telões, conteúdo por setor e áudio da estação
+
+Sete monitores com dados reais específicos do operador/expedição e pictogramas de função; sete telões em TextMeshPro com Liberation Sans SDF, sem alterar tipografia do HUD. Placas internas antigas removidas. Fixação evita pilares; títulos ajustam tamanho. Armários e caixa de transporte com apoios e fechos, ferramentas expostas com berços. Porta com motor espacial sincronizado e inversão sem reinício; feedback local de botões e confirmação por estado aceito. Passos internos com ganho de 60%, bota amortecida, fonte separada e detecção por colisão; neve externa preservada. Volumes em StationAudio.asset. Neve, cenário externo, mecânicas e protocolo sem alteração.
+
 ## Bancadas completas e texturas persistidas
 
 Substituídos os volumes visuais dos balcões por conjuntos com tampo recortado fino, gabinetes, puxadores, pedestal de monitor, tela com UVs dedicados, teclado e cabos. Primeira bancada de relatórios inspecionada antes da replicação. Novas imagens/materiais URP em Resources/CommandArt são carregados em runtime. Telas com diagrama ambiental e cabeçalho substituem retângulos ciano; sem emissão aditiva. Placas menores e marcações de canto substituem tapetes grandes. Piso com chapas e relevo; acessórios por função. Equipamentos usam os mesmos materiais persistidos e têm junta de serviço no bocal. Neve, exterior global, mecânicas e rede sem alteração.

@@ -16,7 +16,8 @@ namespace MeltAntarctica
         public EquipmentCatalog catalog;
         [NonSerialized] public LanSession session; public BetaWorld world;
         Camera view; CharacterController body; Transform toolRoot; ParticleSystem steam;
-        AudioSource motor,wind,feedback; AudioClip chime,step;
+        AudioSource motor,wind,feedback,footstepSource;StationAudioSettings stationAudio;
+        int audioOwned,audioUpgrades,audioCargo,audioMoney;float audioEnergy,rechargeRequested=-100;bool audioReady; AudioClip chime,step;
         PersonalSettings settings=new PersonalSettings();
         string panel="main",address="127.0.0.1",notice="",savePath,settingsPath;
         float yaw,pitch,vertical,nextInput,nextSave,notifyUntil,stepAt; int displayedTool=-1,lastDiscoveries; bool wasUnlocked;
@@ -45,6 +46,11 @@ namespace MeltAntarctica
             view.transform.SetPositionAndRotation(new Vector3(0,2,-16.5f),Quaternion.LookRotation(new Vector3(0,0,-1)));CaptureWorldFrame(Path.Combine(directory,"central-interior.png"));
             view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-command.png"));
             view.transform.position=new Vector3(.65f,2.5f,-30.8f);view.transform.LookAt(new Vector3(0,1.8f,-32.5f));CaptureWorldFrame(Path.Combine(directory,"bench-close.png"));
+            for(int sector=1;sector<=7;sector++){
+                var assembly=world.central.transform.Find("Command assembly "+(CentralStation)sector);
+                view.transform.position=assembly.TransformPoint(new Vector3(.25f,2.4f,1.65f));view.transform.LookAt(assembly.TransformPoint(new Vector3(-.1f,2.13f,-.29f)));
+                CaptureWorldFrame(Path.Combine(directory,"sector-"+sector+".png"));
+            }
             view.transform.position=new Vector3(-4,2,-20);view.transform.LookAt(new Vector3(-11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
             view.transform.position=new Vector3(24,13,3);view.transform.LookAt(new Vector3(0,3,-24));CaptureWorldFrame(Path.Combine(directory,"central-exterior.png"));
             view.transform.position=new Vector3(4,10,8);view.transform.LookAt(new Vector3(0,.4f,12));CaptureWorldFrame(Path.Combine(directory,"melt-detail-before.png"));
@@ -59,6 +65,18 @@ namespace MeltAntarctica
                 worker.tool=tool;view.transform.LookAt(new Vector3(3.5f,IceLandscape.Height(game.state,3.5f,15),15));yaw=view.transform.eulerAngles.y;pitch=view.transform.eulerAngles.x;if(pitch>180)pitch-=360;
                 body.transform.rotation=Quaternion.Euler(0,yaw,0);view.transform.localRotation=Quaternion.Euler(pitch,0,0);captureUsing=true;
                 yield return new WaitForSeconds(.8f);CaptureWorldFrame(Path.Combine(directory,"tool-"+tool+".png"));captureUsing=false;yield return new WaitForSeconds(.15f);
+            }
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-captureStationAudio")>=0){
+                captureUsing=false;motor.Stop();view.GetComponent<AudioListener>().enabled=false;
+                var audioCapture=new GameObject("Diagnostic mixed audio listener");audioCapture.transform.SetParent(view.transform,false);audioCapture.AddComponent<AudioListener>();var probe=audioCapture.AddComponent<StationAudioProbe>();probe.Begin();
+                body.transform.position=new Vector3(0,1.25f,-15);yield return new WaitForSeconds(.9f);
+                body.transform.position=new Vector3(0,1.25f,-23);yield return new WaitForSeconds(.15f);
+                body.transform.position=new Vector3(0,1.25f,-15);yield return new WaitForSeconds(.75f);
+                body.transform.position=new Vector3(0,1.25f,-23);yield return new WaitForSeconds(.8f);
+                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[2,i],.33f*settings.effects);yield return new WaitForSeconds(.5f);}
+                for(int i=0;i<3;i++){footstepSource.PlayOneShot(footsteps[0,i],.55f*settings.effects);yield return new WaitForSeconds(.5f);}
+                feedback.PlayOneShot(StationSounds.Click,.12f);yield return new WaitForSeconds(.3f);feedback.PlayOneShot(StationSounds.Confirm,.2f);yield return new WaitForSeconds(.4f);feedback.PlayOneShot(StationSounds.Charge,.18f);yield return new WaitForSeconds(.6f);feedback.PlayOneShot(StationSounds.Latch,.18f);yield return new WaitForSeconds(.5f);
+                Debug.Log("STATION_AUDIO_CAPTURE samples="+probe.Save(Path.Combine(directory,"StationAudio.wav")));
             }
             captureUsing=false;Debug.Log("CAPTURE_BETA_SUCCESS");Application.Quit(0);
         }
@@ -91,6 +109,7 @@ namespace MeltAntarctica
             var c=new GameObject("First person view");c.transform.SetParent(p.transform,false);c.transform.localPosition=Vector3.up*.65f;view=c.AddComponent<Camera>();view.nearClipPlane=.07f;view.farClipPlane=420;view.fieldOfView=settings.fov;view.backgroundColor=new Color(.055f,.12f,.23f);view.clearFlags=CameraClearFlags.Skybox;c.AddComponent<AudioListener>();
             motor=c.AddComponent<AudioSource>();motor.loop=true;motor.clip=Tone(90,1,true);motor.Play();motor.volume=0;
             wind=c.AddComponent<AudioSource>();wind.loop=true;wind.clip=Tone(25,3,true);wind.volume=.08f*settings.ambient;wind.Play();
+            stationAudio=StationAudioSettings.Load();audioReady=false;rechargeRequested=-100;footstepSource=c.AddComponent<AudioSource>();
             feedback=c.AddComponent<AudioSource>();chime=Tone(660,.22f,false);step=Tone(60,.11f,true);
             footsteps=new AudioClip[3,3];for(int material=0;material<3;material++)for(int variant=0;variant<3;variant++)footsteps[material,variant]=ExpeditionAudio.Step((FootSurface)material,variant);
             var effect=new GameObject("Pooled melt vapor");effect.transform.SetParent(world.transform);steam=effect.AddComponent<ParticleSystem>();
@@ -131,7 +150,7 @@ namespace MeltAntarctica
                 if(!session.IsHost&&Vector3.Distance(body.transform.position,me.position)>2)body.transform.position=me.position;
             }
             if(active&&Keyboard.current!=null) {
-                if(Keyboard.current.eKey.wasPressedThisFrame) {var station=CentralLayout.Nearby(body.transform.position);if(station!=CentralStation.None){panel=PanelFor(station);Lock(false);}}
+                if(Keyboard.current.eKey.wasPressedThisFrame) {var station=CentralLayout.Nearby(body.transform.position);if(station!=CentralStation.None){panel=PanelFor(station);PlayClick();Lock(false);}}
                 for(int i=0;i<5;i++)if(Keyboard.current[(Key)((int)Key.Digit1+i)].wasPressedThisFrame)session.Send(new Command{kind="equip",value=i});
             }
             if(displayedTool!=me.tool)BuildTool(me.tool);
@@ -145,11 +164,12 @@ namespace MeltAntarctica
             world.landscape.SetHeat(meltPoint,spec.radius*(1+me.Level(2)*.22f),melting);
             bool useTool=heat&&!reloading&&me.energy>0&&!CentralLayout.Contains(body.transform.position);
             rig?.Animate(useTool,reloading,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,spec.range+me.Level(1)*1.5f,spec.radius*(1+me.Level(2)*.22f),aimed?meltPoint:view.transform.position+view.transform.forward*spec.range,settings.effects);
-            world.central.AnimateDoor(body.transform.position);
+            world.central.SetEffects(settings.effects);world.central.AnimateDoor(body.transform.position);world.central.BindDisplays(session.snapshot,session.localId);
+            InteractionFeedback(me);
             world.landscape.SetViewer(view.transform.position);world.Sync(session.snapshot,session.localId);
-            if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Descoberta recuperada! Venda na base.","Discovery recovered! Sell at base."));feedback.PlayOneShot(chime,settings.effects);}
-            if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · bônus no relatório","STATION 02 UNLOCKED · bonus added to report"));feedback.PlayOneShot(chime,settings.effects);}
-            if(me.reportsSent!=lastReports){lastReports=me.reportsSent;Notify(Text("RELATÓRIO RECEBIDO · chefe transferiu $ ","REPORT RECEIVED · command transferred $ ")+me.lastPayment);feedback.PlayOneShot(chime,settings.effects);}
+            if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Descoberta recuperada! Venda na base.","Discovery recovered! Sell at base."));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
+            if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · bônus no relatório","STATION 02 UNLOCKED · bonus added to report"));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
+            if(me.reportsSent!=lastReports){lastReports=me.reportsSent;Notify(Text("RELATÓRIO RECEBIDO · chefe transferiu $ ","REPORT RECEIVED · command transferred $ ")+me.lastPayment);feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(Time.unscaledTime>nextSave&&session.IsHost&&!smoke) {Save();nextSave=Time.unscaledTime+30;}
         }
         void Move(Worker me)
@@ -161,13 +181,30 @@ namespace MeltAntarctica
             if(body.isGrounded) {vertical=-2;if(k.spaceKey.wasPressedThisFrame)vertical=6;}
             vertical=Mathf.Max(-10,vertical-18*Time.deltaTime);
             var motion=body.transform.TransformDirection(axis)*(k.leftShiftKey.isPressed?8:4.5f);motion.y=vertical;body.Move(motion*Time.deltaTime);
-            if(axis.sqrMagnitude>.1f&&body.isGrounded&&Time.time>stepAt) {var surface=ExpeditionAudio.SurfaceAt(session.snapshot,body.transform.position);feedback.pitch=.97f+(stepSequence%3)*.03f;feedback.PlayOneShot(footsteps[(int)surface,stepSequence++%3],.55f*settings.effects);stepAt=Time.time+(k.leftShiftKey.isPressed?.3f:.46f);}
+            if(axis.sqrMagnitude>.1f&&body.isGrounded&&new Vector2(body.velocity.x,body.velocity.z).sqrMagnitude>.2f&&Time.time>stepAt&&StationSounds.TrySurface(session.snapshot,body.transform.position,out var surface)) {
+                float variation=((stepSequence*17)%7-3)/50f;
+                footstepSource.pitch=surface==FootSurface.Metal?.98f+variation:.97f+(stepSequence%3)*.03f;float gain=(stationAudio==null?.55f:stationAudio.footstepsVolume)*(surface==FootSurface.Metal?(stationAudio==null?.6f:stationAudio.interiorFootstepsMultiplier):1);
+                footstepSource.PlayOneShot(footsteps[(int)surface,stepSequence++%3],gain*(surface==FootSurface.Metal?1+variation:1)*settings.effects);stepAt=Time.time+(k.leftShiftKey.isPressed?.3f:.46f);
+            }
         }
         void BuildTool(int index)
         {
+            if(displayedTool>=0&&Me!=null&&Me.owned==audioOwned)feedback.PlayOneShot(StationSounds.Latch,.18f*settings.effects);
             displayedTool=index;
             if(rig==null){var g=new GameObject("Equipment rig");g.transform.SetParent(view.transform,false);rig=g.AddComponent<EquipmentRig>();toolRoot=g.transform;}
             rig.Configure(world,index,motor);
+        }
+        void PlayClick(){if(feedback!=null)feedback.PlayOneShot(StationSounds.Click,(stationAudio==null?.12f:stationAudio.clickVolume)*settings.effects);}
+        void SendService(Command command){if(command.kind=="recharge")rechargeRequested=Time.unscaledTime;session.Send(command);}
+        void InteractionFeedback(Worker w)
+        {
+            int levels=0;foreach(int level in w.upgrades)levels+=level;
+            if(audioReady){
+                bool changed=w.owned!=audioOwned||levels!=audioUpgrades||(w.cargo<audioCargo&&w.money>audioMoney);
+                if(changed)feedback.PlayOneShot(StationSounds.Confirm,(stationAudio==null?.2f:stationAudio.confirmationVolume)*settings.effects);
+                else if(Time.unscaledTime-rechargeRequested<3&&w.energy>audioEnergy+1){feedback.PlayOneShot(StationSounds.Charge,.18f*settings.effects);rechargeRequested=-100;}
+            }
+            audioReady=true;audioOwned=w.owned;audioUpgrades=levels;audioCargo=w.cargo;audioMoney=w.money;audioEnergy=w.energy;
         }
         void Notify(string message) {notice=message;notifyUntil=Time.unscaledTime+6;}
         void Lock(bool value) {Cursor.lockState=value?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!value;}
@@ -193,7 +230,7 @@ namespace MeltAntarctica
         }
         void Box(Rect r,Color color) {GUI.color=color;GUI.DrawTexture(r,pixel);GUI.color=Color.white;}
         void Label(float x,float y,float w,string text,GUIStyle style=null) {GUI.Label(new Rect(x,y,w,style==title?160:style==heading?65:300),text,style??bodyStyle);}
-        bool Button(float x,float y,float w,string text) => GUI.Button(new Rect(x,y,w,39),text,button);
+        bool Button(float x,float y,float w,string text) {bool pressed=GUI.Button(new Rect(x,y,w,39),text,button);if(pressed)PlayClick();return pressed;}
         void Bar(float x,float y,float w,float value,Color color) {Box(new Rect(x,y,w,5),new Color(.12f,.23f,.3f));Box(new Rect(x,y,w*Mathf.Clamp01(value),5),color);}
         void OnGUI()
         {
@@ -301,7 +338,7 @@ namespace MeltAntarctica
             }
             if(panel=="energy") {
                 Label(420,230,700,Text("REABASTECIMENTO DA EXPEDIÇÃO","EXPEDITION RECHARGE"),heading);Label(420,310,700,Text("Energia atual: ","Current energy: ")+w.energy.ToString("F0")+" / "+(100+w.Level(4)*25));
-                GUI.enabled=here;if(Button(420,405,700,Text("Recarregar ferramenta gratuitamente","Recharge tool for free")))session.Send(new Command{kind="recharge"});GUI.enabled=true;
+                GUI.enabled=here;if(Button(420,405,700,Text("Recarregar ferramenta gratuitamente","Recharge tool for free")))SendService(new Command{kind="recharge"});GUI.enabled=true;
                 Label(420,485,700,Text("Fora da central, segure R para a recarga gradual da ferramenta.","Outside central, hold R for gradual tool recharge."));
             }
         }

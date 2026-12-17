@@ -1,5 +1,7 @@
 # Melt Antarctica · desenvolvimento 0.4
 
+Os setores agora têm telões TextMeshPro e telas com dados próprios da partida. Porta e interações receberam áudio; passos internos usam 60% do ganho anterior. Ajuste o interior em Assets/_MeltAntarctica/Resources/CommandArt/StationAudio.asset → Interior Footsteps Multiplier. [Áudio de diagnóstico](Docs/StationAudio.wav), sem avaliação auditiva pelo assistente.
+
 A central agora usa bancadas completas com tampo fino, gabinetes e monitores sobre pedestal, teclado e cabos. Texturas e materiais estão em Resources/CommandArt e são carregados na partida. [Ver bancada no jogo](Docs/CommandBench.png).
 
 O acabamento industrial anterior introduziu ferramentas com carcaças segmentadas, fixadores, empunhaduras e mangueiras; a central tem revestimento modular, armários e consoles detalhados. [Comparação anterior](Docs/BeforeIndustrial/) e [validação](TEST_REPORT.md).

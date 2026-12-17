@@ -14,10 +14,11 @@ namespace MeltAntarctica
             // Original collision objects remain in place; visual skins use metre-sized bevels.
             var originals=new Transform[root.childCount];for(int i=0;i<originals.Length;i++)originals[i]=root.GetChild(i);
             foreach(var t in originals){string n=t.name;
-                bool obsolete=n.StartsWith("Counter ")||n=="Counter top"||n.StartsWith("Terminal display")||n=="Console pedestal"||n=="Console control"||n.StartsWith("Equipment showcase")||n=="Archive recovered sample";
+                bool obsolete=n=="Sector sign board"||n=="Aisle guide"||n.StartsWith("Counter ")||n=="Counter top"||n.StartsWith("Terminal display")||n=="Console pedestal"||n=="Console control"||n.StartsWith("Equipment showcase")||n=="Archive recovered sample";
                 if(obsolete){foreach(var r in t.GetComponentsInChildren<Renderer>())r.enabled=false;continue;}
                 if(n.StartsWith("Floor zone")){t.GetComponent<Renderer>().enabled=false;continue;}
                 if(n=="Central floor"){
+                    t.gameObject.AddComponent<FootstepMaterial>();
                     var floor=new Material(IndustrialArt.Mat(8));floor.SetTextureScale("_BaseMap",new Vector2(28,22));floor.SetTextureScale("_BumpMap",new Vector2(28,22));floor.SetTextureScale("_MetallicGlossMap",new Vector2(28,22));t.GetComponent<Renderer>().sharedMaterial=floor;continue;
                 }
                 if(n=="Central roof"||n=="Rear wall"||n=="Side wall"||n=="Front wall")Skin(t,ivory);
@@ -40,8 +41,10 @@ namespace MeltAntarctica
                 for(int j=0;j<2;j++){
                     Vector3 c=new Vector3(side*12.8f,1.6f,-32.8f+j*1.2f);
                     IndustrialArt.Box("Expedition storage cabinet",root,c,new Vector3(1.05f,2.4f,.9f),blue);
+                    IndustrialArt.Box("Cabinet plinth",root,new Vector3(c.x,.4f,c.z),new Vector3(1.06f,.1f,.92f),frame);
+                    foreach(float y in new[]{.75f,2.4f})IndustrialArt.Box("Cabinet hinge",root,new Vector3(c.x-.45f,y,c.z+.49f),new Vector3(.05f,.14f,.035f),metal);
+                    IndustrialArt.Tube("Storage cabinet grip",root,new[]{c+new Vector3(.28f,-.12f,.5f),c+new Vector3(.28f,-.12f,.55f),c+new Vector3(.28f,.14f,.55f),c+new Vector3(.28f,.14f,.5f)},.018f,metal);
                     IndustrialArt.Box("Cabinet door",root,c+Vector3.forward*.46f,new Vector3(.92f,2.17f,.035f),ivory);
-                    IndustrialArt.Box("Recessed cabinet handle",root,c+new Vector3(side*-.28f,0,.488f),new Vector3(.055f,.34f,.026f),rubber);
                 }
             }
             for(int i=-3;i<=3;i++){
@@ -62,11 +65,25 @@ namespace MeltAntarctica
                 var station=(CentralStation)i;
                 if(!prototype||station==CentralStation.Reports)CommandBench.Build(w,root,station);
                 var p=CentralLayout.Position(station);
+                bool left=p.x<0,right=p.x>0;
+                var panel=new GameObject("Sector wall display "+station).transform;panel.SetParent(root,false);
+                panel.localPosition=left?new Vector3(-13.16f,3.65f,p.z):right?new Vector3(13.16f,3.65f,p.z):new Vector3(0,3.65f,-34.48f);
+                panel.localRotation=Quaternion.Euler(0,left?90:right?-90:0,0);
+                IndustrialArt.Box("Digital panel architecture frame",panel,new Vector3(0,0,-.085f),new Vector3(3.8f,1.35f,.1f),frame);
+                panel.gameObject.AddComponent<SectorDisplay>().Configure(station,true);
                 foreach(float x in new[]{-1.7f,1.7f})foreach(float z in new[]{-1.35f,1.35f}){
                     IndustrialArt.Box("Proportional work-zone marking",root,new Vector3(p.x+x,.38f,p.z+z),new Vector3(.42f,.005f,.035f),metal);
                     IndustrialArt.Box("Work-zone corner",root,new Vector3(p.x+x+Mathf.Sign(x)*.2f,.38f,p.z+z-Mathf.Sign(z)*.19f),new Vector3(.035f,.005f,.4f),metal);
                 }
             }
+            // Recognisable transport case: lid seam, edge guards, catches and handles.
+            Vector3 crate=new Vector3(10.6f,.75f,-33);
+            IndustrialArt.Box("Transport case lid",root,crate+Vector3.up*.43f,new Vector3(1.62f,.07f,1.22f),frame);
+            foreach(float x in new[]{-.68f,.68f}){
+                IndustrialArt.Box("Transport case reinforcing band",root,crate+new Vector3(x,0,.608f),new Vector3(.07f,.72f,.025f),metal);
+                IndustrialArt.Box("Transport case clasp",root,crate+new Vector3(x,.25f,.635f),new Vector3(.11f,.16f,.035f),frame);
+            }
+            IndustrialArt.Tube("Transport case carry grip",root,new[]{crate+new Vector3(-.23f,0,.64f),crate+new Vector3(-.23f,0,.71f),crate+new Vector3(.23f,0,.71f),crate+new Vector3(.23f,0,.64f)},.025f,rubber);
             foreach(var light in root.GetComponentsInChildren<Light>())if(light.name=="Interior light"){light.intensity=4;light.color=new Color(.9f,.95f,1);}
         }
     }

@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEditor;
+using TMPro;
+using UnityEngine.TextCore.LowLevel;
 namespace MeltAntarctica.Editor
 {
     public static class CommandAssets
@@ -17,6 +19,15 @@ namespace MeltAntarctica.Editor
                 string path=Root+"Finish"+id+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m==null){m=new Material(Shader.Find("Universal Render Pipeline/Lit"));AssetDatabase.CreateAsset(m,path);}
                 string kind=id==2?"Steel":id==3?"Grip":id==8?"Deck":"Coating";m.color=colors[id];m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-base.png"));m.SetTexture("_BumpMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-normal.png"));m.SetTexture("_MetallicGlossMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+kind+"-mask.png"));m.SetFloat("_BumpScale",id==8?.5f:.25f);m.SetFloat("_Smoothness",1);m.EnableKeyword("_NORMALMAP");m.EnableKeyword("_METALLICSPECGLOSSMAP");m.enableInstancing=true;EditorUtility.SetDirty(m);
             }
+            const string fontPath=Root+"StationSans SDF.asset";
+            if(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(fontPath)==null){
+                var font=AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf");
+                var sdf=TMP_FontAsset.CreateFontAsset(font,64,8,GlyphRenderMode.SDFAA,1024,1024,AtlasPopulationMode.Dynamic,true);
+                string chars="";for(int c=32;c<256;c++)chars+=(char)c;
+                sdf.TryAddCharacters(chars,out string missing);sdf.name="StationSans SDF";
+                AssetDatabase.CreateAsset(sdf,fontPath);foreach(var atlas in sdf.atlasTextures)AssetDatabase.AddObjectToAsset(atlas,sdf);AssetDatabase.AddObjectToAsset(sdf.material,sdf);EditorUtility.SetDirty(sdf);AssetDatabase.SaveAssets();
+            }
+            if(AssetDatabase.LoadAssetAtPath<StationAudioSettings>(Root+"StationAudio.asset")==null)AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<StationAudioSettings>(),Root+"StationAudio.asset");
             string screenPath=Root+"StationScreen.mat";var screen=AssetDatabase.LoadAssetAtPath<Material>(screenPath);if(screen==null){screen=new Material(Shader.Find("Universal Render Pipeline/Unlit"));AssetDatabase.CreateAsset(screen,screenPath);}screen.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"StationScreen.png"));screen.SetColor("_BaseColor",Color.white);EditorUtility.SetDirty(screen);AssetDatabase.SaveAssets();
         }
     }

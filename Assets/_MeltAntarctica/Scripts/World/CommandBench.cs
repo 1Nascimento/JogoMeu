@@ -14,9 +14,9 @@ namespace MeltAntarctica
             for(int i=0;i<8;i++){var a=ring[i];var b=ring[(i+1)%8];int k=v.Count;v.AddRange(new[]{new Vector3(a.x,-thickness*.5f,a.y),new Vector3(b.x,-thickness*.5f,b.y),new Vector3(a.x,thickness*.5f,a.y),new Vector3(b.x,thickness*.5f,b.y)});uv.AddRange(new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one});tri.AddRange(new[]{k,k+2,k+1,k+1,k+2,k+3});}
             var mesh=new Mesh{name=name+" profile"};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(tri,0);mesh.RecalculateNormals();mesh.RecalculateBounds();var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=mat;g.AddComponent<OwnedVisualMesh>();return g;
         }
-        static void Screen(Transform parent,Vector3 pos,float width,float height)
+        static void Screen(Transform parent,Vector3 pos,float width,float height,CentralStation station)
         {
-            var mesh=new Mesh{name="Display face UV 0..1"};mesh.vertices=new[]{new Vector3(-width/2,-height/2,0),new Vector3(width/2,-height/2,0),new Vector3(-width/2,height/2,0),new Vector3(width/2,height/2,0)};mesh.uv=new[]{Vector2.right,Vector2.zero,Vector2.one,Vector2.up};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();var g=new GameObject("Station schematic display - environmental");g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=Resources.Load<Material>("CommandArt/StationScreen");g.AddComponent<OwnedVisualMesh>();
+            var mesh=new Mesh{name="Display face UV 0..1"};mesh.vertices=new[]{new Vector3(-width/2,-height/2,0),new Vector3(width/2,-height/2,0),new Vector3(-width/2,height/2,0),new Vector3(width/2,height/2,0)};mesh.uv=new[]{Vector2.right,Vector2.zero,Vector2.one,Vector2.up};mesh.triangles=new[]{0,1,2,2,1,3};mesh.RecalculateNormals();var g=new GameObject("Station schematic display - environmental");g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=Resources.Load<Material>("CommandArt/StationScreen");g.AddComponent<OwnedVisualMesh>();g.GetComponent<MeshRenderer>().enabled=false;g.AddComponent<SectorDisplay>().Configure(station,false);
         }
         public static void Build(BetaWorld w,Transform central,CentralStation station)
         {
@@ -40,7 +40,7 @@ namespace MeltAntarctica
             var monitor=new GameObject("Monitor complete assembly").transform;monitor.SetParent(root,false);monitor.localPosition=new Vector3(-.1f,2.13f,-.29f);monitor.localRotation=Quaternion.Euler(-8,0,0);
             var body=Profile("Monitor rear housing",monitor,Vector3.zero,1.47f,.82f,.09f,frame);body.transform.localRotation=Quaternion.Euler(90,0,0);
             var rim=Profile("Monitor aluminium bezel",monitor,new Vector3(0,0,.045f),1.42f,.77f,.013f,steel);rim.transform.localRotation=Quaternion.Euler(90,0,0);
-            Screen(monitor,new Vector3(0,0,.055f),1.33f,.665f);
+            Screen(monitor,new Vector3(0,0,.055f),1.33f,.665f,station);
             // Keyboard: discrete keycaps on a sloped moulded tray, with proper monitor leads.
             var keyboard=new GameObject("Keyboard and control deck").transform;keyboard.SetParent(root,false);keyboard.localPosition=new Vector3(-.24f,1.64f,.32f);keyboard.localRotation=Quaternion.Euler(-7,0,0);
             Profile("Keyboard moulding",keyboard,Vector3.zero,.91f,.28f,.03f,frame);
@@ -55,6 +55,11 @@ namespace MeltAntarctica
             if(station==CentralStation.Collection)w.Shape(PrimitiveType.Capsule,"Specimen container",new Vector3(.93f,1.84f,-.24f),new Vector3(.18f,.19f,.18f),steel,false,root);
             if(station==CentralStation.Energy){Profile("Charger dock",root,new Vector3(.9f,1.69f,-.24f),.36f,.32f,.12f,blue);for(int i=0;i<3;i++)IndustrialArt.Box("Battery cartridge",root,new Vector3(.8f+i*.1f,1.85f,-.24f),new Vector3(.065f,.24f,.14f),frame);}
             if(station==CentralStation.Upgrades||station==CentralStation.Shop){var mount=new GameObject("Bench equipment mount").transform;mount.SetParent(root,false);mount.localPosition=new Vector3(.95f,1.86f,-.24f);mount.localRotation=Quaternion.Euler(0,-90,0);EquipmentRig.BuildModel(w,mount,station==CentralStation.Shop?1:2,false);}
+            if(station==CentralStation.Upgrades||station==CentralStation.Shop){
+                Profile("Tool cradle foot",root,new Vector3(.95f,1.625f,-.24f),.36f,.25f,.035f,frame);
+                IndustrialArt.Box("Tool cradle riser",root,new Vector3(.95f,1.69f,-.24f),new Vector3(.07f,.1f,.07f),steel);
+                foreach(float x in new[]{.86f,1.04f})IndustrialArt.Tube("Padded tool saddle",root,new[]{new Vector3(x,1.78f,-.31f),new Vector3(x,1.735f,-.31f),new Vector3(x,1.735f,-.17f),new Vector3(x,1.78f,-.17f)},.014f,rubber);
+            }
             IndustrialArt.Batch(root);
         }
     }

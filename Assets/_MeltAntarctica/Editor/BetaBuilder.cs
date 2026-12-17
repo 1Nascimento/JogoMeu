@@ -78,7 +78,7 @@ namespace MeltAntarctica.Editor
             Directory.CreateDirectory("Builds/Windows");
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {scenes=new[]{Scene},locationPathName="Builds/Windows/MeltAntarctica.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
             Directory.CreateDirectory("TestResults");File.WriteAllText("TestResults/build.txt",report.summary.result+"\nErrors: "+report.summary.totalErrors+"\nBytes: "+report.summary.totalSize);
-            if(report.summary.result!=BuildResult.Succeeded||report.summary.totalErrors>0)throw new Exception("Windows build contains errors (including shader compilation)");Debug.Log("WINDOWS_BUILD_SUCCEEDED");
+            if(report.summary.result!=BuildResult.Succeeded||report.summary.totalErrors>0)throw new Exception("Windows build contains errors (including shader compilation)");File.Copy("Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt","Builds/Windows/LiberationSans-OFL.txt",true);Debug.Log("WINDOWS_BUILD_SUCCEEDED");
         }
     }
 }
