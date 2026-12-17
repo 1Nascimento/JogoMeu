@@ -1,0 +1,4 @@
+VOLUME_TUNNEL roofBefore=1 roofAfter=1 melted=17,9662199467421
+VOLUME_FALL fragments=1 startY=7,5 endY=2,160767 detachReward=0
+VOLUME_FRAGMENT_MELT before=108 after=95,508 cash=0
+VOLUME_CAPTURE_SUCCESS

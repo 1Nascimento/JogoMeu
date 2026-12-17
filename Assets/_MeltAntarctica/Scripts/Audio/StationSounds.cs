@@ -32,7 +32,7 @@ namespace MeltAntarctica
         public static bool TrySurface(ExpeditionState state,Vector3 bodyCenter,out FootSurface surface)
         {
             if(Physics.Raycast(bodyCenter+Vector3.up*.12f,Vector3.down,out var hit,1.45f,~0,QueryTriggerInteraction.Ignore)){
-                var tag=hit.collider.GetComponentInParent<FootstepMaterial>();surface=tag!=null?tag.surface:ExpeditionAudio.SurfaceAt(state,hit.point);return true;
+                var tag=hit.collider.GetComponentInParent<FootstepMaterial>();surface=tag!=null?tag.surface:hit.collider.GetComponentInParent<MeltableVolume>()!=null?FootSurface.Ice:ExpeditionAudio.SurfaceAt(state,hit.point);return true;
             }
             surface=FootSurface.Ground;return false;
         }

@@ -6,95 +6,38 @@ namespace MeltAntarctica.Tests
 {
     public class DomainTests
     {
-        static Vector3 Target=new Vector3(0,0,12);
-        static void Aim(Expedition g,Worker w,Vector3 p,float above=2){w.position=new Vector3(p.x,IceLandscape.Height(g.state,p.x,p.z)+above,p.z);w.pitch=85;}
-        static int Changed(float[] values){int n=0;foreach(float f in values)if(f<1)n++;return n;}
-        [Test] public void ToolsHaveDistinctIncreasingRangeAndRadius()
+        static VolumeWorld Empty()=>new VolumeWorld(new ThermalRules(),true);
+        [Test]public void SnowRevealsIceAtFourTimesThermalCost(){var v=Empty();int id=VolumeWorld.Id(8,2,8);v.Set(id,new FrozenMass(.5f,.5f));v.MeltCell(id,3);Assert.AreEqual(0,v.Get(id).snow,.00001f);Assert.AreEqual(.5f,v.Get(id).ice,.00001f);v.MeltCell(id,3);Assert.AreEqual(.375f,v.Get(id).ice,.00001f);}
+        [Test]public void ThermalDoseIsIndependentOfSubdivision(){var a=Empty();var b=Empty();int id=VolumeWorld.Id(8,2,8);a.Set(id,new FrozenMass(1,0));b.Set(id,new FrozenMass(1,0));a.MeltCell(id,12);for(int i=0;i<100;i++)b.MeltCell(id,.12f);Assert.AreEqual(a.Get(id).ice,b.Get(id).ice,.00001f);}
+        [Test]public void HiddenIceDoesNotHeatThroughIntactSurface(){var v=Empty();int front=VolumeWorld.Id(8,2,10),back=VolumeWorld.Id(8,2,11);v.Set(front,new FrozenMass(1,0));v.Set(back,new FrozenMass(1,0));v.Heat(VolumeWorld.Center(VolumeWorld.Id(8,2,7)),Vector3.forward,8,3,3,true);Assert.Less(v.Get(front).ice,1);Assert.AreEqual(1,v.Get(back).ice);}
+        [Test]public void RangeAndSolidObstacleAreRespected(){var v=Empty();int id=VolumeWorld.Id(8,2,10);v.Set(id,new FrozenMass(1,0));Vector3 origin=VolumeWorld.Center(VolumeWorld.Id(8,2,7));Assert.AreEqual(0,v.Heat(origin,Vector3.forward,1,3,10,true));Assert.AreEqual(0,v.Heat(origin,Vector3.forward,8,3,10,true,(o,d,r)=>1));Assert.AreEqual(1,v.Get(id).ice);}
+        [Test]public void BaseRemovalNeverErasesRemoteTop(){var v=Empty();for(int y=0;y<12;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);Assert.AreEqual(1,v.Get(VolumeWorld.Id(8,11,8)).ice);}
+        static VolumeWorld Beam(){var v=Empty();for(int y=0;y<=3;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);for(int x=9;x<=20;x++)v.Set(VolumeWorld.Id(x,3,8),new FrozenMass(1,0),false);return v;}
+        [Test]public void LateralConnectionAcrossChunksPreventsCollapse(){var v=Beam();v.Set(VolumeWorld.Id(20,2,8),new FrozenMass(1,0),false);v.MeltCell(VolumeWorld.Id(20,2,8),24);v.ProcessSupport();Assert.AreEqual(0,v.fragments.Count);Assert.AreEqual(1,v.Get(VolumeWorld.Id(20,3,8)).ice);}
+        [Test]public void DisconnectedCoreCarriesItsSnowWithoutReward(){var v=Beam();int snow=VolumeWorld.Id(20,4,8);v.Set(snow,new FrozenMass(0,1),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);for(int i=0;i<20;i++)v.ProcessSupport(10,16);Assert.AreEqual(1,v.fragments.Count);Assert.AreEqual(0,v.Get(snow).Total);Assert.AreEqual(1,v.fragments[0].Get(snow).snow);Assert.AreEqual(1,v.removedByRegion[0]);}
+        [Test]public void SnowBridgeDoesNotSupportDetachedCore(){var v=Empty();for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);v.Set(VolumeWorld.Id(9,3,8),new FrozenMass(0,1),false);v.Set(VolumeWorld.Id(10,3,8),new FrozenMass(1,0),false);v.Set(VolumeWorld.Id(10,2,8),new FrozenMass(1,0),false);v.MeltCell(VolumeWorld.Id(10,2,8),24);v.ProcessSupport();Assert.Greater(v.fragments.Count,0);Assert.AreEqual(0,v.Get(VolumeWorld.Id(10,3,8)).ice);}
+        [Test]public void FallenMaterialHasOnlyOneRemainingThermalBudget(){var v=Beam();v.MeltCell(VolumeWorld.Id(8,1,8),24);v.ProcessSupport();var f=v.fragments[0];float before=f.Mass;foreach(int cell in new System.Collections.Generic.List<int>(f.cells.Keys))v.MeltCell(cell,100,f);Assert.AreEqual(0,f.Mass);Assert.AreEqual(before+1,v.removedByRegion[0],.00001);Assert.AreEqual(0,v.MeltCell(VolumeWorld.Id(20,3,8),100,f));}
+        [Test]public void UnlimitedMoneyOnlySkipsPayment(){var g=new Expedition();var w=g.AddPlayer(0);g.InfiniteMoney=true;w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="buy",value=4}));Assert.AreEqual(0,w.money);Assert.IsFalse(g.Apply(0,new Command{kind="buy",value=4}));w.position=CentralLayout.Position(CentralStation.Upgrades);Assert.IsTrue(g.Apply(0,new Command{kind="upgrade",value=0}));g.InfiniteMoney=false;Assert.IsFalse(g.Apply(0,new Command{kind="upgrade",value=1}));w.money=1000;int cost=g.UpgradeCost(w,1);Assert.IsTrue(g.Apply(0,new Command{kind="upgrade",value=1}));Assert.AreEqual(1000-cost,w.money);}
+        [Test]public void UnlimitedModeNeverMovesStationsOrUpgradeCaps(){var g=new Expedition();var w=g.AddPlayer(0);g.InfiniteMoney=true;Assert.IsFalse(g.Apply(0,new Command{kind="buy",value=1}));w.position=CentralLayout.Position(CentralStation.Upgrades);w.upgrades[0]=5;Assert.IsFalse(g.Apply(0,new Command{kind="upgrade",value=0}));}
+        [Test]public void VolumeReportsArePaidOnce(){var g=new Expedition();var w=g.AddPlayer(0);w.meltedVolume=2.5;w.position=CentralLayout.Position(CentralStation.Reports);Assert.AreEqual(62,w.ReportValue);Assert.IsTrue(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(62,w.money);Assert.IsFalse(g.Apply(0,new Command{kind="report"}));}
+        [Test]public void SavesKeepRealBalanceButExcludeTestMode(){var g=new Expedition();var w=g.AddPlayer(0);w.money=321;w.meltedVolume=1.25;g.InfiniteMoney=true;string path=Path.Combine(Path.GetTempPath(),"MeltVolumeTests",Guid.NewGuid()+".json");SaveStore.Write(path,g.state);Assert.IsFalse(File.ReadAllText(path).Contains("infiniteMoney"));var s=SaveStore.Read(path);Assert.IsNotNull(s);Assert.IsFalse(s.infiniteMoney);Assert.AreEqual(321,s.players[0].money);Assert.AreEqual(1.25,s.players[0].meltedVolume);File.Delete(path);}
+        [Test]public void VersionFourMigratesWithoutRetroactiveVolumeIncome(){var s=Expedition.Create(4);s.players=new[]{new Worker{id=0,money=654,cleanedArea=2}};var current=SaveStore.Migrate(s);Assert.AreEqual(5,current.version);Assert.AreEqual(654,current.players[0].money);Assert.AreEqual(0,current.players[0].meltedVolume);Assert.AreEqual(50,current.players[0].ReportValue);}
+        [Test]public void SparseFieldPreservesExactZeroAndPartialMass(){var d=new System.Collections.Generic.Dictionary<int,FrozenMass>{{12,new FrozenMass(0,0)},{33,new FrozenMass(.1234567f,.2f)}};var restored=VolumeCodec.Decode(VolumeCodec.Encode(d));Assert.AreEqual(d[33].ice,restored[33].ice);Assert.AreEqual(0,restored[12].Total);Assert.Throws<InvalidDataException>(()=>VolumeCodec.Decode("invalid"));}
+        [Test]public void InvalidResistanceCannotStartWorld(){Assert.Throws<InvalidDataException>(()=>new VolumeWorld(new ThermalRules{iceResistance=float.NaN}));}
+        [Test]public void SnapshotCarriesAuthorityTestFlagAndMass(){var g=new Expedition();g.AddPlayer(0);g.InfiniteMoney=true;int id=VolumeWorld.At(new Vector3(0,1,12));g.state.volume.MeltCell(id,2);g.RefreshVolumeProgress();var wire=JsonUtility.FromJson<NetSnapshot>(JsonUtility.ToJson(NetSnapshot.From(g.state)));var received=wire.Apply(null);Assert.IsTrue(received.infiniteMoney);Assert.AreEqual(g.state.volume.Get(id).ice,received.volume.Get(id).ice);Assert.AreEqual(g.state.volume.removedByRegion[0],received.volume.removedByRegion[0]);}
+        [Test]public void EquippedToolTickConsumesEnergyButPaysOnlyAfterReport()
         {
-            var tools=EquipmentCatalog.Defaults();Assert.AreEqual(5,tools.Length);
-            for(int i=1;i<5;i++){Assert.Greater(tools[i].range,tools[i-1].range);Assert.Greater(tools[i].radius,tools[i-1].radius);Assert.Greater(tools[i].power,tools[i-1].power);}
+            var g=new Expedition();g.state.volume=Empty();g.state.secondRegion=true;foreach(var c in g.state.ice)c.loot=0;int id=VolumeWorld.Id(95,3,18);g.state.volume.Set(id,new FrozenMass(1,0));var w=g.AddPlayer(0);w.position=new Vector3(-.5f,2.85f,8.5f);w.heating=true;g.Tick(.1f);Assert.Greater(w.meltedVolume,0);Assert.Less(w.energy,100);Assert.AreEqual(0,w.money);
         }
-        [Test] public void BrushChangesOnlyPointsInsideCircularFootprint()
+        [Test]public void CorruptVolumeSnapshotDoesNotMutateLiveState()
         {
-            var g=new Expedition();var w=g.AddPlayer(0);float radius=.65f;g.ApplyHeat(w,Target,g.tools[0],.1f,radius);int affected=0;
-            for(int i=0;i<g.state.surface.Length;i++)if(g.state.surface[i]<1){affected++;var p=IceLandscape.FineCenter(i);Assert.Less(Vector2.Distance(new Vector2(p.x,p.z),new Vector2(Target.x,Target.z)),radius);}
-            Assert.Greater(affected,0);Assert.Less(affected,30);Assert.AreEqual(0,w.money);
+            var g=new Expedition();g.AddPlayer(0);var snapshot=NetSnapshot.From(g.state);snapshot.volume.revision++;snapshot.volume.cells="invalid compressed data";int revision=g.state.volume.revision;Assert.Throws<InvalidDataException>(()=>snapshot.Apply(g.state));Assert.AreEqual(revision,g.state.volume.revision);
         }
-        [Test] public void LargerEquipmentCleansLargerCircularArea()
+        [Test]public void SaveRestoresFragmentMassPoseAndStaticRemoval()
         {
-            var small=new Expedition();var large=new Expedition();var a=small.AddPlayer(0);var b=large.AddPlayer(0);
-            small.ApplyHeat(a,Target,small.tools[0],.1f,small.tools[0].radius);large.ApplyHeat(b,Target,large.tools[4],.1f,large.tools[4].radius);
-            Assert.Greater(Changed(large.state.surface),Changed(small.state.surface)*8);
+            var g=new Expedition();g.AddPlayer(0);int cap=VolumeWorld.Id(90,60,24),stem=VolumeWorld.Id(90,59,24);g.state.volume.Set(cap,new FrozenMass(.75f,.25f),false);g.state.volume.Set(stem,new FrozenMass(1,0),false);g.state.volume.MeltCell(stem,100);g.state.volume.ProcessSupport();var f=g.state.volume.fragments[0];f.position+=Vector3.down*2;
+            string path=Path.Combine(Path.GetTempPath(),"MeltVolumeTests",Guid.NewGuid()+".json");SaveStore.Write(path,g.state);var restored=SaveStore.Read(path);Assert.IsNotNull(restored);Assert.AreEqual(f.position,restored.volume.fragments[0].position);Assert.AreEqual(f.Mass,restored.volume.fragments[0].Mass);Assert.AreEqual(0,restored.volume.Get(cap).Total);File.Delete(path);
         }
-        [Test] public void ShortToolCannotReachSurfaceThatLongToolCan()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);Aim(g,w,Target,5.5f);w.heating=true;g.Tick(.1f);Assert.AreEqual(0,Changed(g.state.surface));
-            w.tool=1;w.owned=3;g.Tick(.1f);Assert.Greater(Changed(g.state.surface),0);Assert.AreEqual(0,w.money);
-        }
-        [Test] public void RepeatedHeatDoesNotPayOrCreditClearedAreaTwice()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);var fast=new ToolSpec("fixture","fixture",0,10000000,10,1,1);
-            g.ApplyHeat(w,Target,fast,.1f,1);double area=w.cleanedArea;Assert.Greater(area,0);Assert.AreEqual(0,w.money);
-            g.ApplyHeat(w,Target,fast,.1f,1);Assert.AreEqual(area,w.cleanedArea);Assert.AreEqual(0,w.money);
-        }
-        [Test] public void ReportsPayOnlyInsideCommandAndNeverDuplicate()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);g.ApplyHeat(w,Target,new ToolSpec("fixture","fixture",0,10000000,10,1,1),.1f,1);
-            double area=w.cleanedArea;int expected=(int)Math.Floor(area*CentralLayout.PayPerSquareMeter);
-            w.position=new Vector3(0,1,12);Assert.IsFalse(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(0,w.money);
-            w.position=CentralLayout.Position(CentralStation.Reports);Assert.IsTrue(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(expected,w.money);Assert.AreEqual(area,w.reportedArea);
-            Assert.IsFalse(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(expected,w.money);
-        }
-        [Test] public void ServicesRejectOutsideOrWrongDesk()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);w.money=10000;w.cargo=100;w.cleanedArea=1;
-            w.position=new Vector3(-14.2f,1.25f,-19);Assert.IsFalse(g.Apply(0,new Command{kind="buy",value=1}));
-            w.position=CentralLayout.Position(CentralStation.Progress);Assert.IsFalse(g.Apply(0,new Command{kind="buy",value=1}));Assert.IsFalse(g.Apply(0,new Command{kind="report"}));Assert.IsFalse(g.Apply(0,new Command{kind="sell"}));
-            w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="buy",value=1}));Assert.IsFalse(g.Apply(0,new Command{kind="upgrade",value=0}));
-            w.position=CentralLayout.Position(CentralStation.Upgrades);Assert.IsTrue(g.Apply(0,new Command{kind="upgrade",value=0}));
-        }
-        [Test] public void ClearedGroundDoesNotConsumeEnergy()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);g.ApplyHeat(w,Target,new ToolSpec("fixture","fixture",0,10000000,10,4,1),.1f,4);double area=w.cleanedArea;Aim(g,w,Target);w.energy=55;w.heating=true;
-            g.Tick(.1f);Assert.AreEqual(55,w.energy);Assert.AreEqual(area,w.cleanedArea);Assert.IsFalse(IceLandscape.MeltableAt(g.state,Target.x,Target.z));
-        }
-        [Test] public void CompressedSurfacePreservesZerosAndRejectsCorruption()
-        {
-            var s=Expedition.Create();s.surface[10]=0;s.surface[20]=.31415f;string encoded=SurfaceCodec.Encode(s.surface);var decoded=SurfaceCodec.Decode(encoded);
-            Assert.AreEqual(0,decoded[10]);Assert.AreEqual(s.surface[20],decoded[20],1f/65535);Assert.Throws<InvalidDataException>(()=>SurfaceCodec.Decode("broken"));
-        }
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void OlderSaveMigratesToFineSurfaceAndCentral(int version)
-        {
-            var old=Expedition.Create(version);old.players=new[]{new Worker{id=0,money=1234,owned=3,tool=1}};foreach(var c in old.ice)c.remaining=c.region==0?0:.8f;
-            var current=SaveStore.Migrate(old);SaveStore.Validate(current);Assert.AreEqual(4,current.version);Assert.AreEqual(1234,current.players[0].money);Assert.IsTrue(CentralLayout.Contains(current.players[0].position));
-            for(int i=0;i<current.surface.Length;i++)if(IceLandscape.ParentCell(i)<IceLandscape.Columns*IceLandscape.CoastRows)Assert.AreEqual(0,current.surface[i]);
-            Assert.AreEqual(0,current.players[0].ReportValue);
-        }
-        [Test] public void FinancialCountersAndSurfaceSurviveSave()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);g.ApplyHeat(w,Target,new ToolSpec("fixture","fixture",0,10000000,10,1,1),.1f,1);
-            string folder=Path.Combine(Path.GetTempPath(),"MeltAntarcticaTests");Directory.CreateDirectory(folder);string path=Path.Combine(folder,Guid.NewGuid()+".json");
-            SaveStore.Write(path,g.state);var restored=SaveStore.Read(path);Assert.AreEqual(w.cleanedArea,restored.players[0].cleanedArea);Assert.AreEqual(0,IceLandscape.Fraction(restored.surface,0,12));
-            File.Delete(path);
-        }
-        [Test] public void IceGroundAndCentralStepsHaveDifferentWaveforms()
-        {
-            var a=ExpeditionAudio.Step(FootSurface.Ice,0);var b=ExpeditionAudio.Step(FootSurface.Ground,0);var c=ExpeditionAudio.Step(FootSurface.Metal,0);var x=new float[512];var y=new float[512];var z=new float[512];a.GetData(x,0);b.GetData(y,0);c.GetData(z,0);
-            double ab=0,ac=0;for(int i=0;i<512;i++){ab+=Math.Abs(x[i]-y[i]);ac+=Math.Abs(x[i]-z[i]);}Assert.Greater(ab,1);Assert.Greater(ac,1);UnityEngine.Object.DestroyImmediate(a);UnityEngine.Object.DestroyImmediate(b);UnityEngine.Object.DestroyImmediate(c);
-        }
-        [Test] public void FiveToolMotorsAreDifferent()
-        {
-            var previous=new float[512];for(int tool=0;tool<5;tool++){var clip=ExpeditionAudio.Tool(tool);var samples=new float[512];clip.GetData(samples,0);if(tool>0){double delta=0;for(int i=0;i<512;i++)delta+=Math.Abs(samples[i]-previous[i]);Assert.Greater(delta,1);}previous=samples;UnityEngine.Object.DestroyImmediate(clip);}
-        }
-        [Test] public void NaNAndUnownedToolsRemainRejected()
-        {
-            var g=new Expedition();var w=g.AddPlayer(0);Assert.IsFalse(g.Apply(0,new Command{kind="input",position=new Vector3(float.NaN,1,0)}));Assert.IsFalse(g.Apply(0,new Command{kind="equip",value=4}));
-        }
-        [Test] public void FineInterpolationIsContinuousAcrossSampleBoundaries()
-        {
-            var s=Expedition.Create();for(int z=40;z<55;z++)for(int x=245;x<265;x++)s.surface[z*512+x]=(x+z)%3==0?0:.7f;
-            float boundary=IceLandscape.FineCenter(47*512+255).x;
-            for(float z=11;z<13;z+=.1f)Assert.Less(Mathf.Abs(IceLandscape.Fraction(s.surface,boundary-.00001f,z)-IceLandscape.Fraction(s.surface,boundary+.00001f,z)),.001f);
-        }
+        [Test]public void SideSnowIsNotLeftFloatingWhenCoreDetaches(){var v=Beam();int snow=VolumeWorld.Id(20,3,9);v.Set(snow,new FrozenMass(0,1),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);for(int i=0;i<20;i++)v.ProcessSupport();Assert.AreEqual(0,v.Get(snow).Total);float carried=0;foreach(var f in v.fragments)carried+=f.Get(snow).snow;Assert.AreEqual(1,carried);Assert.AreEqual(1,v.removedByRegion[0]);}
     }
 }

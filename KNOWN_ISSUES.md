@@ -1,16 +1,12 @@
-# Limitações conhecidas
+# Limitações conhecidas — 0.5
 
-- Estado de desenvolvimento, sem aceite comercial integral.
-- Multiplayer direto experimental, sem autenticação/criptografia/relay/Steam. Host encerra sessão ao sair, sem migração.
-- Convidados usam perfis temporários. Desconectar perde renda/inventário/área pendente individual do convidado; progresso de gelo fica com o host. Não há recuperação de identidade.
-- Validação de deslocamento não substitui física autoritativa; calor pode atravessar obstáculos. Revisar antes de abrir partidas a desconhecidos.
-- Interface IMGUI inicial; não inclui remapeamento de teclas nem navegação completa por controle. Texto ambiental não é integralmente traduzido.
-- Configurações gráficas por preset; falta controle individual completo de resolução, partículas, sombras e distância.
-- Modelos, aurora e cenário são arte procedural inicial. Não representam qualidade visual final. Apenas subconjunto visual das descobertas planejadas.
-- Música e voz ainda não implementadas. Há sons distintos por ferramenta e passos por gelo/solo/metal; a mixagem ainda precisa de playtest. Gotas e física cômica estão pendentes. O gelo já é deformado localmente pelo calor.
-- Salvamento só persiste perfil do host na continuação. Schemas 1–3 são migrados para 4. Dinheiro e progresso são preservados; cortes do schema 3 mantêm a distribuição antiga. Não existe múltiplo slot nem Steam Cloud.
-- Terreno usa um campo fino de alturas: permite escavar até o solo, mas não túneis ou saliências. Colisões podem acompanhar a mudança visual com atraso de até cerca de 0,12 s. Montanhas de fundo, paredões de neve e plataforma da base são cenário permanente, fora do objetivo de degelo.
-- Snapshots completos a 5 Hz e envio TCP síncrono requerem profiling. Sem benchmark real em hardware intermediário.
-- Necessários playtests humanos de conforto, diversão, economia, reconexão, descoberta simultânea e quatro jogadores em PCs distintos.
-
-- Cortes pequenos e profundos ainda podem evidenciar amostragem de 0,375 m e triangulação da superfície; polimento visual adicional é necessário. M² pagos medem área horizontal totalmente concluída, não volume ou área inclinada.
+- Visual e interface ainda são de desenvolvimento. Grade volumétrica de 1 m suavizada: detalhes menores e erosão podem revelar discretização.
+- Colisões estáticas seguem malha de cavidade. Fragmentos usam até oito caixas compostas; concavidades dinâmicas são aproximadas.
+- Limites padrão 48 fragmentos / 1.024 células por peça. Excedentes aguardam em fila até haver capacidade, sem descartar nem remunerar massa. Fragmentos grandes são particionados espacialmente; não há fratura por peso ou fusão ao repousar.
+- Montanhas de fundo, paredes de limite e crista de acesso regional são cenário fixo. Apenas a área jogável é volumétrica/removível.
+- Multiplayer TCP direto experimental, sem autenticação, criptografia, relay, Steam ou host migration. Clientes precisam da mesma versão/protocolo 5. Perfis convidados seguem temporários.
+- Movimento ainda não é física integralmente autoritativa. Calor, massa, fragmentos, compras e pagamentos são autoritativos, com oclusão estática na cena do host.
+- Campo esparso completo enviado a 5 Hz, com compressão cacheada. Precisa benchmark em partidas extensas, rede lenta e hardware de referência.
+- HUD IMGUI, localização ambiental parcial, sem remapeamento completo, voz, música, Steam Cloud ou autos das regiões futuras.
+- Save único com backup; esquemas 1–4 migram para 5. Alterar espessura de neve exige nova expedição para novo perfil inicial; resistências térmicas podem ser ajustadas no asset do host durante Play Mode.
+- Não houve playtest humano prolongado nem benchmark de FPS. As capturas são cenários automatizados, não validação de conforto/diversão/economia comercial.

@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace MeltAntarctica
+{
+    public sealed class VolumeWorld
+    {
+        public const int NX=192,NZ=192,NY=72,Count=NX*NZ*NY,Chunk=8;
+        public readonly ThermalRules rules;public readonly Dictionary<int,FrozenMass> edits=new Dictionary<int,FrozenMass>();
+        public readonly List<FrozenFragment> fragments=new List<FrozenFragment>();
+        public readonly HashSet<Vector3Int> dirty=new HashSet<Vector3Int>();
+        readonly Queue<int> supportSeeds=new Queue<int>();readonly HashSet<int> supportQueued=new HashSet<int>();
+        readonly float[] tops=new float[NX*NZ],ground=new float[NX*NZ],snowBase=new float[NX*NZ];
+        public readonly double[] initialByRegion=new double[2],removedByRegion=new double[2];
+        public readonly double[] initialByCell=new double[4096],removedByCell=new double[4096];
+        public int revision,nextFragment=1,heatingPlayer;public readonly Dictionary<int,int> lastOperators=new Dictionary<int,int>();public bool emptyFixture;
+        string cache;int cacheRevision=-1;
+        public VolumeWorld(ThermalRules settings=null,bool empty=false)
+        {
+            rules=settings??new ThermalRules();rules.Validate();emptyFixture=empty;
+            for(int z=0;z<NZ;z++)for(int x=0;x<NX;x++){
+                int c=z*NX+x;float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f;
+                ground[c]=IceLandscape.Bedrock(px,pz);tops[c]=ground[c]+IceLandscape.InitialDepth(px,pz);
+                float dx=(IceLandscape.InitialDepth(px+1,pz)-IceLandscape.InitialDepth(px-1,pz))*.5f,dz=(IceLandscape.InitialDepth(px,pz+1)-IceLandscape.InitialDepth(px,pz-1))*.5f;
+                float ny=1/Mathf.Sqrt(1+dx*dx+dz*dz),cover=Mathf.Lerp(.12f,rules.snowDepth,ny*ny*ny)*(.9f+.1f*Mathf.Sin(px*.13f+pz*.17f));
+                snowBase[c]=Mathf.Max(ground[c],tops[c]-cover);
+                double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=96?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;
+            }
+        }
+        public static bool Valid(int x,int y,int z)=>x>=0&&x<NX&&z>=0&&z<NZ&&y>=0&&y<NY;
+        public static int Id(int x,int y,int z)=>(y*NZ+z)*NX+x;
+        public static Vector3Int Grid(int id)=>new Vector3Int(id%NX,id/(NX*NZ),id/NX%NZ);
+        public static Vector3 Center(int id){var g=Grid(id);return new Vector3(IceLandscape.MinX+g.x+.5f,g.y+.5f,IceLandscape.Front+g.z+.5f);}
+        public static int At(Vector3 p){int x=Mathf.FloorToInt(p.x-IceLandscape.MinX),y=Mathf.FloorToInt(p.y),z=Mathf.FloorToInt(p.z-IceLandscape.Front);return Valid(x,y,z)?Id(x,y,z):-1;}
+        public static int Parent(int id){var g=Grid(id);return g.z/3*64+g.x/3;}
+        public static int Region(int id)=>Grid(id).z>=96?1:0;
+        public FrozenMass Initial(int id)
+        {
+            if(id<0||id>=Count||emptyFixture)return default;var g=Grid(id);int c=g.z*NX+g.x;float low=Mathf.Max(g.y,ground[c]),top=Mathf.Min(g.y+1,tops[c]);if(top<=low)return default;
+            float ice=Mathf.Clamp(snowBase[c]-low,0,top-low);return new FrozenMass(ice,top-low-ice);
+        }
+        public FrozenMass Get(int id)=>id<0||id>=Count?default:edits.TryGetValue(id,out var v)?v:Initial(id);
+        public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
+        public static float Density(FrozenMass m)=>m.Total<=.000001f?0:.5f+.5f*Mathf.Pow(Mathf.Clamp01(m.Total),1f/3);
+        public float NodeDensity(int id)
+        {
+            if(id<0||id>=Count)return 0;if(emptyFixture)return Density(Get(id));var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
+            if(initial.Total<=0)return phi;
+            var mass=Get(id);if(mass.Total<=0)return 0;
+            if(phi<.5f&&(g.y==0||Get(g.x,g.y-1,g.z).Total<=0))return Density(mass);
+            float ratio=Mathf.Clamp01(mass.Total/initial.Total);return phi>=.5f?.5f+(phi-.5f)*ratio:phi*ratio;
+        }
+        public void Set(int id,FrozenMass value,bool structural=true)
+        {
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);
+            if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)))foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);
+        }
+        public void Mark(int id){var p=Grid(id);for(int z=Mathf.Max(0,(p.z-2)/Chunk);z<=Mathf.Min(23,(p.z+1)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-2)/Chunk);y<=Mathf.Min(8,(p.y+1)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-2)/Chunk);x<=Mathf.Min(23,(p.x+1)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
+        public static IEnumerable<int> Neighbors(int id){var g=Grid(id);if(g.y>0)yield return Id(g.x,g.y-1,g.z);if(g.x>0)yield return id-1;if(g.x<NX-1)yield return id+1;if(g.z>0)yield return id-NX;if(g.z<NZ-1)yield return id+NX;if(g.y<NY-1)yield return id+NX*NZ;}
+        public FrozenMass SampleMass(Vector3 p,Func<int,FrozenMass> get=null)
+        {
+            get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;FrozenMass result=default;
+            for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k)){float w=(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);var m=get(Id(x+i,y+j,z+k));result.ice+=m.ice*w;result.snow+=m.snow*w;}return result;
+        }
+        public float SampleDensity(Vector3 p,Func<int,FrozenMass> get=null)
+        {
+            bool isStatic=get==null;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
+            for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k))total+=(isStatic?NodeDensity(Id(x+i,y+j,z+k)):Density(get(Id(x+i,y+j,z+k))))*(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);return total;
+        }
+        public bool Trace(Vector3 origin,Vector3 dir,float range,out Vector3 hit,out FrozenFragment fragment)
+        {
+            dir=dir.normalized;fragment=null;hit=default;for(float d=0;d<=range;d+=.18f){Vector3 p=origin+dir*d;FrozenFragment found=null;float density=SampleDensity(p);
+                if(density<.5f)foreach(var f in fragments)if(f.Contains(p)&&SampleDensity(f.ToOriginal(p),f.Get)>=.5f){density=1;found=f;break;}
+                if(density<.5f)continue;float lo=Mathf.Max(0,d-.18f),hi=d;for(int n=0;n<6;n++){float mid=(lo+hi)*.5f;var q=origin+dir*mid;float s=found==null?SampleDensity(q):SampleDensity(found.ToOriginal(q),found.Get);if(s>=.5f)hi=mid;else lo=mid;}hit=origin+dir*hi;fragment=found;return true;
+            }return false;
+        }
+        public float SurfaceHeight(float x,float z)
+        {
+            int gx=Mathf.FloorToInt(x-IceLandscape.MinX),gz=Mathf.FloorToInt(z-IceLandscape.Front);if(gx<0||gx>=NX||gz<0||gz>=NZ)return IceLandscape.OutsideHeight(x,z);
+            if(edits.Count==0&&!emptyFixture)return IceLandscape.Bedrock(x,z)+IceLandscape.InitialDepth(x,z);
+            float bed=IceLandscape.Bedrock(x,z);int highest=-1;for(int y=NY-1;y>=0;y--)if(Get(gx,y,gz).Total>0){highest=y;break;}if(highest<0)return bed;
+            for(float y=highest+2;y>=bed;y-=.2f)if(SampleDensity(new Vector3(x,y,z))>=.5f){float lo=y,hi=y+.2f;for(int i=0;i<7;i++){float mid=(lo+hi)*.5f;if(SampleDensity(new Vector3(x,mid,z))>=.5f)lo=mid;else hi=mid;}return Mathf.Max(bed,(lo+hi)*.5f);}return bed;
+        }
+        public float MeltCell(int id,float heat,FrozenFragment fragment=null)
+        {
+            var v=fragment==null?Get(id):fragment.Get(id);float before=v.Total;
+            float snow=Mathf.Min(v.snow,heat/(rules.snowResistance*rules.heatPerCubicMeter));v.snow-=snow;heat-=snow*rules.snowResistance*rules.heatPerCubicMeter;
+            float ice=Mathf.Min(v.ice,Mathf.Max(0,heat)/(rules.iceResistance*rules.heatPerCubicMeter));v.ice-=ice;
+            if(v.ice<.000001f)v.ice=0;if(v.snow<.000001f)v.snow=0;
+            float melted=before-v.Total;if(melted<=0)return 0;
+            if(fragment==null)Set(id,v);else{if(v.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=v;fragment.revision++;}
+            lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=melted;removedByCell[Parent(id)]+=melted;return melted;
+        }
+        bool VisibleCell(Vector3 origin,Vector3 target,int targetCell,FrozenFragment targetFragment)
+        {
+            float length=Vector3.Distance(origin,target);Vector3 direction=(target-origin)/Mathf.Max(.0001f,length);
+            for(float d=0;d<length-.88f;d+=.4f){Vector3 p=origin+direction*d;int id=At(p);if(id>=0&&NodeDensity(id)>=.5f){if(targetFragment==null&&id==targetCell)return true;return false;}
+                foreach(var f in fragments)if(f.Contains(p)){int cell=At(f.ToOriginal(p));if(cell>=0&&f.Get(cell).Total>0){if(f==targetFragment&&cell==targetCell)return true;return false;}}
+            }return true;
+        }
+        public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null)
+        {
+            if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
+            if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
+            Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+1);
+            var candidates=new List<KeyValuePair<int,float>>();float weights=0;
+            for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
+                int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
+                bool exposed=false;foreach(int n in Neighbors(id))if((fragment==null?Get(n):fragment.Get(n)).Total<=0){exposed=true;break;}if(!exposed)continue;
+                Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);if(distance>radius+.72f||Vector3.Distance(origin,point)>range+.7f)continue;
+                Vector3 direction=(point-origin).normalized;float target=Vector3.Distance(origin,point);
+                if(!VisibleCell(origin,point,id,fragment))continue;
+                if(obstacle!=null&&obstacle(origin,direction,target)<target-.72f)continue;
+                float weight=Mathf.Pow(Mathf.Clamp01(1-distance/(radius+.75f)),2);if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
+            }
+            float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
+        }
+        bool Anchored(int id){var g=Grid(id);if(g.y==0)return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
+        HashSet<int> supportVisited;Stack<int> supportStack;int supportSeed;bool checkingSnow;
+        public void ProcessSupport(int nodeBudget=25000,int seedBudget=16)
+        {
+            while(nodeBudget>0&&seedBudget-->0){
+                if(supportStack==null){
+                    if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;checkingSnow=mass.ice<=0;
+                    supportVisited=new HashSet<int>{supportSeed};supportStack=new Stack<int>();supportStack.Push(supportSeed);
+                }
+                bool anchored=false;
+                while(supportStack.Count>0&&nodeBudget-->0){int id=supportStack.Pop();var current=Get(id);if(checkingSnow?current.snow<=0:current.ice<=0)continue;if(Anchored(id)){anchored=true;break;}
+                    var ns=new List<int>(Neighbors(id));for(int i=ns.Count-1;i>=0;i--){int n=ns[i];var mass=Get(n);if(checkingSnow&&mass.ice>0){anchored=true;break;}if((checkingSnow?mass.snow>0:mass.ice>0)&&supportVisited.Add(n))supportStack.Push(n);}if(anchored)break;
+                }
+                if(anchored){supportStack=null;supportVisited=null;continue;}if(supportStack.Count>0)return;
+                if(fragments.Count>=rules.maxFragments){if(supportQueued.Add(supportSeed))supportSeeds.Enqueue(supportSeed);supportStack=null;supportVisited=null;return;}
+                var detached=new HashSet<int>();foreach(int id in supportVisited)if(Get(id).Total>0){detached.Add(id);if(checkingSnow)continue;var q=Grid(id);for(int y=q.y+1;y<NY;y++){int n=Id(q.x,y,q.z);var m=Get(n);if(m.Total<=0||m.ice>0)break;detached.Add(n);}}
+                Detach(detached);supportStack=null;supportVisited=null;
+            }
+        }
+        void Detach(HashSet<int> cells)
+        {
+            Vector3Int minimum=new Vector3Int(191,71,191),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
+            if(cells.Count<=rules.maxFragmentCells&&span.x*span.y*span.z<=4096){CreateFragment(new List<int>(cells));return;}
+            var groups=new Dictionary<Vector3Int,List<int>>();foreach(int id in cells){var q=Grid(id);var key=new Vector3Int(q.x/8,q.y/8,q.z/8);if(!groups.TryGetValue(key,out var list)){list=new List<int>();groups[key]=list;}list.Add(id);}
+            foreach(var list in groups.Values)for(int i=0;i<list.Count;i+=rules.maxFragmentCells)CreateFragment(list.GetRange(i,Math.Min(rules.maxFragmentCells,list.Count-i)));
+        }
+        void CreateFragment(List<int> ids)
+        {
+            // Hard cap queues work rather than discarding frozen mass.
+            if(fragments.Count>=rules.maxFragments){foreach(int id in ids)if(supportQueued.Add(id))supportSeeds.Enqueue(id);return;}
+            Vector3 pivot=Vector3.zero;foreach(int id in ids)pivot+=Center(id);pivot/=ids.Count;
+            var fragment=new FrozenFragment{id=nextFragment++,pivot=pivot,position=pivot};foreach(int id in ids){var v=Get(id);if(v.Total<=0)continue;fragment.cells[id]=v;Set(id,default,true);}
+            if(fragment.cells.Count>0)fragments.Add(fragment);
+        }
+        public float Progress(int region)=>initialByRegion[region]<=0?0:Mathf.Clamp01((float)(removedByRegion[region]/initialByRegion[region]));
+        public float CellRemaining(int cell)=>initialByCell[cell]<=0?0:Mathf.Clamp01(1-(float)(removedByCell[cell]/initialByCell[cell]));
+        public string Encode(){if(cacheRevision!=revision){cache=VolumeCodec.Encode(edits);cacheRevision=revision;}return cache??VolumeCodec.Encode(edits);}
+        public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
+        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key))Mark(p.Key);foreach(var p in incoming)if(!edits.TryGetValue(p.Key,out var old)||old.ice!=p.Value.ice||old.snow!=p.Value.snow)Mark(p.Key);edits.Clear();foreach(var p in incoming)edits[p.Key]=p.Value;revision=incomingRevision;}
+        public IEnumerable<Vector3Int> InitialChunks(){if(emptyFixture){foreach(var c in dirty)yield return c;yield break;}for(int z=0;z<NZ;z+=Chunk)for(int x=0;x<NX;x+=Chunk){float lo=100,hi=0;for(int dz=0;dz<=Chunk;dz++)for(int dx=0;dx<=Chunk;dx++){int gx=Mathf.Min(NX-1,x+dx),gz=Mathf.Min(NZ-1,z+dz);float h=tops[gz*NX+gx];lo=Mathf.Min(lo,h);hi=Mathf.Max(hi,h);}int bottom=x==0||z==0||x==NX-Chunk||z==NZ-Chunk?0:Mathf.Max(0,Mathf.FloorToInt(lo/Chunk)-1);for(int y=bottom;y<=Mathf.Min(NY/Chunk-1,Mathf.CeilToInt(hi/Chunk));y++)yield return new Vector3Int(x/Chunk,y,z/Chunk);}}
+    }
+}

@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.5 — neve/gelo volumétricos e testes sem limite de saldo
+
+Substituída a remoção por altura por campo volumétrico esparso, duas camadas reais, superfícies interpoladas e chunks locais. Neve 1× e gelo 4× em Cryosphere.asset. Calor bloqueado por superfície intacta/objetos, teto remoto preservado, cavidades e colisões. Conectividade do núcleo com base/rocha inclui laterais e fronteiras; material desconectado cai agrupado, com neve e dano preservados. Fragmentos continuam derretíveis, sem renda ao desprender/mover. Relatórios e progresso usam volume real. Schema/protocolo 5 e migração de saves anteriores. Dinheiro infinito transitório do host: padrão no Editor, preços/saldo reais preservados, desligado por padrão em builds. Limites físicos e ambiente externo mantidos.
+
 ## Nova entrada, identidade DEGELO e balanceamento sonoro
 
 Cobertura laranja em cápsula e letreiro legado substituídos por marquise estrutural chanfrada e logotipo geométrico original DEGELO. Fachada e parede interna recebem caixilhos recortados, juntas, ventilação e chapa texturizada. Folhas deslizantes com faces recortadas, proteção inferior e visores, mantendo o mecanismo físico. Som da porta com deslizamento/servo, vedação e batente. Passos reduzidos: ganho global 0,55 → 0,30, multiplicador interno 0,60 → 0,40; ganho interno combinado cai de 0,33 para 0,12. Volume da porta 0,18 → 0,24. Neve/terreno/céu, HUD e regras sem alteração.

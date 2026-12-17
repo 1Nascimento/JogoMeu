@@ -13,7 +13,9 @@ namespace MeltAntarctica
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "MeltAntarctica", "Assembly-CSharp", "BetaGame")]
     public sealed class BetaGame : MonoBehaviour
     {
-        public EquipmentCatalog catalog;
+        public EquipmentCatalog catalog;CryosphereSettings thermalTuning;
+        [Header("Desenvolvimento: somente no Editor; build exige -infiniteMoney") ]
+        public bool dinheiroInfinito=true;
         [NonSerialized] public LanSession session; public BetaWorld world;
         Camera view; CharacterController body; Transform toolRoot; ParticleSystem steam;
         AudioSource motor,wind,feedback,footstepSource;StationAudioSettings stationAudio;
@@ -36,6 +38,7 @@ namespace MeltAntarctica
             var args=Environment.GetCommandLineArgs();
             if(Array.IndexOf(args,"-smokeHost")>=0) {smoke=true;StartGame(true,false);smokeEnd=Time.realtimeSinceStartup+18;}
             else if(Array.IndexOf(args,"-smokeClient")>=0) {smoke=true;Join();smokeEnd=Time.realtimeSinceStartup+12;}
+            if(Array.IndexOf(args,"-captureVolumes")>=0){smoke=true;StartCoroutine(CaptureVolumes());}
             if(Array.IndexOf(args,"-captureBeta")>=0) {smoke=true;StartCoroutine(CaptureBeta());}
         }
         System.Collections.IEnumerator CaptureBeta()
@@ -62,7 +65,7 @@ namespace MeltAntarctica
             for(int i=0;i<120;i++)game.ApplyHeat(worker,brush,game.tools[4],.1f,2.4f);
             for(int i=0;i<10;i++){yield return new WaitForSeconds(.1f);CaptureWorldFrame(Path.Combine(directory,"melt-frame-"+i.ToString("D2")+".png"));}
             world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"melt-detail-after.png"));
-            worker.position=CentralLayout.Position(CentralStation.Reports);int amount=worker.ReportValue;bool reported=game.Apply(0,new Command{kind="report"});Debug.Log("CAPTURE_REPORT paid="+reported+" amount="+amount+" area="+worker.cleanedArea);
+            worker.position=CentralLayout.Position(CentralStation.Reports);int amount=worker.ReportValue;bool reported=game.Apply(0,new Command{kind="report"});Debug.Log("CAPTURE_REPORT paid="+reported+" amount="+amount+" volume="+worker.meltedVolume);
             body.transform.position=new Vector3(0,IceLandscape.Height(game.state,0,9)+1.1f,9);view.transform.localPosition=Vector3.up*.65f;worker.owned=31;
             if(toolRoot!=null)toolRoot.gameObject.SetActive(true);
             for(int tool=0;tool<5;tool++) {
@@ -83,6 +86,40 @@ namespace MeltAntarctica
                 Debug.Log("STATION_AUDIO_CAPTURE samples="+probe.Save(Path.Combine(directory,"StationAudio.wav")));
             }
             captureUsing=false;Debug.Log("CAPTURE_BETA_SUCCESS");Application.Quit(0);
+        }
+        Expedition VolumeFixture()
+        {
+            var game=new Expedition();game.state.volume=new VolumeWorld(CryosphereSettings.LoadRules(),true);game.state.secondRegion=true;foreach(var c in game.state.ice)c.loot=0;game.AddPlayer(0);return game;
+        }
+        void RunFixture(Expedition game){session=new LanSession();session.Host(game,false);SetupWorld(game.state);panel="capture";Lock(false);smokeEnd=float.MaxValue;}
+        System.Collections.IEnumerator CaptureVolumes()
+        {
+            string directory=Path.Combine(Application.dataPath,"../../TestResults");Directory.CreateDirectory(directory);
+            yield return new WaitForSeconds(1);StartGame(false,false);smokeEnd=float.MaxValue;panel="capture";Lock(false);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);
+            view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-55,13,42));CaptureWorldFrame(Path.Combine(directory,"volume-mountains.png"));
+            StopGame();yield return null;
+            var game=VolumeFixture();var v=game.state.volume;
+            for(int z=18;z<=30;z++)for(int y=0;y<=11;y++)for(int x=90;x<=100;x++)v.Set(VolumeWorld.Id(x,y,z),y>=10?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            RunFixture(game);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);
+            view.transform.position=new Vector3(8,8,5);view.transform.LookAt(new Vector3(-.5f,4,16));CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-before.png"));
+            float roof=v.Get(VolumeWorld.Id(95,9,24)).ice;Vector3 origin=new Vector3(-.5f,3.5f,9);
+            for(int i=0;i<1000;i++){game.Player(0).meltedVolume+=v.Heat(origin,Vector3.forward,20,1.5f,game.tools[4].power*.1f,true);if(i%100==99){v.ProcessSupport();world.landscape.Sync(game.state,true);yield return null;}}
+            world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-after.png"));
+            view.transform.position=new Vector3(-.5f,3.5f,12.5f);view.transform.LookAt(new Vector3(-.5f,3.5f,29));CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-inside.png"));
+            Debug.Log("VOLUME_TUNNEL roofBefore="+roof+" roofAfter="+v.Get(VolumeWorld.Id(95,9,24)).ice+" melted="+game.Player(0).meltedVolume);
+            StopGame();yield return null;game=VolumeFixture();v=game.state.volume;
+            for(int y=0;y<6;y++)v.Set(VolumeWorld.Id(94,y,24),new FrozenMass(1,0),false);
+            for(int z=24;z<=27;z++)for(int y=6;y<=8;y++)for(int x=94;x<=102;x++)v.Set(VolumeWorld.Id(x,y,z),y==8?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            RunFixture(game);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);view.transform.position=new Vector3(11,11,10);view.transform.LookAt(new Vector3(1,4,20));CaptureWorldFrame(Path.Combine(directory,"volume-supported.png"));
+            for(int y=1;y<6;y++)game.Player(0).meltedVolume+=v.MeltCell(VolumeWorld.Id(94,y,24),100);
+            double meltedBeforeFall=v.removedByRegion[0];v.ProcessSupport();world.landscape.Sync(game.state,true);var f=v.fragments.Count>0?v.fragments[0]:null;float initialY=f==null?0:f.position.y;
+            CaptureWorldFrame(Path.Combine(directory,"volume-detached.png"));yield return new WaitForSeconds(2.5f);world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"volume-fallen.png"));
+            Debug.Log("VOLUME_FALL fragments="+v.fragments.Count+" startY="+initialY+" endY="+(f==null?0:f.position.y)+" detachReward="+(v.removedByRegion[0]-meltedBeforeFall));
+            if(f!=null){float mass=f.Mass;int chosen=0;foreach(int id in f.cells.Keys)if(VolumeWorld.Grid(id).x>=100&&f.Get(id).ice>0)chosen=id;
+                for(int i=0;i<70;i++){Vector3 target=f.ToWorld(VolumeWorld.Center(chosen)),direction=f.rotation*Vector3.forward;game.Player(0).meltedVolume+=v.Heat(target-direction*5,direction,12,1.3f,5,true);}
+                world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"volume-fragment-melted.png"));Debug.Log("VOLUME_FRAGMENT_MELT before="+mass+" after="+f.Mass+" cash="+game.Player(0).money);
+            }
+            Debug.Log("VOLUME_CAPTURE_SUCCESS");Application.Quit(0);
         }
         void CaptureWorldFrame(string path)
         {
@@ -122,6 +159,7 @@ namespace MeltAntarctica
             var renderer=steam.GetComponent<ParticleSystemRenderer>();var vapor=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));BetaWorld.ConfigureVapor(vapor);
             var round=new Texture2D(32,32,TextureFormat.RGBA32,false);var pixels=new Color[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float a=Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(15.5f,15.5f))/15.5f);pixels[y*32+x]=new Color(1,1,1,a*a);}round.SetPixels(pixels);round.Apply();vapor.SetTexture("_BaseMap",round);renderer.sharedMaterial=vapor;
             if(Me!=null)body.transform.position=Me.position;
+            thermalTuning=Resources.Load<CryosphereSettings>("Cryosphere");world.landscape.SetAuthority(session.IsHost);if(session.IsHost)session.authority.HeatObstacle=VolumetricLandscape.ObstacleDistance;
             nextSave=Time.unscaledTime+30;lastDiscoveries=Me?.discoveries??0;lastReports=Me?.reportsSent??0;wasUnlocked=state.secondRegion;
         }
         AudioClip Tone(float freq,float seconds,bool noise)
@@ -133,6 +171,8 @@ namespace MeltAntarctica
         void Update()
         {
             if(session==null)return;
+            if(session.IsHost)session.authority.InfiniteMoney=Application.isEditor?dinheiroInfinito:Debug.isDebugBuild&&Array.IndexOf(Environment.GetCommandLineArgs(),"-infiniteMoney")>=0;
+            if(session.IsHost&&thermalTuning!=null&&session.snapshot.volume!=null){var source=thermalTuning.rules;var live=session.snapshot.volume.rules;if(Expedition.Finite(source.snowResistance)&&source.snowResistance>=.1f&&source.snowResistance<=100)live.snowResistance=source.snowResistance;if(Expedition.Finite(source.iceResistance)&&source.iceResistance>=.1f&&source.iceResistance<=400)live.iceResistance=source.iceResistance;if(Expedition.Finite(source.heatPerCubicMeter)&&source.heatPerCubicMeter>=.1f&&source.heatPerCubicMeter<=1000)live.heatPerCubicMeter=source.heatPerCubicMeter;}
             session.Pump(Time.unscaledTime);
             if(!session.IsConnected&&session.snapshot!=null) {panel="pause";Lock(false);}
             if(session.IsHost)session.authority.Tick(Time.deltaTime);
@@ -163,8 +203,8 @@ namespace MeltAntarctica
             bool aimed=IceLandscape.Trace(session.snapshot,view.transform.position,view.transform.forward,spec.range+me.Level(1)*1.5f,out meltPoint);
             aimedCell=aimed?IceLandscape.CellAt(meltPoint.x,meltPoint.z):-1;aimedRemaining=aimedCell>=0?IceLandscape.Fraction(session.snapshot.surface,meltPoint.x,meltPoint.z):0;aimedGround=aimedCell>=0&&aimedRemaining==0;
             bool reloading=Keyboard.current!=null&&Keyboard.current.rKey.isPressed;
-            bool melting=heat&&!reloading&&me.energy>0&&aimed&&IceLandscape.MeltableAt(session.snapshot,meltPoint.x,meltPoint.z);
-            if(melting) {steam.transform.position=meltPoint;steam.Emit(2);}
+            bool melting=heat&&!reloading&&me.energy>0&&aimed&&(session.snapshot.volume!=null||IceLandscape.MeltableAt(session.snapshot,meltPoint.x,meltPoint.z));
+            if(melting) {steam.transform.position=meltPoint;if(session.snapshot.volume!=null){var m=session.snapshot.volume.SampleMass(meltPoint);var vaporMain=steam.main;vaporMain.startColor=m.snow>m.ice?new Color(.93f,.96f,1,.35f):new Color(.38f,.7f,.84f,.26f);}steam.Emit(2);}
             world.landscape.SetHeat(meltPoint,spec.radius*(1+me.Level(2)*.22f),melting);
             bool useTool=heat&&!reloading&&me.energy>0&&!CentralLayout.Contains(body.transform.position);
             rig?.Animate(useTool,reloading,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,spec.range+me.Level(1)*1.5f,spec.radius*(1+me.Level(2)*.22f),aimed?meltPoint:view.transform.position+view.transform.forward*spec.range,settings.effects);
@@ -249,10 +289,10 @@ namespace MeltAntarctica
             }
             var me=Me;
             if(me!=null) {
-                Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,"$ "+me.money+"   /   "+Text("CARGA ","CARGO ")+me.cargo,heading);
+                Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,(session.snapshot.infiniteMoney?"∞  ":"$ ")+me.money+"   /   "+Text("CARGA ","CARGO ")+me.cargo,heading);
                 var tools=catalog==null?fallbackTools:catalog.tools;
                 Label(42,100,310,settings.english?tools[me.tool].en:tools[me.tool].pt);Bar(42,140,300,me.energy/(100+me.Level(4)*25),aqua);
-                Label(42,155,330,(me.cleanedArea-me.reportedArea).ToString("F2")+Text(" m² aguardando relatório"," m² awaiting report"),small);
+                Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ aguardando relatório"," m³ awaiting report"),small);
                 float p0=Progress(0),p1=Progress(1);
                 Box(new Rect(916,24,340,136),new Color(.025f,.065f,.1f,.92f));Label(934,34,305,Text("COSTA AURORA","AURORA COAST")+"   "+(p0*100).ToString("F1")+"%",small);Bar(934,64,300,p0,aqua);
                 Label(934,78,305,Text("ESTAÇÃO 02","STATION 02")+"   "+(p1*100).ToString("F1")+"%",small);Bar(934,108,300,p1,orange);Label(934,123,310,Text("Expedição ","Expedition ")+((p0+p1)*50).ToString("F1")+"% · "+session.snapshot.players.Length+"/4",small);
@@ -294,7 +334,7 @@ namespace MeltAntarctica
             }
             if(Time.unscaledTime<notifyUntil) {Box(new Rect(340,15,600,60),new Color(.08f,.28f,.31f,.98f));Label(355,28,570,notice);}
         }
-        float Progress(int region) {float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
+        float Progress(int region) {if(session.snapshot.volume!=null)return session.snapshot.volume.Progress(region);float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
         void DrawTerminals()
         {
             var w=Me;if(w==null)return;
@@ -326,14 +366,14 @@ namespace MeltAntarctica
                 GUI.enabled=here&&w.cargo>0;if(Button(420,465,700,Text("Despachar e vender carga","Ship and sell cargo")))session.Send(new Command{kind="sell"});GUI.enabled=true;
             }
             if(panel=="report") {
-                double pending=w.cleanedArea-w.reportedArea;
+                double pending=w.meltedVolume-w.reportedVolume;
                 Label(420,205,700,Text("CHEFIA DA OPERAÇÃO DEGELO","OPERATION THAW COMMAND"),heading);
-                Label(420,270,700,Text("Área limpa total: ","Total area cleared: ")+w.cleanedArea.ToString("F2")+" m²");
-                Label(420,310,700,Text("Área ainda não relatada: ","Area awaiting report: ")+pending.ToString("F2")+" m²");
-                Label(420,350,700,"$ "+CentralLayout.PayPerSquareMeter+Text(" por m² · bônus de missão: $ "," per m² · mission bonus: $ ")+w.pendingBonus);
+                Label(420,270,700,Text("Volume derretido total: ","Total melted volume: ")+w.meltedVolume.ToString("F2")+" m³");
+                Label(420,310,700,Text("Volume ainda não relatado: ","Volume awaiting report: ")+pending.ToString("F2")+" m³");
+                Label(420,350,700,"$ "+CentralLayout.PayPerCubicMeter+Text(" por m³ · bônus de missão: $ "," per m³ · mission bonus: $ ")+w.pendingBonus);
                 Label(420,395,700,Text("Pagamento deste relatório: $ ","This report payment: $ ")+w.ReportValue,heading);
                 GUI.enabled=here&&w.ReportValue>0;if(Button(420,465,700,Text("Enviar relatório ao chefe e receber pagamento","Send report to command and receive payment")))session.Send(new Command{kind="report"});GUI.enabled=true;
-                Label(420,530,700,w.reportsSent==0?Text("Chefia: me avisem quando houver chão onde antes só havia gelo.","Command: report back when there is ground where ice used to be."):Text("Último relatório: ","Last report: ")+w.lastReportArea.ToString("F2")+" m² · $ "+w.lastPayment+" · #"+w.reportsSent,small);
+                Label(420,530,700,w.reportsSent==0?Text("Chefia: me avisem quando houver chão onde antes só havia gelo.","Command: report back when there is ground where ice used to be."):Text("Último relatório: ","Last report: ")+w.lastReportVolume.ToString("F2")+" m³ · $ "+w.lastPayment+" · #"+w.reportsSent,small);
             }
             if(panel=="progress") {
                 Label(420,215,700,Text("COSTA AURORA","AURORA COAST")+"  "+(Progress(0)*100).ToString("F1")+"%",heading);Bar(420,265,700,Progress(0),new Color(.2f,.85f,.9f));

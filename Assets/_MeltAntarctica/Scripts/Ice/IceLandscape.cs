@@ -68,6 +68,7 @@ namespace MeltAntarctica
         public static float Volume(IceState c)=>Width*Width*c.size;
         public static float Thickness(ExpeditionState state,float x,float z)
         {
+            if(state.volume!=null)return Mathf.Max(0,state.volume.SurfaceHeight(x,z)-Bedrock(x,z));
             int id=CellAt(x,z);return id<0?0:InitialDepth(x,z)*Fraction(state.surface,x,z);
         }
         public static float Height(ExpeditionState state,float x,float z)
@@ -83,6 +84,7 @@ namespace MeltAntarctica
         }
         public static bool Trace(ExpeditionState state,Vector3 origin,Vector3 direction,float range,out Vector3 hit)
         {
+            if(state.volume!=null)return state.volume.Trace(origin,direction,range,out hit,out _);
             for(float distance=0;distance<=range;distance+=.1f) {
                 Vector3 p=origin+direction*distance;
                 if(p.y<=Height(state,p.x,p.z)) {hit=p;return true;}

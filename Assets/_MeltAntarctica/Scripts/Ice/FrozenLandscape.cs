@@ -4,14 +4,16 @@ namespace MeltAntarctica
 {
     public sealed class FrozenLandscape : MonoBehaviour
     {
+        public VolumetricLandscape volumetric;
+        public void SetAuthority(bool value){if(volumetric!=null)volumetric.authority=value;}
         const int Steps=32,Side=16;
         sealed class Chunk {public Mesh mesh;public MeshCollider collider;public Vector3[] points,normals;public Color[] colors;public float[] ground,depth,dx,dz,snow,snowDx,snowDz;public bool collisionDirty;public int cx,cz,resolution;}
         readonly List<Chunk> chunks=new List<Chunk>();Mesh surroundings;
         Vector3 viewer;bool hasViewer,lodChanged;float nextLod;int[] lowTriangles,highTriangles;
         float[] displayed;bool[] dirty;Material material;float bank,nextCollision,heatAmount;Vector4 heatSpot;
         public int MeshRevision{get;private set;} public int CollisionRevision{get;private set;}
-        public Mesh SurfaceMesh=>chunks.Count==0?null:chunks[0].mesh;
-        public float DisplayedAt(float x,float z)=>IceLandscape.Fraction(displayed,x,z);
+        public Mesh SurfaceMesh=>volumetric!=null?volumetric.FirstMesh:chunks.Count==0?null:chunks[0].mesh;
+        public float DisplayedAt(float x,float z)=>displayed==null?0:IceLandscape.Fraction(displayed,x,z);
         public float DisplayedFraction(int cell)
         {
             int sx=cell%64*8,sz=cell/64*8;float total=0;for(int z=0;z<8;z++)for(int x=0;x<8;x++)total+=displayed[(sz+z)*512+sx+x];return total/64;
@@ -24,7 +26,7 @@ namespace MeltAntarctica
         }
         public void Generate(ExpeditionState state,Material shared)
         {
-            material=shared;displayed=(float[])state.surface.Clone();dirty=new bool[Side*Side];bank=state.secondRegion?0:1;lowTriangles=Triangles(32);highTriangles=Triangles(64);
+            material=shared;if(state.volume!=null){CreateSurroundings();volumetric=gameObject.AddComponent<VolumetricLandscape>();volumetric.Generate(state,shared);return;}displayed=(float[])state.surface.Clone();dirty=new bool[Side*Side];bank=state.secondRegion?0:1;lowTriangles=Triangles(32);highTriangles=Triangles(64);
             for(int cz=0;cz<Side;cz++)for(int cx=0;cx<Side;cx++) {
                 var g=new GameObject("Continuous ice mesh "+cx+","+cz);g.transform.SetParent(transform,false);
                 var c=new Chunk{cx=cx,cz=cz,collider=g.AddComponent<MeshCollider>(),mesh=new Mesh{name=g.name},resolution=32};c.mesh.MarkDynamic();FillGeometry(c);
@@ -69,10 +71,12 @@ namespace MeltAntarctica
         }
         public void SetHeat(Vector3 point,float radius,bool active)
         {
+            if(volumetric!=null){if(active)heatSpot=new Vector4(point.x,point.y,point.z,radius);heatAmount=Mathf.MoveTowards(heatAmount,active?1:0,Time.deltaTime*7);volumetric.FrozenMaterial.SetVector("_HeatSpot",heatSpot);volumetric.FrozenMaterial.SetFloat("_HeatAmount",heatAmount);return;}
             if(active)heatSpot=new Vector4(point.x,point.y,point.z,radius);heatAmount=Mathf.MoveTowards(heatAmount,active?1:0,Time.deltaTime*7);material.SetVector("_HeatSpot",heatSpot);material.SetFloat("_HeatAmount",heatAmount);
         }
         public void Sync(ExpeditionState state,bool force=false)
         {
+            if(volumetric!=null){volumetric.Sync(state,force);MeshRevision=volumetric.MeshRevision;CollisionRevision=volumetric.CollisionRevision;return;}
             if(!force)UpdateDetail();bool changed=force;float blend=force?1:1-Mathf.Exp(-Time.deltaTime*10);
             float old=bank;bank=Mathf.MoveTowards(bank,state.secondRegion?0:1,force?1:Time.deltaTime*1.5f);bool bankChanged=old!=bank;
             if(force){System.Array.Copy(state.surface,displayed,displayed.Length);System.Array.Fill(dirty,true);}

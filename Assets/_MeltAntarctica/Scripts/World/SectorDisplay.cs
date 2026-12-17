@@ -53,7 +53,7 @@ namespace MeltAntarctica
         }
         public void Bind(ExpeditionState snapshot,int worker){state=snapshot;localId=worker;if(Time.unscaledTime>=nextRefresh){nextRefresh=Time.unscaledTime+.2f;Refresh();}}
         static int Bits(int n){int result=0;while(n>0){result+=n&1;n>>=1;}return result;}
-        float Progress(int region){float total=0,left=0;foreach(var c in state.ice)if(c.region==region){float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
+        float Progress(int region){if(state.volume!=null)return state.volume.Progress(region);float total=0,left=0;foreach(var c in state.ice)if(c.region==region){float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
         void Refresh()
         {
             if(identification||state==null)return;var w=System.Array.Find(state.players,p=>p.id==localId);if(w==null)return;
@@ -63,7 +63,7 @@ namespace MeltAntarctica
                 case CentralStation.Shop:value=Bits(w.owned)/5f;graph="ADQUIRIDOS";details.text="EM USO\n"+tool+"\nFERRAMENTAS  "+Bits(w.owned)+" / 5\nSALDO  $ "+w.money+"\n[E] ABRIR LOJA";break;
                 case CentralStation.Upgrades:value=w.Level(0)/5f;graph="POTÊNCIA";details.text=tool+"\nPOTÊNCIA    "+w.Level(0)+" / 5\nALCANCE     "+w.Level(1)+" / 5\nEFICIÊNCIA  "+w.Level(3)+" / 5\n[E] MELHORIAS";break;
                 case CentralStation.Sales:value=Bits(w.discoveries)/(float)totalTypes;graph="ACHADOS";details.text="CARGA RECUPERADA\n$ "+w.cargo+"\nTIPOS ENCONTRADOS  "+Bits(w.discoveries)+"\n[E] DESPACHAR CARGA";break;
-                case CentralStation.Reports:value=Progress(0);graph="COSTA";details.text="LIMPOS  "+w.cleanedArea.ToString("F2")+" m²\nPENDENTES  "+(w.cleanedArea-w.reportedArea).ToString("F2")+" m²\nA RECEBER  $ "+w.ReportValue+"\nENVIADOS  "+w.reportsSent+"\n[E] ENVIAR RELATÓRIO";break;
+                case CentralStation.Reports:value=Progress(0);graph="COSTA";details.text="LIMPOS  "+w.meltedVolume.ToString("F2")+" m³\nPENDENTES  "+(w.meltedVolume-w.reportedVolume).ToString("F2")+" m³\nA RECEBER  $ "+w.ReportValue+"\nENVIADOS  "+w.reportsSent+"\n[E] ENVIAR RELATÓRIO";break;
                 case CentralStation.Collection:value=Bits(w.discoveries)/(float)totalTypes;graph="ACERVO";details.text="ARQUIVO DO OPERADOR\nTIPOS RECUPERADOS  "+Bits(w.discoveries)+"\nREGISTRO DA EXPEDIÇÃO\n[E] CONSULTAR COLEÇÃO";break;
                 case CentralStation.Progress:value=Progress(0);graph="COSTA";details.text="COSTA AURORA  "+(value*100).ToString("F1")+"%\nESTAÇÃO 02  "+(Progress(1)*100).ToString("F1")+"%\nOPERADORES  "+state.players.Length+" / 4\nPASSAGEM  "+(state.secondRegion?"ABERTA":"BLOQUEADA");break;
                 default:value=w.energy/(100+w.Level(4)*25);graph="CARGA";details.text="ENERGIA DA FERRAMENTA\n"+w.energy.ToString("F0")+" / "+(100+w.Level(4)*25)+"\nRECARGA DISPONÍVEL\n[E] REABASTECER";break;

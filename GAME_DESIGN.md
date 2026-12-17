@@ -1,15 +1,13 @@
-# Melt Antarctica — design 0.4
+# Melt Antarctica — design 0.5
 
-Simulador cooperativo casual FPS para 1–4 operadores da Operação Degelo, em 2087. Humor industrial e mistério de ficção científica. Sem fome, sede ou combate.
+FPS cooperativo casual para 1–4 operadores. Sair da central → remover neve → expor gelo → abrir caminhos/cavidades → registrar volume derretido → relatar ao chefe → receber e melhorar ferramentas. Recuperação é vendida separadamente. Sem combate, fome ou sede.
 
-O ciclo é sair da central → derreter gelo → registrar m² concluídos → voltar ao balcão de relatórios → receber do chefe → comprar equipamento/melhorias. Relatórios são superficiais, enviados por botão, sem texto obrigatório. Só trabalho novo pode ser cobrado. Recuperação de objetos é vendida separadamente.
+As montanhas jogáveis têm núcleo compacto e cobertura de neve variável. Neve usa resistência 1, gelo 4. Rocha é permanente. O calor tem alcance, raio, direção e oclusão; não derruba toda uma coluna. Túneis e saliências são possíveis. Conexão de gelo com base/rocha, inclusive lateral e entre chunks, mantém estruturas. Neve não suporta gelo; massas totalmente soltas caem e continuam derretíveis. Não há fratura por peso.
 
-Mapa congelado de 192 × 192 m com montanhas, vales e paredões físicos de neve. Cada ferramenta tem alcance e raio circular próprios; a espessura diminui progressivamente até deixar solo permanentemente exposto. Terreno limpo não recebe mais calor nem consome energia. O jogador recebe $25 por m² horizontal concluído no relatório, nunca durante o derretimento. A primeira conclusão de cada amostra conta para quem a finalizou. Bônus de abertura regional e conclusão entram no próximo relatório.
+Cinco ferramentas e seis melhorias por equipamento mantêm preços e progressão anteriores. Lança-chamas é o mais potente. Modo Dinheiro infinito é ferramenta de desenvolvimento do host, padrão no Editor e desligado nas builds sem ativação explícita. Não altera saldo real, preços, metas ou requisitos dos balcões.
 
-Cinco ferramentas: secador doméstico grátis (alcance 5 m / raio 0,65 m), profissional $150 (7 / 1), soprador $500 (9 / 1,5), pistola $1500 (12 / 2), lança-chamas $5000 (16 / 3). Melhorias por ferramenta: potência, alcance, raio, eficiência, capacidade e recarga. Energia regenera; R acelera recarga. Os modelos, efeitos e sons são distintos, com secador profissional maior e azul, ar quente nos secadores e fogo no lança-chamas.
+Relatório paga $25 por m³ efetivamente derretido, além de bônus. Desprender ou mover material não paga. Cada volume é contado uma vez, mesmo após divisão ou queda. Progresso mede volume removido do total inicial, incluindo material remanescente em fragmentos. Limpar 65% da costa libera a segunda região. Saldo e créditos de área antigos são preservados ao migrar saves, sem crédito volumétrico retroativo.
 
-A central reúne: 01 equipamentos, 02 oficina/melhorias, 03 recuperação/vendas, 04 relatórios/comando, 05 arquivo/coleção, 06 progresso e 07 energia. A porta automática permite entrar fisicamente. E abre somente o balcão próximo. Tab permite consultar coleção durante exploração.
+Central: equipamentos, oficina, recuperação, relatórios, arquivo, expedição e energia. Interações físicas, telões, computadores e identidade DEGELO preservados. HUD passa a m³. Neve, céu e atmosfera mantêm a direção visual aprovada; superfícies internas de gelo têm material próprio opaco.
 
-Costa e segunda região têm resistências diferentes. Limpar 65% do volume inicial da costa abre a passagem de neve; bônus de $300. Concluir costa e estação adiciona respectivamente $1000 e $2500 ao relatório. Oito descobertas esparsas geram carga e coleção, sem um prêmio escondido em cada amostra.
-
-Direção atual: neve branca, gelo turquesa, basalto, central azul escura com sinalização colorida. Passos diferenciam gelo, chão e metal. PT/EN na interface, textos ambientais parcialmente localizados. Arte procedural e IMGUI continuam em desenvolvimento. Música, voz, regiões adicionais, conteúdo narrativo e física cômica são futuros. Validar ritmo econômico, conforto, diversão e desempenho em playtests humanos.
+Implementação usa grade de 1 m e superfície interpolada; fragmentos têm física composta aproximada e limites editáveis. Cenários adicionais, autoequipamentos, Steam, voz, convidados persistentes, arte final e validação prolongada de ritmo/performance permanecem futuras.

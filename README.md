@@ -1,45 +1,37 @@
-# Melt Antarctica · desenvolvimento 0.4
+# Melt Antarctica · desenvolvimento 0.5
 
-A entrada recebeu marquise estrutural, identidade vetorial DEGELO, caixilhos recortados e painéis de chapa texturizada. [Fachada atual](Docs/EntranceFront.png).
+A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades e túneis sem baixar uma coluna inteira; volumes de gelo sem conexão com a rocha/base se desprendem, caem e continuam derretíveis. Neve superficial não sustenta o núcleo e acompanha o material solto ou cai como fragmento próprio. Solo e limites fixos permanecem.
 
-Os setores agora têm telões TextMeshPro e telas com dados próprios da partida. Porta e interações receberam áudio; passos usam ganho base 0,30 e multiplicador interno 0,40. Ajuste o interior em Assets/_MeltAntarctica/Resources/CommandArt/StationAudio.asset → Interior Footsteps Multiplier. [Áudio de diagnóstico](Docs/StationAudio.wav), sem avaliação auditiva pelo assistente.
+Neve tem resistência 1×, gelo compacto 4×. Ajuste em `Assets/_MeltAntarctica/Resources/Cryosphere.asset`, campos Snow Resistance / Ice Resistance. A autoridade aplica as resistências e densidade térmica do asset durante a partida. Espessura de neve e limites de fragmentos são definidos ao criar/carregar o mundo.
 
-A central agora usa bancadas completas com tampo fino, gabinetes e monitores sobre pedestal, teclado e cabos. Texturas e materiais estão em Resources/CommandArt e são carregados na partida. [Ver bancada no jogo](Docs/CommandBench.png).
+## Jogar e testar equipamentos
 
-O acabamento industrial anterior introduziu ferramentas com carcaças segmentadas, fixadores, empunhaduras e mangueiras; a central tem revestimento modular, armários e consoles detalhados. [Comparação anterior](Docs/BeforeIndustrial/) e [validação](TEST_REPORT.md).
+Execute `Builds/Windows/MeltAntarctica.exe`, ou abra `Assets/_MeltAntarctica/Scenes/Beta.unity` no Unity 6000.7.0f1. A cena gera o mundo em runtime.
 
-A revisão visual anterior acrescentou neve granulada com marcas suaves de vento, solo exposto mais escuro, carcaças curvas nos equipamentos, pintura texturizada, piso metálico e telas com gráficos próprios na central.
+**Dinheiro infinito** vem ativo no Editor. Selecione o objeto `Melt Antarctica — Beta` e altere a opção no componente BetaGame para ligar/desligar. O host controla o modo. Não muda preços, saldo real, requisitos dos balcões ou limite das melhorias. O HUD mostra ∞ e o saldo real. Dinheiro ganho continua contabilizado.
 
-O degelo agora segue uma área circular com alcance e raio próprios de cada equipamento. A superfície baixa gradualmente até revelar o solo, e o terreno concluído permanece limpo. O mapa de 192 × 192 m mantém montanhas e limites físicos de neve.
+Nas builds o modo começa desligado. Esta build de desenvolvimento permite ativação explícita:
 
-As antigas casinhas de serviço deram lugar a uma central com interior acessível, portas automáticas e sete setores: equipamentos, melhorias, venda de recuperação, relatórios ao chefe, coleção, progresso e energia. Cada serviço exige estar junto ao balcão correspondente, dentro da central.
+```powershell
+.\Builds\Windows\MeltAntarctica.exe -infiniteMoney
+```
 
-Derreter gelo registra **m² limpos pendentes**, sem dinheiro imediato. No balcão 04, envie o relatório para receber **$25 por m² concluído**, mais bônus de missão pendentes. O envio é apenas uma interação do jogo. O mesmo trabalho não pode ser cobrado duas vezes. Objetos recuperados continuam sendo vendidos separadamente no setor 03.
+Builds sem Development Build ignoram esse argumento. O modo não é gravado no save.
 
-Os cinco equipamentos têm modelos, sons e animações de uso distintos. Secadores emitem ar quente; o profissional é maior e azul; o lança-chamas emite fogo, fumaça e luz. Há sons diferentes ao andar no gelo, solo exposto e piso metálico.
+Saia da central, derreta neve/gelo e registre m³ efetivamente removidos. Volte ao balcão 04 para enviar relatório e receber $25/m³, mais bônus pendentes. Desprender ou mover gelo não paga. Carga recuperada é vendida separadamente no setor 03. Créditos pendentes dos saves antigos são preservados, sem remuneração retroativa de volume.
 
-## Executar
+WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; R recarregar; 1–5 equipamentos adquiridos; E balcão próximo; Tab coleção; Esc menu. Setores: 01 equipamentos, 02 oficina, 03 recuperação, 04 relatórios, 05 arquivo, 06 expedição e 07 energia.
 
-Abra `Builds/Windows/MeltAntarctica.exe`. No editor Unity **6000.7.0f1**, abra `Assets/_MeltAntarctica/Scenes/Beta.unity` e pressione Play. A cena gera o cenário proceduralmente. URP 17.7 e Input System 6.7 do template foram preservados.
+## Cooperativo e saves
 
-Comece na central, saia pela porta automática, descongele o terreno e volte ao balcão 04 para receber. Use o balcão 01 para comprar equipamentos e o 02 para melhorias.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.5 / protocolo 5. A autoridade decide calor, queda, estado físico, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
 
-WASD: movimento; mouse: câmera; Shift: corrida; Espaço: salto; botão esquerdo: calor; R: recarga acelerada; 1–5: equipamentos adquiridos; E: interagir com o balcão próximo; Tab: coleção; Esc: menu. O menu não pausa a simulação.
+Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos e suas poses. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 
-Solo inicia uma expedição nova; Continuar carrega o save do host. Saves 1–3 são migrados preservando dinheiro, equipamentos e progresso. Cortes antigos do schema 3 mantêm sua distribuição anterior; uma nova expedição começa com a nova superfície totalmente congelada. Uma nova partida só substitui o save no próximo salvamento; há backup.
+## Validação e limites
 
-## Cooperativo experimental
+38 verificações de regras/transporte, 21 testes Edit Mode e 9 Play Mode aprovados; build Windows sem erros. Quatro processos Windows sincronizados. Capturas controladas mostram montanhas, túnel, queda e derretimento do fragmento. Veja [TEST_REPORT.md](TEST_REPORT.md).
 
-Host e até três convidados, TCP 28787, pelo IP numérico do host. No mesmo PC use `127.0.0.1`. Todos precisam desta build de protocolo 4. Não há relay, Steam ou descoberta automática. Nenhuma regra de firewall é alterada.
+Resolução lógica de 1 m com superfície interpolada. Colisões estáticas seguem a malha; fragmentos usam até oito caixas compostas e podem aproximar concavidades. Limites padrão: 48 fragmentos e 1.024 células por peça; trabalho excedente fica em fila sem descartar material. Não houve benchmark de FPS ou playtest humano prolongado. Arte procedural e interface ainda são de desenvolvimento.
 
-O mundo e o perfil do host são persistentes. **Convidados ainda usam perfis temporários**, sem recuperação de identidade após desconectar; seu saldo e área individual pendente não são recuperados. A sessão termina quando o host sai.
-
-## Validação e ferramentas
-
-36 verificações de domínio/transporte, 17 testes Edit Mode e 5 Play Mode aprovados. Build Windows sem erros e quatro executáveis sincronizados. Veja [TEST_REPORT.md](TEST_REPORT.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md) e [ARCHITECTURE.md](ARCHITECTURE.md). Ainda há arte procedural e interface IMGUI de desenvolvimento; não houve benchmark nem playtest humano prolongado.
-
-Menu Melt Antarctica: gerar cena/catálogo, validar, testar e gerar build. Não execute dois editores no mesmo projeto; `.validation-project` é a cópia ignorada usada para validação isolada. Saves e settings ficam em `Application.persistentDataPath`, Operation Thaw/Melt Antarctica.
-
-![Interior da central](Docs/CentralInterior.png)
-
-![Equipamento em uso](Docs/Flamethrower.png)
+![Núcleo com neve e cavidade](Docs/Volumes/tunnel-after.png)

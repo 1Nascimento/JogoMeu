@@ -1,5 +1,19 @@
 # Relatório de testes
 
+## Versão 0.5 — criosfera volumétrica
+
+Unity 6000.7.0f1 / Windows x64. Build final: Succeeded, zero erros. BetaTests: 38 verificações aprovadas. NUnit: 21/21 Edit Mode e 9/9 Play Mode aprovados. Quatro processos Windows (host + três clientes): helper PASS e saídas 0. Testes TCP adicionais sincronizaram fragmentos, pose, massa restante e flag de dinheiro infinito em três clientes.
+
+Cobertura: neve revela núcleo; gelo exige 4× calor por volume equivalente; dose independe de subdivisão temporal; base não apaga topo remoto; parede intacta/alcance/obstáculo físico bloqueiam calor; túnel mantém teto e abre MeshCollider; apoio lateral atravessa chunks; separação destaca núcleo e neve, incluindo neve lateral órfã; Rigidbody cai e derrete na posição nova; queda/movimento não somam recompensa; massa restante só é paga uma vez no relatório. Compras gratuitas preservam saldo, preços e requisitos, e cobrança volta ao desligar. Save conserva saldo/material/pose e exclui o modo de teste; migração não concede renda retroativa; payload corrompido não muda estado ativo.
+
+Captura real do executável pela entrada de runtime: montanhas normais e fixtures controladas de túnel/queda. Registro: teto antes=1 e depois=1; fragmento caiu de y=7,5 para aproximadamente y=2,16; recompensa por queda=0; massa do fragmento 108 → aproximadamente 95,508; saldo permaneceu 0 antes do relatório. As fixtures usam calor da API e gravidade real, mas não são uma partida humana. Imagens em Docs/Volumes/. Render offscreen exclui HUD. Editor Play Mode verificou ativação padrão e alternância da opção no componente BetaGame; builds exigem argumento explícito por regra de execução.
+
+Durante a inspeção foram corrigidos: degraus excessivos da ocupação inicial, interpolação de material, bordas/gradientes de chunks, uma consulta de altura que colocava a sonda de passos acima do alcance e sustentação de neve lateral. A versão refinada foi compilada, renderizada e testada novamente. Fontes e ProjectSettings já modificados pelo usuário foram preservados fora dos commits desta alteração.
+
+Limitações: grade lógica de 1 m; colisões dos fragmentos aproximadas por até oito caixas (concavidades dinâmicas podem não ser atravessáveis como a malha visual); até 48 fragmentos e 1.024 células por peça por padrão, com excedente em fila sem perda de massa. As bases/perímetro e montanhas de fundo continuam fixos. Snapshots esparsos completos ainda precisam profiling no fim de uma partida extensa. Não houve benchmark de FPS, playtest humano prolongado ou quatro PCs físicos. Não havia máquinas automáticas no projeto; as ferramentas existentes usam a mesma regra térmica.
+
+Evidências: volume-EditMode.xml, volume-PlayMode.xml, volume-domain-tests.txt, volume-network-summary.txt, volume-capture-summary.txt e hashes em Docs/Validation. Seções seguintes são históricas.
+
 ## Entrada DEGELO e porta deslizante
 
 Build Windows final Succeeded, zero erros, 36 verificações de regras/transporte aprovadas. Play Mode 9/9 aprovados: entrada livre, paredes/solo, ferramentas, telas, piso sonoro e porta sem início repetido nem duplicação na inversão. Capturas executadas no jogo incluem frente e verso da entrada, porta aberta e fechada; uma câmera diagnóstica externa inicialmente ficou dentro do gelo e foi reposicionada sobre a plataforma de chegada, sem alterar relevo. Fontes de terreno, shaders externos, rede e regras permanecem sem diff.
