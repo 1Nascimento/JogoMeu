@@ -1,5 +1,11 @@
 # Relatório de testes
 
+## Distinção visual de neve e gelo
+
+Build Windows sem erros; 38 verificações de regras/rede aprovadas. Test Runner: 22/22 Edit Mode e 10/10 Play Mode. Os testes novos verificam identificação de material pela massa, geometria preservada, coordenadas estáveis e conexão dos mapas reais a chunks e fragmentos, sem duplicar superfície. Resistências permanecem 1/4; fontes das regras e configurações gráficas sem diff.
+
+Execução renderizada pela cena Beta: neve/gelo lado a lado no terreno perto e a aproximadamente 7 m com câmera a altura normal; cortes iluminados e em sombra; teto/paredes de cavidade e fragmento após queda. Massa de gelo medida permaneceu 82,62121 antes/depois da remoção de 56,45592 de neve. As capturas da revisão final foram inspecionadas; detalhes em Docs/FrozenSurface/README.md. Sem alteração da iluminação entre os testes; fixtures de corte/queda são controladas, sem salvar a partida. Não houve playtest humano nem benchmark. Avisos antigos de pow no shader do cenário de fundo persistem; nenhum erro de shader do novo material ou exceção na captura final.
+
 ## Versão 0.5 — criosfera volumétrica
 
 Unity 6000.7.0f1 / Windows x64. Build final: Succeeded, zero erros. BetaTests: 38 verificações aprovadas. NUnit: 21/21 Edit Mode e 9/9 Play Mode aprovados. Quatro processos Windows (host + três clientes): helper PASS e saídas 0. Testes TCP adicionais sincronizaram fragmentos, pose, massa restante e flag de dinheiro infinito em três clientes.

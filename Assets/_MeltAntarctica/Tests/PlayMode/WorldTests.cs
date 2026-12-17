@@ -8,6 +8,22 @@ namespace MeltAntarctica.Tests
     {
         static Vector3 Target=new Vector3(0,0,12);
         static ToolSpec Fast=>new ToolSpec("fixture","fixture",0,10000000,10,1,1);
+        [UnityTest] public IEnumerator RuntimeChunksAndDetachedMassUseSavedLayerArtwork()
+        {
+            var g=new Expedition();var v=new VolumeWorld(new ThermalRules(),true);g.state.volume=v;g.state.secondRegion=true;
+            for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);
+            for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=4;y<=6;y++)v.Set(VolumeWorld.Id(x,y,z),y==6?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            var world=new GameObject("Layer artwork integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
+            var source=Resources.Load<Material>("FrozenSurface/FrozenLayers");var active=world.landscape.volumetric.FrozenMaterial;
+            Assert.IsNotNull(source);Assert.AreEqual("Melt Antarctica/Volumetric Ice",active.shader.name);Assert.IsTrue(active.shader.isSupported);
+            Assert.AreSame(source.GetTexture("_IceDetail"),active.GetTexture("_IceDetail"));Assert.AreSame(source.GetTexture("_SnowDetail"),active.GetTexture("_SnowDetail"));
+            Assert.AreNotSame(active.GetTexture("_IceDetail"),active.GetTexture("_SnowDetail"));Assert.Greater(active.GetColor("_IceColor").b,active.GetColor("_IceColor").r*3);
+            Assert.Greater(active.GetFloat("_IceSmoothness"),active.GetFloat("_SnowSmoothness")+.3f);
+            for(int y=1;y<4;y++)v.MeltCell(VolumeWorld.Id(80,y,24),100);v.ProcessSupport();world.landscape.Sync(g.state,true);yield return null;
+            Assert.AreEqual(1,v.fragments.Count);bool staticFound=false,fragmentFound=false;
+            foreach(var r in world.landscape.GetComponentsInChildren<MeshRenderer>())if(r.GetComponent<MeltableVolume>()!=null){Assert.AreSame(active,r.sharedMaterial);Assert.AreEqual(1,r.sharedMaterials.Length);if(r.GetComponent<Rigidbody>()!=null)fragmentFound=true;else staticFound=true;}
+            Assert.IsTrue(staticFound);Assert.IsTrue(fragmentFound);Assert.AreEqual(1,v.rules.snowResistance);Assert.AreEqual(4,v.rules.iceResistance);
+        }
 
         [UnityTest] public IEnumerator CentralHasSevenStationsAndAUsableEntrance()
         {

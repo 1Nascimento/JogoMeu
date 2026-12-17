@@ -24,3 +24,7 @@ Liberation Sans: fonte incluída nos TMP Essential Resources do pacote uGUI já 
 Entrada: geometria e logotipo vetorial DEGELO originais em EntranceDesign.cs. Mapas Facade-base/normal/mask.png produzidos pelo script de arte do projeto; sem asset/font externo novo. Som deslizante e transientes de vedação/batente sintetizados originalmente em StationSounds.cs.
 
 Criosfera 0.5: campo volumétrico, marching tetrahedra, configuração térmica e shader VolumetricIce são código original do projeto. O shader preserva a base procedural de neve anterior, sem texturas/modelos externos novos. Não foram instalados novos pacotes.
+
+## Acabamento de neve/gelo
+
+`Resources/FrozenSurface/SnowGrains.png`, `IceFissures.png`, `FrozenLayers.mat` e o gerador `Editor/FrozenSurfaceAssets.cs` são originais do projeto. Mapas determinísticos de poros, fissuras e dados físicos de superfície; sem imagem externa, download ou dependência nova. Uso comercial acompanha os demais assets originais do projeto.

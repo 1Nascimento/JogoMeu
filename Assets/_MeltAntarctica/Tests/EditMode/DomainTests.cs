@@ -7,6 +7,20 @@ namespace MeltAntarctica.Tests
     public class DomainTests
     {
         static VolumeWorld Empty()=>new VolumeWorld(new ThermalRules(),true);
+        [Test] public void SurfaceMaterialDataMatchesMassWithoutChangingGeometry()
+        {
+            var v=Empty();int id=VolumeWorld.Id(10,3,10);v.Set(id,new FrozenMass(.75f,.25f),false);
+            Vector3Int start=new Vector3Int(8,1,8);Vector3 pivot=VolumeWorld.Center(id);
+            var mixed=VolumeMesher.Build(v,start,4,4,4);var fragment=VolumeMesher.Build(v,start,4,4,4,v.Get,pivot);
+            var coordinates=new System.Collections.Generic.List<Vector3>();fragment.GetUVs(0,coordinates);
+            Assert.Greater(mixed.vertexCount,0);Assert.AreEqual(mixed.vertexCount,fragment.vertexCount);
+            for(int i=0;i<mixed.vertexCount;i++){Assert.AreEqual(.25f,mixed.colors[i].g,.00001f);Assert.Less(Vector3.Distance(mixed.vertices[i],fragment.vertices[i]+pivot),.00001f);Assert.AreEqual(mixed.vertices[i],coordinates[i]);}
+            v.Set(id,new FrozenMass(1,0),false);var ice=VolumeMesher.Build(v,start,4,4,4);
+            v.Set(id,new FrozenMass(0,1),false);var snow=VolumeMesher.Build(v,start,4,4,4);
+            CollectionAssert.AreEqual(ice.vertices,snow.vertices);CollectionAssert.AreEqual(mixed.vertices,ice.vertices);
+            foreach(var c in ice.colors)Assert.AreEqual(0,c.g);foreach(var c in snow.colors)Assert.AreEqual(1,c.g);
+            UnityEngine.Object.DestroyImmediate(mixed);UnityEngine.Object.DestroyImmediate(fragment);UnityEngine.Object.DestroyImmediate(ice);UnityEngine.Object.DestroyImmediate(snow);
+        }
         [Test]public void SnowRevealsIceAtFourTimesThermalCost(){var v=Empty();int id=VolumeWorld.Id(8,2,8);v.Set(id,new FrozenMass(.5f,.5f));v.MeltCell(id,3);Assert.AreEqual(0,v.Get(id).snow,.00001f);Assert.AreEqual(.5f,v.Get(id).ice,.00001f);v.MeltCell(id,3);Assert.AreEqual(.375f,v.Get(id).ice,.00001f);}
         [Test]public void ThermalDoseIsIndependentOfSubdivision(){var a=Empty();var b=Empty();int id=VolumeWorld.Id(8,2,8);a.Set(id,new FrozenMass(1,0));b.Set(id,new FrozenMass(1,0));a.MeltCell(id,12);for(int i=0;i<100;i++)b.MeltCell(id,.12f);Assert.AreEqual(a.Get(id).ice,b.Get(id).ice,.00001f);}
         [Test]public void HiddenIceDoesNotHeatThroughIntactSurface(){var v=Empty();int front=VolumeWorld.Id(8,2,10),back=VolumeWorld.Id(8,2,11);v.Set(front,new FrozenMass(1,0));v.Set(back,new FrozenMass(1,0));v.Heat(VolumeWorld.Center(VolumeWorld.Id(8,2,7)),Vector3.forward,8,3,3,true);Assert.Less(v.Get(front).ice,1);Assert.AreEqual(1,v.Get(back).ice);}

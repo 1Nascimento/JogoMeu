@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FrozenLayers
+  m_Shader: {fileID: 4800000, guid: f5f1516d7914e4746b78f11e2bd6c5a4, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _IceDetail:
+        m_Texture: {fileID: 2800000, guid: eb56245399111364499ba8d6fa963075, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowDetail:
+        m_Texture: {fileID: 2800000, guid: 41b2fea000c775b4f9841b84af13b602, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _FissureStrength: 0.55
+    - _HeatAmount: 0
+    - _IceRelief: 0.32
+    - _IceRoughnessVariation: 0.28
+    - _IceScale: 0.28
+    - _IceSmoothness: 0.68
+    - _LayerBlend: 0.012
+    - _SnowRelief: 0.12
+    - _SnowScale: 2
+    - _SnowSmoothness: 0.08
+    - _SnowThreshold: 0.025
+    m_Colors:
+    - _HeatSpot: {r: 0, g: 0, b: 0, a: 1}
+    - _IceColor: {r: 0.065, g: 0.43, b: 0.66, a: 1}
+    - _IceFrostColor: {r: 0.56999993, g: 0.8, b: 0.91, a: 1}
+    - _SnowColor: {r: 0.9, g: 0.94, b: 0.96, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

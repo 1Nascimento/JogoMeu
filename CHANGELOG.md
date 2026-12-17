@@ -1,5 +1,9 @@
 # Histórico
 
+## Refinamento visual das camadas — 0.5
+
+Neve branca e fosca versus gelo glacial azul opaco, com mapas próprios, BRDF dielétrica, fissuras/riscos e rugosidade variável. Material persistente conectado ao runtime, cavernas e fragmentos; identificação tridimensional da massa e texturas que acompanham os corpos. Capturas de luz/sombra e testes de integração em Docs/FrozenSurface.
+
 ## 0.5 — neve/gelo volumétricos e testes sem limite de saldo
 
 Substituída a remoção por altura por campo volumétrico esparso, duas camadas reais, superfícies interpoladas e chunks locais. Neve 1× e gelo 4× em Cryosphere.asset. Calor bloqueado por superfície intacta/objetos, teto remoto preservado, cavidades e colisões. Conectividade do núcleo com base/rocha inclui laterais e fronteiras; material desconectado cai agrupado, com neve e dano preservados. Fragmentos continuam derretíveis, sem renda ao desprender/mover. Relatórios e progresso usam volume real. Schema/protocolo 5 e migração de saves anteriores. Dinheiro infinito transitório do host: padrão no Editor, preços/saldo reais preservados, desligado por padrão em builds. Limites físicos e ambiente externo mantidos.

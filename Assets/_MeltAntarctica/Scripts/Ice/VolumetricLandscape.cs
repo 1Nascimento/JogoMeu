@@ -14,7 +14,7 @@ namespace MeltAntarctica
         public Material FrozenMaterial=>frozen;
         public void Generate(ExpeditionState state,Material shared)
         {
-            volume=state.volume;groundMaterial=shared;frozen=new Material(Shader.Find("Melt Antarctica/Volumetric Ice"));CreateGround(state.secondRegion);unlocked=state.secondRegion;
+            volume=state.volume;groundMaterial=shared;var appearance=Resources.Load<Material>("FrozenSurface/FrozenLayers");frozen=appearance!=null?new Material(appearance):new Material(Shader.Find("Melt Antarctica/Volumetric Ice"));CreateGround(state.secondRegion);unlocked=state.secondRegion;
             var initial=new HashSet<Vector3Int>(volume.InitialChunks());foreach(var c in volume.dirty)initial.Add(c);foreach(var c in initial)Rebuild(c);volume.dirty.Clear();Sync(state,true);
         }
         void CreateGround(bool open)

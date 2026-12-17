@@ -1,0 +1,2 @@
+FROZEN_SURFACE_REVEAL snowRemoved=56,45592 coreBefore=82,62121 coreAfter=82,62121 resistance=1/4
+FROZEN_SURFACE_CAPTURE_SUCCESS fragments=1
