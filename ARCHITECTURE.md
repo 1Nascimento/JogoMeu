@@ -31,3 +31,9 @@ JSON schema 4 com superfície comprimida, contadores financeiros, backup e subst
 ## Acabamento visual
 
 `VisualStyle` fornece malha chanfrada compartilhada, carcaças por revolução com 40 segmentos e texturas de 128² com mipmaps para pintura industrial, metal, borracha e telas. Texturas são arte procedural original, sem downloads ou assets externos. Carcaças exclusivas descartam suas malhas ao serem destruídas. As colisões funcionais são preservadas. Neve usa ruído em múltiplas escalas, ondulação por vento e perturbação de normal; basalto exposto tem paleta terrosa escura e grãos minerais. Não há sprites planos substituindo as ferramentas 3D.
+
+## Revisão industrial de equipamentos e central
+
+`IndustrialArt` mantém materiais e malhas de componentes compartilhados. As caixas têm chanfro calculado em metros, evitando os cantos deformados por escala não uniforme. As mangueiras têm malha tubular. Cada material usa mapas originais de 256² para cor, normal e metalicidade/suavidade. `IndustrialVariant.mat` referencia as variantes URP com normal e máscara para impedir remoção no build.
+
+`IndustrialEquipment` define os cinco modelos sem alterar escala do rig, posição da câmera ou socket de emissão. `EquipmentRig` mantém toda a animação e o áudio; componentes estáticos são combinados por material, excluindo Fan e Valve. `CentralFinish` aplica skins visuais às peças originais e acrescenta painéis e adereços sem colliders, preservando colisões e pontos de interação. Portas seguem seus transforms existentes. Telas decorativas têm identificação ambiental. Neve, relevo, shaders externos, atmosfera e configurações globais não são alterados.

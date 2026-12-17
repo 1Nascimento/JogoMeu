@@ -1,5 +1,19 @@
 # Relatório de testes
 
+## Acabamento industrial de equipamentos e central
+
+- Windows x64: Succeeded, zero erros, 36 verificações de regras/transporte aprovadas.
+- Play Mode: 5/5 aprovados, incluindo entrada, piso, sete estações, equipamentos, efeitos e superfície contínua.
+- Executável renderizado: captura controlada de fachada, interior e cinco equipamentos concluída, sem exceções. Cenário de relatório preservado: 15,75 m² → $393.
+- Cooperativo: host e três clientes Windows independentes sincronizaram quatro jogadores; helper PASS e saídas 0.
+- Escopo: diff dos shaders externos, terreno/gelo, controlador/HUD/regras, rede e GraphicsSettings vazio. Somente iluminação local interior ajustada; colliders e transforms funcionais mantidos.
+
+Antes/depois dos mesmos pontos: `Docs/BeforeIndustrial/` e `Docs/CentralInterior.png`, `CentralExterior.png`, `Flamethrower.png`. Capturas offscreen excluem HUD. As ferramentas usam os mesmos sockets, escala e enquadramento do rig. Partes estáticas são combinadas por material; fan e valve são excluídos da combinação. Materiais e malhas de componentes são compartilhados.
+
+O primeiro build interrompeu na persistência da referência de texturas do material de variantes; a criação foi corrigida e o build final passou. Nenhum pacote novo foi instalado. Evidências: `industrial-PlayMode.xml`, `industrial-network-summary.txt`, build e hashes em Docs/Validation.
+
+Não houve playtest humano prolongado, teste em quatro PCs físicos ou benchmark comparativo de FPS/VRAM. Não se afirma ausência de regressão de desempenho medida. A revisão permanece arte 3D estilizada e original.
+
 ## Revisão visual — neve e modelos
 
 Build Windows final com zero erros e 36 verificações de domínio/transporte aprovadas. Cinco testes Play Mode passaram após introduzir as novas malhas e texturas; ajustes finais de cor, intensidade das ondulações, repetição do piso e material das janelas foram compilados novamente. Captura offscreen controlada inspecionou central, neve, solo limpo e cinco equipamentos. Ela não inclui IMGUI e não substitui playtest humano nem medição de FPS. Evidência de execução: Docs/Validation/visual-PlayMode.xml. Arte permanece estilizada e procedural.

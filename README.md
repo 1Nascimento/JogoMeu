@@ -1,6 +1,8 @@
 # Melt Antarctica · desenvolvimento 0.4
 
-A revisão visual acrescenta neve granulada com marcas suaves de vento, solo exposto mais escuro, carcaças curvas nos equipamentos, pintura texturizada, piso metálico e telas com gráficos próprios na central.
+O acabamento industrial agora usa ferramentas com carcaças segmentadas, fixadores, empunhaduras e mangueiras; a central tem revestimento modular, armários e consoles detalhados. [Comparação anterior](Docs/BeforeIndustrial/) e [validação](TEST_REPORT.md).
+
+A revisão visual anterior acrescentou neve granulada com marcas suaves de vento, solo exposto mais escuro, carcaças curvas nos equipamentos, pintura texturizada, piso metálico e telas com gráficos próprios na central.
 
 O degelo agora segue uma área circular com alcance e raio próprios de cada equipamento. A superfície baixa gradualmente até revelar o solo, e o terreno concluído permanece limpo. O mapa de 192 × 192 m mantém montanhas e limites físicos de neve.
 

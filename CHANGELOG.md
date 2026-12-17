@@ -1,5 +1,9 @@
 # Histórico
 
+## Acabamento industrial — equipamentos e central
+
+Cinco ferramentas com carcaças segmentadas, chassis, grelhas, empunhaduras, proteção térmica, fixadores e placas. Lança-chamas com reservatórios retidos por cintas, conexões e mangueiras. Materiais compartilhados para metal pintado, aço exposto, borracha, polímero e vidro com mapas originais a 256². Central com revestimento modular, molduras, rodapés, consoles, armários e conduítes. Geometria visual independente das colisões; comportamento e emissões preservados. Nenhuma alteração à neve, ambientação externa, HUD, economia ou protocolo de rede.
+
 ## Revisão visual — neve, equipamentos e central
 
 Neve com variação azulada, granulação e ondulações de vento; solo exposto mais escuro, terroso e pedregoso. Materiais com texturas originais geradas em runtime: pintura, borracha estriada, piso metálico e interface gráfica das telas. Carcaças de ferramentas curvas com perfil próprio, bocais e aros. Peças retangulares recebem malha chanfrada; central com colunas cilíndricas, cobertura arredondada, nervuras e controles físicos nos consoles. Modelos continuam 3D, com movimento e efeitos existentes.

@@ -50,26 +50,8 @@ namespace MeltAntarctica
         void OnDestroy(){Release();}
         public static void BuildModel(BetaWorld w,Transform parent,int index,bool hands)
         {
-            var pro=w.professional;var red=w.heatRed;
-            var color=index==0?w.snow:index==1?pro:index==2?w.orange:index==3?red:w.orange;
-            float size=index==1?1.32f:index==4?1.5f:1;parent.localScale=Vector3.one*size;
-            VisualStyle.Shell(w,"Insulated body",Vector3.zero,index==4?.43f:.28f,index==0?.075f:index==1?.085f:.07f,color,parent);
-            var grip=w.Shape(PrimitiveType.Capsule,"Ergonomic rubber grip",new Vector3(0,-.12f,-.04f),new Vector3(.07f,.1f,.08f),w.dark,false,parent);grip.transform.localRotation=Quaternion.Euler(-14,0,0);
-            VisualStyle.Shell(w,"Nozzle",new Vector3(0,0,index==4?.22f:.15f),.11f,.053f,w.metal,parent);
-            VisualStyle.Shell(w,"Dark outlet",new Vector3(0,0,index==4?.277f:.207f),.005f,.034f,w.dark,parent);
-            VisualStyle.Shell(w,"Rear intake bezel",new Vector3(0,0,-.14f),.035f,.058f,w.metal,parent);
-            for(int band=0;band<3;band++)VisualStyle.Shell(w,"Nozzle cooling ring",new Vector3(0,0,.12f+band*.025f),.012f,.057f,w.dark,parent);
-            w.Shape(PrimitiveType.Sphere,"Status lamp",new Vector3(.025f,.063f,-.025f),Vector3.one*.018f,w.cyan,false,parent);
-            var socket=new GameObject("Emitter socket").transform;socket.SetParent(parent,false);socket.localPosition=new Vector3(0,0,index==4?.28f:.21f);
-            var rotor=new GameObject("Fan").transform;rotor.SetParent(parent,false);rotor.localPosition=new Vector3(0,0,-.125f);
-            for(int i=0;i<4;i++){var blade=w.Shape(PrimitiveType.Cube,"Fan blade",Vector3.zero,new Vector3(.09f,.015f,.015f),w.metal,false,rotor);blade.transform.localRotation=Quaternion.Euler(0,0,i*45);}
-            for(int i=0;i<3+index;i++)w.Shape(PrimitiveType.Cube,"Cooling vents",new Vector3(.063f,.018f,-.075f+i*.035f),new Vector3(.015f,.055f,.012f),index==1?w.cyan:w.dark,false,parent);
-            w.Shape(PrimitiveType.Cube,"Power switch",new Vector3(.05f,-.06f,-.02f),new Vector3(.023f,.04f,.035f),w.orange,false,parent);
-            if(index>=2)w.Shape(PrimitiveType.Cube,"Valve",new Vector3(.08f,.06f,-.09f),new Vector3(.07f,.018f,.018f),w.orange,false,parent);
-            if(index>=2){w.Shape(PrimitiveType.Sphere,"Thermal shield",new Vector3(0,.06f,.04f),new Vector3(.19f,.025f,.16f),w.metal,false,parent);w.Shape(PrimitiveType.Sphere,"Energy chamber",new Vector3(-.085f,-.015f,-.07f),Vector3.one*.1f,w.cyan,false,parent);}
-            if(index==4)for(int i=0;i<2;i++){w.Shape(PrimitiveType.Cylinder,"Fuel cylinder",new Vector3(i==0?-.12f:.12f,-.1f,-.14f),new Vector3(.075f,.16f,.075f),i==0?w.orange:w.metal,false,parent);w.Shape(PrimitiveType.Cylinder,"Tank band",new Vector3(i==0?-.12f:.12f,-.1f,-.14f),new Vector3(.08f,.025f,.08f),w.dark,false,parent);}
-            if(hands){w.Shape(PrimitiveType.Capsule,"Insulated glove",new Vector3(.02f,-.14f,-.055f),new Vector3(.08f,.06f,.1f),w.metal,false,parent);var arm=w.Shape(PrimitiveType.Cylinder,"Expedition sleeve",new Vector3(.06f,-.24f,-.12f),new Vector3(.075f,.11f,.075f),w.orange,false,parent);arm.transform.localRotation=Quaternion.Euler(38,0,-15);}
-            if(hands&&index==4)w.Shape(PrimitiveType.Capsule,"Support glove",new Vector3(-.11f,-.05f,.12f),new Vector3(.08f,.06f,.1f),w.metal,false,parent);
+            IndustrialEquipment.Build(w,parent,index,hands);
+            IndustrialArt.Batch(parent);
             foreach(var r in parent.GetComponentsInChildren<Renderer>())r.shadowCastingMode=hands?UnityEngine.Rendering.ShadowCastingMode.Off:UnityEngine.Rendering.ShadowCastingMode.On;
         }
     }

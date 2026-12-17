@@ -53,6 +53,7 @@ namespace MeltAntarctica
                 w.Shape(PrimitiveType.Cube,"Counter top",desk+Vector3.up*.65f,new Vector3(left||right?1.4f:4.2f,.12f,left||right?3.2f:1.3f),ceiling,true,transform);
                 Vector3 screen=desk+Vector3.up*1.1f;var monitor=w.Shape(PrimitiveType.Cube,"Terminal display "+station,screen,new Vector3(left||right?.12f:2.8f,1,left||right?1.6f:.12f),w.cyan,false,transform);
                 VisualStyle.Finish(monitor.GetComponent<Renderer>().sharedMaterial,2);
+                Sign("PAINEL AMBIENTAL",screen+Vector3.up*.64f,left?-90:right?90:180,.024f,new Color(.6f,.8f,.82f));
                 // Sculpted console supports, physical controls and small status lamps.
                 var pedestal=w.Shape(PrimitiveType.Cylinder,"Console pedestal",desk+Vector3.down*.1f,new Vector3(.7f,.5f,.7f),accent,false,transform);
                 for(int button=0;button<4;button++) {
@@ -73,6 +74,7 @@ namespace MeltAntarctica
                 var light=new GameObject("Interior light").AddComponent<Light>();light.transform.SetParent(transform);light.transform.localPosition=new Vector3(0,4.8f,z);light.type=LightType.Point;light.color=new Color(.82f,.91f,1);light.intensity=2.5f;light.range=12;light.shadows=LightShadows.None;
                 w.Shape(PrimitiveType.Cube,"Aisle guide",new Vector3(0,.37f,z),new Vector3(.1f,.02f,4),w.orange,false,transform);
             }
+            CentralFinish.Apply(w,transform);
             var mast=w.Shape(PrimitiveType.Cylinder,"Central radio mast",new Vector3(-8,9,-28),new Vector3(.09f,3,.09f),w.metal,true,transform);
             w.Shape(PrimitiveType.Sphere,"Radio beacon",new Vector3(-8,12,-28),Vector3.one*.3f,w.orange,false,transform);
         }

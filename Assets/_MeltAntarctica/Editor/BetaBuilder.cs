@@ -54,6 +54,15 @@ namespace MeltAntarctica.Editor
                 if(AssetDatabase.LoadAssetAtPath<Material>(materialPath)==null)AssetDatabase.CreateAsset(new Material(Shader.Find(shaderName)),materialPath);
                 if(shaderName.EndsWith("Unlit")){var vapor=AssetDatabase.LoadAssetAtPath<Material>(materialPath);BetaWorld.ConfigureVapor(vapor);EditorUtility.SetDirty(vapor);}
             }
+            const string industrialPath="Assets/_MeltAntarctica/Resources/IndustrialVariant.mat";
+            var industrial=AssetDatabase.LoadAssetAtPath<Material>(industrialPath);
+            if(industrial==null||industrial.GetTexture("_BumpMap")==null){
+                var source=IndustrialArt.Mat(2);var properties=new[]{"_BaseMap","_BumpMap","_MetallicGlossMap"};
+                var textures=new Texture[properties.Length];for(int i=0;i<properties.Length;i++)textures[i]=UnityEngine.Object.Instantiate(source.GetTexture(properties[i]));
+                if(industrial==null){industrial=new Material(source);AssetDatabase.CreateAsset(industrial,industrialPath);}else industrial.CopyPropertiesFromMaterial(source);
+                for(int i=0;i<properties.Length;i++){textures[i].name=properties[i];AssetDatabase.AddObjectToAsset(textures[i],industrial);industrial.SetTexture(properties[i],textures[i]);}
+                EditorUtility.SetDirty(industrial);AssetDatabase.SaveAssets();
+            }
             var settings=AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0];
             var so=new SerializedObject(settings);var list=so.FindProperty("m_AlwaysIncludedShaders");
             for(int i=list.arraySize-1;i>=0;i--) {
