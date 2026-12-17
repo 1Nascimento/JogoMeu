@@ -1,4 +1,4 @@
-# Arquitetura 0.5
+# Arquitetura 0.6
 
 ## Origem executada
 
@@ -14,7 +14,7 @@ FrozenLayers.mat e VolumetricIce.shader distinguem neve branca/fosca de gelo azu
 
 ## Calor e sustentação
 
-ThermalRules em Cryosphere.asset centraliza resistências (neve 1, gelo 4), calor por m³ (6), espessura e limites. Heat/MeltCell são a única via volumétrica de remoção. Neve é consumida antes do gelo da célula; calor é integrado por tempo em subpassos de até 25 ms. Ferramentas preservam catálogo, potência, alcance, raio, eficiência e bateria. Lança-chamas permanece o mais forte. Não havia máquinas automáticas implementadas; consumidores futuros devem usar a mesma API.
+ThermalRules em Cryosphere.asset centraliza resistências (neve 1, gelo 4), calor por m³ (6), espessura e limites. Heat/MeltCell fazem remoção térmica; Extract/ExtractCell fazem remoção mecânica separada. Neve é consumida antes do gelo da célula; calor é integrado por tempo em subpassos de até 25 ms. Ferramentas preservam catálogo, potência, alcance, raio, eficiência e bateria. O derretedor automático usa Heat com potência limitada; lança-chamas permanece o mais forte num ponto. Extração preserva as resistências e só transfere gelo real para carga, sem crédito térmico.
 
 Trace interpola a superfície; visibilidade das células é conservadora na grade, com obstrução por primeira camada. A cena fornece Physics para bloquear prédios/rocha/objetos sólidos. Nada remove uma coluna ou chunk inteiro por atingir sua base.
 
@@ -30,6 +30,16 @@ MeltCell soma somente redução real de massa. Worker.meltedVolume/reportedVolum
 
 ## Rede, persistência e ferramentas
 
-Protocolo 5 TCP mantém arquitetura autoritativa 1–4. Snapshot inclui campo esparso comprimido, regras, flag de teste, fragmentos e poses. Dados estáticos/fragments são comprimidos novamente só ao mudar revisão, uma vez por broadcast. VolumeCodec usa IDs e floats exatos com Deflate/base64; decoder limita quantidade, IDs, massa e dados extras. Aplicação valida antes de alterar o mundo, rejeita poses inválidas e propriedade duplicada entre estático/fragmentos. Frame máximo 8 MiB; buffer 16 MiB; recepção/processamento/frequência limitados. Snapshot completo esparso a 5 Hz ainda precisa profiling no fim de uma partida extensa.
+Protocolo 6 TCP mantém arquitetura autoritativa 1–4. Snapshot inclui campo esparso comprimido, regras, flag de teste, fragmentos, poses e AutomationState. Dados estáticos/fragments são comprimidos novamente só ao mudar revisão, uma vez por broadcast. VolumeCodec usa IDs e floats exatos com Deflate/base64; decoder limita quantidade, IDs, massa e dados extras. Aplicação valida antes de alterar o mundo, rejeita poses inválidas e propriedade duplicada entre estático/fragmentos. Frame máximo 8 MiB; buffer 16 MiB; recepção/processamento/frequência limitados. Snapshot completo esparso a 5 Hz ainda precisa profiling no fim de uma partida extensa.
 
 Save schema 5 persiste edições, regras de geração, contadores, fragmentos, material e poses. Schemas 1–4 migram preservando saldo e crédito pendente; não há volume retroativo pago. Escrita atômica e backup permanecem. Perfis convidados continuam temporários. BetaBuilder gera Cryosphere.asset, inclui shader e executa 38 verificações. Testes NUnit cobrem calor, suporte, save, cenas e física. -captureVolumes executa cenários controlados de validação sem salvar a partida do usuário.
+
+## Automação
+
+Expedition.Automation instancia AutomationEngine sob demanda. AutomationState é campo opcional do schema 5: máquinas com IDs estáveis, posições, propriedade, vínculos, tarefas, baterias, depósitos e lotes de esteira. AutomationCatalog em Resources fornece cópia das regras para novas operações; a cópia é salva. Estoques/cargas/lotes usam double para evitar deriva de massa durante transferências prolongadas. Potências e baterias usam kW/kWh com integração temporal e limites explícitos.
+
+Somente o host executa Tick em subpassos de até 0,1 s. Comandos auto/* chegam por Expedition.Apply, que valida autor, terminal de compra, fundos, posição, suporte físico, alcance e conexões. RobotNavigation usa A* local com callbacks do cenário para apoio e passagem. Robots não recebem energia por proximidade lógica: recarga requer distância tridimensional real da doca. Filas priorizam quebradores; robô cheio desocupa a doca pela saída lateral. Correias recebem energia antes da recarga e transferem cada lote no máximo uma vez por tick.
+
+BetaWorld cria AutomationWorld, que reconcilia objetos por ID, aplica modelos de AutomationModels e materiais persistentes Resources/Automation. Rodas, braços, caçambas, rotores e carga seguem o estado; clientes interpolam movimento. A física dos atores é aproximada; lotes são representações visuais com pooling, sem Rigidbodies individuais. O raycast de calor ignora somente o collider da própria máquina que contém a origem, preservando oclusão por outras construções.
+
+BetaAutomation integra catálogo no balcão existente, inventário, prévia, rotação/curvas, áreas e inspeção. AutomationAssets cria somente arquivos ausentes. Não depende de prefabs modificados no Editor: a geração runtime é a origem usada. AutomationValidation e AutomationWorldTests exercitam a cena principal e reconstrução após save; -captureAutomation gera evidências sem salvar a partida normal. Detalhes e limites em Docs/Automation/README.md.

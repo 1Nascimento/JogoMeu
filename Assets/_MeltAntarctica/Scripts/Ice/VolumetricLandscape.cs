@@ -71,7 +71,7 @@ namespace MeltAntarctica
         }
         public static float ObstacleDistance(Vector3 origin,Vector3 direction,float range)
         {
-            float closest=range+1;foreach(var hit in Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore))if(hit.collider.GetComponentInParent<MeltableVolume>()==null)closest=Mathf.Min(closest,hit.distance);return closest;
+            float closest=range+1;foreach(var hit in Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore))if(hit.collider.GetComponentInParent<MeltableVolume>()==null){var robot=hit.collider.GetComponentInParent<AutomationActor>();if(robot!=null&&hit.collider.bounds.Contains(origin))continue;closest=Mathf.Min(closest,hit.distance);}return closest;
         }
         void OnDestroy(){foreach(var t in tiles.Values)if(t.mesh!=null)Destroy(t.mesh);foreach(var b in bodies.Values)if(b.mesh!=null)Destroy(b.mesh);if(floor!=null)Destroy(floor);if(gate!=null)Destroy(gate);if(rockEdge!=null)Destroy(rockEdge);if(frozen!=null)Destroy(frozen);}
     }

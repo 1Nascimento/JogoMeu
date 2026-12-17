@@ -16,7 +16,7 @@ namespace MeltAntarctica.Editor
         {
             Directory.CreateDirectory("Assets/_MeltAntarctica/Scenes");Directory.CreateDirectory("Assets/_MeltAntarctica/ScriptableObjects");AssetDatabase.Refresh();
             if(AssetDatabase.LoadAssetAtPath<CryosphereSettings>("Assets/_MeltAntarctica/Resources/Cryosphere.asset")==null)AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<CryosphereSettings>(),"Assets/_MeltAntarctica/Resources/Cryosphere.asset");
-            CommandAssets.Build();FrozenSurfaceAssets.Ensure();
+            CommandAssets.Build();FrozenSurfaceAssets.Ensure();AutomationAssets.Ensure();
             var catalog=AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");
             if(catalog==null) {catalog=ScriptableObject.CreateInstance<EquipmentCatalog>();AssetDatabase.CreateAsset(catalog,"Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");}
             if(!File.Exists(Scene)) {
@@ -28,7 +28,7 @@ namespace MeltAntarctica.Editor
             var pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
             if(pipeline==null) {foreach(string guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset")) {var p=AssetDatabase.GUIDToAssetPath(guid);if(!p.Contains("Mobile")){pipeline=AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(p);break;}}}
             if(pipeline!=null)GraphicsSettings.defaultRenderPipeline=pipeline;
-            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.5.0";
+            PlayerSettings.companyName="Operation Thaw";PlayerSettings.productName="Melt Antarctica";PlayerSettings.bundleVersion="0.6.0";
             PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             AssetDatabase.SaveAssets();Debug.Log("BETA_GENERATED "+Scene);
         }

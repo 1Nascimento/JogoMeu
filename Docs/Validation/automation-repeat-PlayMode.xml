@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34,7329329">
+  <test-suite type="TestSuite" id="1021" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34.732933" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1036" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34.718810" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="33804" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1037" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34.718284" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1038" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34.717900" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1022" name="AutomationWorldTests" fullname="MeltAntarctica.Tests.AutomationWorldTests" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:21:03Z" duration="34.716400" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1023" name="MainSceneOperationSurvivesWorldReconstruction" fullname="MeltAntarctica.Tests.AutomationWorldTests.MainSceneOperationSurvivesWorldReconstruction" methodname="MainSceneOperationSurvivesWorldReconstruction" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="1496562277" result="Passed" start-time="2026-12-17 16:20:28Z" end-time="2026-12-17 16:20:55Z" duration="27.024366" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[AUTOMATION_STAGE t=29,0 B=Recarregando fisicamente na usina / 0,00 A=Recarregando fisicamente na usina M=Fila de recarga ice=0,00 processed=0,00
+AUTOMATION_STAGE t=59,0 B=Retornando para descarga / 3,00 A=Reposicionando cabeçote M=Recarregando fisicamente na usina ice=5,90 processed=0,00
+AUTOMATION_STAGE t=89,0 B=Quebrando e coletando gelo / 0,46 A=Esteira ocupada · aguardando M=Recarregando fisicamente na usina ice=11,46 processed=1,17
+AUTOMATION_STAGE t=119,0 B=Recarregando fisicamente na usina / 0,00 A=Quebrando e coletando gelo M=Fila de recarga ice=18,03 processed=3,55
+AUTOMATION_STAGE t=149,0 B=Retornando para descarga / 3,00 A=Retornando para recarga M=Derretendo superfície visível ice=25,00 processed=5,97
+AUTOMATION_STAGE t=179,0 B=Quebrando e coletando gelo / 0,81 A=Quebrando e coletando gelo M=Derretendo superfície visível ice=30,86 processed=8,38
+AUTOMATION_SCENARIO True collect=True transport=True process=True recharge=True melt=True reload=True extracted=36,0000 processed=10,1060 energy=14,4280 thermalRewardVolume=38,6004
+]]></output>
+            </test-case>
+            <test-case id="1024" name="SavedArtworkAndSoundsAreDistinctAndUsed" fullname="MeltAntarctica.Tests.AutomationWorldTests.SavedArtworkAndSoundsAreDistinctAndUsed" methodname="SavedArtworkAndSoundsAreDistinctAndUsed" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="660270990" result="Passed" start-time="2026-12-17 16:20:55Z" end-time="2026-12-17 16:21:03Z" duration="7.677721" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

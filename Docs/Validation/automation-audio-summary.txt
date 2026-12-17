@@ -1,0 +1,10 @@
+Unity listener recording, final automation build, 2026-12-17
+Channels: 2
+Sample rate: 48000 Hz
+Sample values: 335872
+Duration seconds: 3.49867
+Peak: 0.00711060
+RMS: 0.00139543
+Clipped sample values: 0
+Seven distinct original clips and pause behavior verified in Play Mode.
+No subjective listening validation by assistant. System volume unchanged.

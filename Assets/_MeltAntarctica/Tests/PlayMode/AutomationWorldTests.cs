@@ -1,0 +1,34 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace MeltAntarctica.Tests
+{
+    public class AutomationWorldTests
+    {
+        [UnityTest] public IEnumerator MainSceneOperationSurvivesWorldReconstruction()
+        {
+            var game=new GameObject("Automation full runtime integration").AddComponent<BetaGame>();yield return game.AutomationScenario(false);
+            Assert.IsTrue(game.AutomationScenarioPassed,game.AutomationScenarioResult);Assert.AreEqual(7,game.world.automation.ActorCount);
+            foreach(var actor in game.world.GetComponentsInChildren<AutomationActor>()){
+                Assert.IsNotNull(actor.GetComponentInChildren<MeshFilter>());Assert.IsNotNull(actor.GetComponent<AudioSource>());
+                foreach(var renderer in actor.GetComponentsInChildren<MeshRenderer>())if(renderer.enabled){Assert.IsNotNull(renderer.sharedMaterial);Assert.AreNotEqual("Hidden/InternalErrorShader",renderer.sharedMaterial.shader.name);if(renderer.sharedMaterial.IsKeywordEnabled("_NORMALMAP")){var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;Assert.AreEqual(mesh.vertexCount,mesh.tangents.Length,"Normal texture missing tangent basis: "+renderer.name);}}
+            }
+        }
+        [UnityTest] public IEnumerator SavedArtworkAndSoundsAreDistinctAndUsed()
+        {
+            var main=new GameObject("Automation appearance fixture").AddComponent<BetaGame>();main.StartGame(false,false);yield return null;var g=main.session.authority;var state=g.Automation.State;
+            for(int i=0;i<6;i++){var m=new MachineState{id=state.nextId++,kind=(MachineKind)i,packed=false,position=new Vector3(-22+i*7,.22f,-6),seedGranted=i<2,energy=i<2?.2f:0};state.machines.Add(m);}
+            main.world.automation.Sync(g.state);Assert.AreEqual(6,main.world.automation.ActorCount);
+            foreach(string name in new[]{"White","Yellow","Teal","Steel","Rubber","Belt"}){var material=Resources.Load<Material>("Automation/"+name);Assert.IsNotNull(material);Assert.IsNotNull(material.GetTexture("_BaseMap"));Assert.IsNotNull(material.GetTexture("_BumpMap"));Assert.IsNotNull(material.GetTexture("_MetallicGlossMap"));}
+            var clips=new System.Collections.Generic.HashSet<string>();for(int i=0;i<7;i++){var clip=AutomationSounds.Clip(i);clips.Add(clip.name);var data=new float[clip.samples];clip.GetData(data,0);double energy=0;foreach(float f in data)energy+=f*f;Assert.Greater(energy,1);}
+            Assert.AreEqual(7,clips.Count);
+            var robot=state.machines[2];var actor=System.Array.Find(main.world.GetComponentsInChildren<AutomationActor>(),a=>a.id==robot.id);var parts=actor.GetComponentsInChildren<Transform>(true);var rotor=System.Array.Find(parts,t=>t.name=="Fan breaker rotor");var bed=System.Array.Find(parts,t=>t.name=="Valve dump bed");Assert.IsNotNull(rotor);Assert.IsNotNull(bed);
+            robot.mode=MachineMode.Working;robot.target=robot.position+Vector3.forward*3+Vector3.up;g.state.elapsed=.2f;main.world.automation.Sync(g.state);Quaternion initial=rotor.localRotation;g.state.elapsed=.3f;main.world.automation.Sync(g.state);Assert.Greater(Quaternion.Angle(initial,rotor.localRotation),30);
+            robot.mode=MachineMode.Unloading;robot.cargo=3;main.world.automation.Sync(g.state);Assert.Greater(Quaternion.Angle(Quaternion.identity,bed.localRotation),15);int visible=0;foreach(var p in parts)if(p.name.StartsWith("Load ice ")&&p.gameObject.activeSelf)visible++;Assert.AreEqual(6,visible);
+            robot.on=false;main.world.automation.Sync(g.state);Assert.IsFalse(actor.GetComponent<AudioSource>().isPlaying);
+        }
+        [UnityTearDown] public IEnumerator Cleanup(){foreach(var game in Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))Object.Destroy(game.gameObject);foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);yield return null;}
+    }
+}

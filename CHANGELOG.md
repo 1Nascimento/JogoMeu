@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.6 — automação glacial
+
+Integradas usinas básica/avançada, quebradores básico/avançado, esteira modular reta/curva e um derretedor. Compra na central, prévia de posicionamento, associação explícita, áreas, navegação, extração mecânica real, caçambas, lotes, processamento, energia kW/kWh, filas físicas de recarga, recuperação manual, pausa e reposicionamento com recursos preservados. Extração e calor possuem contabilidade separada. Carga inicial concedida uma única vez; dinheiro infinito não fornece energia/material.
+
+Modelos 3D originais com articulações e animações; onze conjuntos de material/texturas, ícones, telas de estoque/energia e sete sons espaciais. Integração à geração runtime, save 5 e protocolo TCP 6 autoritativo. Corrigidas deriva de massa nas transferências e ocupação indevida de doca após carga completa. Testes e capturas em Docs/Automation e Docs/Validation; navegação, interface e desempenho ainda têm limites documentados.
+
 ## Bordas derretidas arredondadas — 0.5
 
 Substituída a extração por tetraedros por Surface Nets com reconstrução cúbica, pontos compartilhados, orientação consistente e suavização limitada. Corrigidos salto de densidade ao remover apoio e invalidação de chunks vizinhos. Colisões estáticas usam a nova malha; materiais, massa, resistências e economia mantidos. Evidências em Docs/RoundedMelt.

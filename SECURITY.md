@@ -4,7 +4,9 @@ Host decide saldo, compras, níveis, equipamento, energia, gelo, recompensas e a
 
 Na versão 0.5, a autoridade conta somente o volume efetivamente derretido e paga relatórios no balcão correto, dentro da central. Desprender e mover material não gera crédito. Contadores financeiros e volume são validados; o cliente não fornece volume nem saldo. Snapshots são validados antes de alterar o estado.
 
-TCP protocolo 5: frame máximo 8 MiB, buffer disponível 16 MiB, até 32 mensagens por poll, 45 solicitações/segundo e quatro operadores. Campo esparso tem limites de tamanho e entradas na descompressão. IP numérico e conexão de dois segundos; sem alterações de firewall. Arquivos passam por validação e backup é tentado em caso de corrupção. Todos devem usar a mesma versão.
+TCP protocolo 6: frame máximo 8 MiB, buffer disponível 16 MiB, até 32 mensagens por poll, 45 solicitações/segundo e quatro operadores. Campo esparso tem limites de tamanho e entradas na descompressão. IP numérico e conexão de dois segundos; sem alterações de firewall. Arquivos passam por validação e backup é tentado em caso de corrupção. Todos devem usar a mesma versão.
+
+Automação: o cliente envia intenção, nunca quantidade de combustível, energia produzida ou recompensa. Host valida compra no terminal, custo real, propriedade (host pode gerir todas), alcance, apoio e sobreposição de colocação, encaixe e direção de esteiras, associação e área. Coleta manual tem limite de frequência e capacidade. Energia e gelo são calculados pelo host. Snapshots validam regras, limites de 64 máquinas/256 lotes, IDs, referências, coordenadas e recursos finitos antes de mutação. Marca de carga inicial é persistida; recolhimento/carregamento não concedem energia. O teste TCP host + três peers verifica replicação e rejeita compra sem fundos e recolhimento de equipamento alheio. Isso não elimina os limites de segurança abaixo.
 
 ## Limitações reais
 

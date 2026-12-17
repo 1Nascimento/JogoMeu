@@ -8,7 +8,7 @@ namespace MeltAntarctica
         public GameObject[] loot;
         public Material snow, metal, orange, dark, cyan, iceMaterial;
         public FrozenLandscape landscape;
-        public MissionCentral central;public Material professional,heatRed;
+        public MissionCentral central;public Material professional,heatRed;public AutomationWorld automation;
         readonly Dictionary<int,Transform> avatars=new Dictionary<int,Transform>();
         sealed class RemoteGear{public int tool=-1;public Transform pivot;public EquipmentRig rig;public AudioSource sound;}
         readonly Dictionary<int,RemoteGear> remoteGear=new Dictionary<int,RemoteGear>();
@@ -46,6 +46,7 @@ namespace MeltAntarctica
                 Shape(PrimitiveType.Sphere,"Route reflector",new Vector3(x,y+1.8f,z),Vector3.one*.18f,cyan,false);
             }
 
+            var machines=new GameObject("Glacial automation runtime");machines.transform.SetParent(transform,false);automation=machines.AddComponent<AutomationWorld>();
             loot=new GameObject[state.ice.Length];
             foreach(var c in state.ice) {
                 // Logical samples have no independent mesh, scale or renderer.
@@ -62,6 +63,7 @@ namespace MeltAntarctica
         }
         public void Sync(ExpeditionState state,int local)
         {
+            automation.Sync(state);
             landscape.Sync(state);
             foreach(var c in state.ice) {
                 // Finds already exist below the opaque surface; terrain deformation uncovers them.

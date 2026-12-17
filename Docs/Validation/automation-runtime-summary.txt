@@ -1,0 +1,18 @@
+Melt Antarctica 0.6 — captured final Windows build, 2026-12-17
+Scene: Assets/_MeltAntarctica/Scenes/Beta.unity
+Diagnostic command: MeltAntarctica.exe -captureAutomation
+No user save written. Controlled pad and funds are fixture-only.
+
+AUTOMATION_PREVIEW valid=True reason=Posição válida
+AUTOMATION_STAGE t=29,0 B=Recarregando fisicamente na usina / 0,00 A=Recarregando fisicamente na usina M=Fila de recarga ice=0,00 processed=0,00
+AUTOMATION_STAGE t=59,0 B=Retornando para descarga / 3,00 A=Quebrando e coletando gelo M=Recarregando fisicamente na usina ice=6,00 processed=0,00
+AUTOMATION_AUDIO samples=335872
+AUTOMATION_STAGE t=89,0 B=Quebrando e coletando gelo / 0,80 A=Retornando para recarga M=Recarregando fisicamente na usina ice=11,80 processed=1,49
+AUTOMATION_STAGE t=119,0 B=Recarregando fisicamente na usina / 0,00 A=Indo à face acessível M=Fila de recarga ice=19,43 processed=3,87
+AUTOMATION_STAGE t=149,0 B=Esteira ocupada · aguardando / 2,20 A=Recarregando fisicamente na usina M=Derretendo superfície visível ice=25,00 processed=6,30
+AUTOMATION_STAGE t=179,0 B=Quebrando e coletando gelo / 1,50 A=Quebrando e coletando gelo M=Derretendo superfície visível ice=32,95 processed=8,72
+AUTOMATION_SCENARIO True collect=True transport=True process=True recharge=True melt=True reload=True extracted=36,0000 processed=10,4283 energy=14,9006 thermalRewardVolume=40,6471
+
+World PNGs copied to Docs/Automation; inspected final models and operation.
+Hidden-window IMGUI ScreenCapture files were black under both default D3D12 and diagnostic D3D11. UI composition not visually validated.
+No unhandled exception in final capture log; no global graphics settings changed.

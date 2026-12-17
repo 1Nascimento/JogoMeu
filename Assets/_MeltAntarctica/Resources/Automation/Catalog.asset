@@ -1,0 +1,124 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6dbc4c8dbafc1634598a87498fa2ceda, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: MeltAntarctica.Runtime::MeltAntarctica.AutomationCatalog
+  rules:
+    beltSpeed: 1.1
+    beltCapacity: 2
+    lotSize: 0.4
+    beltKW: 1
+    manualCargo: 6
+    manualEffort: 8
+    specs:
+    - title: "Usina glacial b\xE1sica"
+      price: 2500
+      radius: 2.65
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 0
+      stock: 30
+      energy: 4
+      processRate: 0.02
+      yieldKWh: 1
+      outputKW: 60
+      chargeKW: 30
+      seed: 0.6
+      docks: 1
+    - title: "Usina glacial avan\xE7ada"
+      price: 8000
+      radius: 3.35
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 0
+      stock: 90
+      energy: 16
+      processRate: 0.055
+      yieldKWh: 1.6
+      outputKW: 180
+      chargeKW: 60
+      seed: 1.2
+      docks: 2
+    - title: "Quebrador b\xE1sico"
+      price: 3000
+      radius: 0.65
+      battery: 0.32
+      cargo: 3
+      speed: 2.1
+      workPower: 6
+      driveKW: 3
+      workKW: 12
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: "Quebrador avan\xE7ado"
+      price: 7500
+      radius: 0.85
+      battery: 0.8
+      cargo: 8
+      speed: 3
+      workPower: 12
+      driveKW: 5
+      workKW: 20
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: "Esteira modular \xB7 5 m"
+      price: 200
+      radius: 0.48
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 0
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Derretedor polar
+      price: 4000
+      radius: 0.65
+      battery: 0.5
+      cargo: 0
+      speed: 2
+      workPower: 15
+      driveKW: 3
+      workKW: 12
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1

@@ -7,14 +7,14 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public int protocol=5, id; public string type; public Command command; public NetSnapshot snapshot; }
+    [Serializable] public class WireMessage { public int protocol=6, id; public string type; public Command command; public NetSnapshot snapshot; }
     [Serializable] public class NetSnapshot
     {
-        public VolumeSnapshot volume;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public float elapsed;
+        public VolumeSnapshot volume;public AutomationState automation;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public float elapsed;
         public static NetSnapshot From(ExpeditionState state)
         {
             var result=new NetSnapshot{remaining=new float[state.ice.Length],surface=state.volume==null?SurfaceCodec.Encode(state.surface):null,volume=state.volume==null?null:VolumeSnapshot.From(state),players=state.players,secondRegion=state.secondRegion,coastReward=state.coastReward,baseReward=state.baseReward,elapsed=state.elapsed};
-            for(int i=0;i<result.remaining.Length;i++)result.remaining[i]=state.ice[i].remaining;
+            result.automation=state.automation;for(int i=0;i<result.remaining.Length;i++)result.remaining[i]=state.ice[i].remaining;
             return result;
         }
         public ExpeditionState Apply(ExpeditionState current)
@@ -22,10 +22,10 @@ namespace MeltAntarctica
             if(remaining==null||remaining.Length!=IceLandscape.Count)throw new System.IO.InvalidDataException("Invalid landscape snapshot");
             foreach(float v in remaining)if(!Expedition.Finite(v)||v<0||v>1)throw new System.IO.InvalidDataException("Invalid melt value");
             SaveStore.ValidatePlayers(players);if(!Expedition.Finite(elapsed)||elapsed<0)throw new System.IO.InvalidDataException("Invalid session time");
-            float[] decoded=volume==null?SurfaceCodec.Decode(surface,current?.surface):null;
+            automation?.Validate();float[] decoded=volume==null?SurfaceCodec.Decode(surface,current?.surface):null;
             current=current??Expedition.Create(volume==null?4:5,false);
             if(volume!=null)volume.Apply(current);
-            current.players=players;current.secondRegion=secondRegion;current.coastReward=coastReward;current.baseReward=baseReward;current.elapsed=elapsed;
+            current.automation=automation;current.players=players;current.secondRegion=secondRegion;current.coastReward=coastReward;current.baseReward=baseReward;current.elapsed=elapsed;
             if(decoded!=null)current.surface=decoded;
             for(int i=0;i<remaining.Length;i++)current.ice[i].remaining=remaining[i];
             return current;
@@ -55,7 +55,7 @@ namespace MeltAntarctica
                     if(length<2||length>8388608) throw new System.IO.IOException("Invalid frame");
                     if(bytes.Count<length+4) break;
                     string json=Encoding.UTF8.GetString(bytes.GetRange(4,length).ToArray()); bytes.RemoveRange(0,length+4);
-                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=5) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
+                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=6) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
                 }
                 if(socket.Client.Poll(0,SelectMode.SelectRead)&&socket.Available==0) throw new System.IO.IOException("Disconnected");
             }

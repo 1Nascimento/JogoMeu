@@ -1,4 +1,6 @@
-# Melt Antarctica · desenvolvimento 0.5
+# Melt Antarctica · desenvolvimento 0.6
+
+Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares e derretedor polar. Extração mecânica retira gelo real para energia; o derretedor usa o calor e os relatórios existentes. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
 
 A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades e túneis sem baixar uma coluna inteira; volumes de gelo sem conexão com a rocha/base se desprendem, caem e continuam derretíveis. Neve superficial não sustenta o núcleo e acompanha o material solto ou cai como fragmento próprio. Solo e limites fixos permanecem.
 
@@ -24,18 +26,18 @@ Builds sem Development Build ignoram esse argumento. O modo não é gravado no s
 
 Saia da central, derreta neve/gelo e registre m³ efetivamente removidos. Volte ao balcão 04 para enviar relatório e receber $25/m³, mais bônus pendentes. Desprender ou mover gelo não paga. Carga recuperada é vendida separadamente no setor 03. Créditos pendentes dos saves antigos são preservados, sem remuneração retroativa de volume.
 
-WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; R recarregar; 1–5 equipamentos adquiridos; E balcão próximo; Tab coleção; Esc menu. Setores: 01 equipamentos, 02 oficina, 03 recuperação, 04 relatórios, 05 arquivo, 06 expedição e 07 energia.
+WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; R recarregar; 1–5 equipamentos adquiridos; E balcão/máquina próxima; B gestão glacial; F coletar gelo manual; Tab coleção; Esc menu. Durante posicionamento: Q gira, roda do mouse curva a esteira, clique confirma e Esc cancela. Setores: 01 equipamentos, 02 oficina, 03 recuperação, 04 relatórios, 05 arquivo, 06 expedição e 07 energia.
 
 ## Cooperativo e saves
 
-Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.5 / protocolo 5. A autoridade decide calor, queda, estado físico, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 6. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
 
-Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos e suas poses. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
+Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos, máquinas, vínculos e material em trânsito. Automação é um campo opcional do schema 5. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 
 ## Validação e limites
 
-38 verificações de regras/transporte, 21 testes Edit Mode e 9 Play Mode aprovados; build Windows sem erros. Quatro processos Windows sincronizados. Capturas controladas mostram montanhas, túnel, queda e derretimento do fragmento. Veja [TEST_REPORT.md](TEST_REPORT.md).
+38 verificações de regras/transporte, 48 testes Edit Mode e 12 Play Mode aprovados; dois testes de automação repetidos em nova sessão do Play Mode. Build Windows sem erros. Capturas reais da operação mostram coleta, descarga, transporte, usinas, recarga e retomada após carregar. Veja [TEST_REPORT.md](TEST_REPORT.md).
 
-Resolução lógica de 1 m com superfície interpolada. Colisões estáticas seguem a malha; fragmentos usam até oito caixas compostas e podem aproximar concavidades. Limites padrão: 48 fragmentos e 1.024 células por peça; trabalho excedente fica em fila sem descartar material. Não houve benchmark de FPS ou playtest humano prolongado. Arte procedural e interface ainda são de desenvolvimento.
+Resolução lógica de 1 m com superfície interpolada. Colisões estáticas seguem a malha; fragmentos usam até oito caixas compostas e podem aproximar concavidades. Limites padrão: 48 fragmentos e 1.024 células por peça; trabalho excedente fica em fila sem descartar material. Automação permite 64 máquinas e 256 lotes; navegação local pode exigir preparar passagens. Não houve benchmark de FPS ou playtest humano prolongado. A composição visual dos novos painéis IMGUI ainda requer revisão interativa, pois sua captura em janela oculta retornou preta. Arte e interface continuam de desenvolvimento.
 
 ![Núcleo com neve e cavidade](Docs/Volumes/tunnel-after.png)

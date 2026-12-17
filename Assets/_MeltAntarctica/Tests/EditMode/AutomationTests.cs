@@ -1,0 +1,118 @@
+using System;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace MeltAntarctica.Tests
+{
+    public class AutomationTests
+    {
+        static Expedition Fixture(){var g=new Expedition();g.state.volume=new VolumeWorld(new ThermalRules(),true);g.state.secondRegion=true;g.AddPlayer(0);g.InfiniteMoney=true;g.Automation.navigation.ground=(Vector3 p,out Vector3 floor,out bool firm)=>{floor=new Vector3(p.x,.16f,p.z);firm=true;return Mathf.Abs(p.x)<94&&p.z>-6&&p.z<180;};return g;}
+        static MachineState Buy(Expedition g,MachineKind kind){var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)kind}));return g.state.automation.machines[g.state.automation.machines.Count-1];}
+        static void Place(Expedition g,MachineState m,Vector3 p,float yaw=180,int next=0,int bend=0){g.Player(0).position=p+Vector3.up;bool result=g.Automation.CanPlace(m,p,yaw,bend,next,out string message);Assert.IsTrue(result,message);Assert.IsTrue(g.Apply(0,new Command{kind="auto/place",value=m.id,position=p,yaw=yaw,target=next,mode=bend}));}
+        static (MachineState plant,MachineState belt,MachineState breaker) Chain(Expedition g)
+        {
+            var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var b=Buy(g,MachineKind.Belt);Vector3 bp=AutomationPorts.Inlet(p)-Quaternion.Euler(0,180,0)*AutomationPorts.BeltLocal(1,0);Place(g,b,bp,180,p.id);
+            var r=Buy(g,MachineKind.Breaker);Place(g,r,new Vector3(-3.2f,.16f,13));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=r.id,target=p.id,secondary=b.id}));
+            g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=r.id,position=new Vector3(0,1,29),radius=4}));return(p,b,r);
+        }
+        [Test] public void MechanicalRemovalCollectsOnlyIceAndPaysNoThermalCredit()
+        {
+            var g=Fixture();int id=VolumeWorld.Id(90,1,30);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);var result=g.state.volume.ExtractCell(id,16.8f,2);
+            Assert.AreEqual(.6f,result.ice,.00001f);Assert.AreEqual(.4f,result.snow,.00001f);Assert.AreEqual(0,g.state.volume.Get(id).Total);Assert.AreEqual(0,g.Player(0).ReportValue);Assert.AreEqual(0,g.state.volume.ExtractCell(id,100,2).Total);
+        }
+        [Test] public void MechanicalResistanceAndCargoLimitAreIndependentOfThermalReward()
+        {
+            var g=Fixture();int a=VolumeWorld.Id(90,1,30),b=a+1;g.state.volume.Set(a,new FrozenMass(0,1),false);g.state.volume.Set(b,new FrozenMass(1,0),false);Assert.AreEqual(1,g.state.volume.ExtractCell(a,6,1).snow);Assert.AreEqual(.25f,g.state.volume.ExtractCell(b,6,1).ice);Assert.AreEqual(.1f,g.state.volume.ExtractCell(b,100,.1f).ice,.00001f);Assert.AreEqual(.65f,g.state.volume.Get(b).ice,.00001f);
+        }
+        [Test] public void GenerationUsesKilowattsAndStopsWithoutCapacity()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=0;p.stock=1;g.Automation.Tick(1);Assert.AreEqual(.02f,p.energy,.00001f);Assert.AreEqual(.98f,p.stock,.00001f);Assert.AreEqual(72,p.generatedKW,.001f);
+            p.energy=4;double stock=p.stock;g.Automation.Tick(2);Assert.AreEqual(stock,p.stock);p.energy=0;p.stock=0;g.Automation.Tick(1);Assert.AreEqual(0,p.generatedKW);Assert.AreEqual(0,p.energy);
+        }
+        [Test] public void StarterChargeSurvivesPackingAndSaveWithoutRenewal()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=.123f;p.stock=2;g.Player(0).position=p.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/pack",value=p.id}));Place(g,p,new Vector3(8,.16f,10));Assert.AreEqual(.123f,p.energy);
+            string file=Path.Combine(Path.GetTempPath(),"MeltAutoTests",Guid.NewGuid()+".json");SaveStore.Write(file,g.state);var restored=SaveStore.Read(file);Assert.IsNotNull(restored);Assert.AreEqual(.123f,restored.automation.Find(p.id).energy);Assert.AreEqual(2,restored.automation.Find(p.id).stock);Assert.IsTrue(restored.automation.Find(p.id).seedGranted);File.Delete(file);
+        }
+        [Test] public void UnlimitedMoneyOnlyBypassesMachinePurchasePayment()
+        {
+            var g=Fixture();g.Player(0).money=47;var p=Buy(g,MachineKind.Plant);Assert.AreEqual(47,g.Player(0).money);Assert.AreEqual(.6f,p.energy);g.InfiniteMoney=false;Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=1}));
+        }
+        [Test] public void PlacementRejectsSnowAndOverlapsWithoutSpendingResources()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var q=Buy(g,MachineKind.Plant);Assert.IsFalse(g.Automation.CanPlace(q,p.position,0,0,0,out _));g.Automation.navigation.ground=(Vector3 x,out Vector3 point,out bool firm)=>{point=x;firm=false;return true;};Assert.IsFalse(g.Automation.CanPlace(q,new Vector3(12,.16f,10),0,0,0,out _));Assert.IsTrue(q.packed);Assert.AreEqual(.6f,q.energy);
+        }
+        [Test] public void FullChainExtractsReturnsConveysAndProcessesRealMass()
+        {
+            var g=Fixture();for(int z=33;z<=37;z++)for(int x=93;x<=98;x++)for(int y=0;y<=1;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),y==1?new FrozenMass(.7f,.3f):new FrozenMass(1,0),false);
+            var chain=Chain(g);bool collected=false,transit=false,charged=false;double initialEnergy=chain.plant.energy+chain.breaker.battery;
+            for(int i=0;i<6000;i++){g.Tick(.1f);collected|=chain.breaker.cargo>0;transit|=g.state.automation.lots.Count>0;charged|=chain.breaker.battery>.25f;}
+            var s=g.state.automation;Assert.IsTrue(charged,"No recharge: "+chain.breaker.message);Assert.IsTrue(collected,"No extraction: "+chain.breaker.message);Assert.IsTrue(transit,"No delivery: "+chain.breaker.message);Assert.Greater(s.processedIce,0);Assert.Greater(s.generatedEnergy,0);Assert.AreEqual(0,g.Player(0).meltedVolume);
+            double material=chain.plant.stock+chain.breaker.cargo+s.processedIce;foreach(var lot in s.lots)material+=lot.ice;Assert.AreEqual(s.extractedIce,material,.0005);Assert.AreEqual(initialEnergy+s.generatedEnergy,chain.plant.energy+chain.breaker.battery+s.spentEnergy,.002);
+        }
+        [Test] public void BrokenAndPackedConveyorsPreserveTransitCargo()
+        {
+            var g=Fixture();var c=Chain(g);g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.3f,progress=.6f});c.belt.next=0;g.Automation.Tick(10);Assert.AreEqual(.6f,g.state.automation.lots[0].progress);c.belt.packed=true;g.Automation.Tick(10);Assert.AreEqual(.3f,g.state.automation.lots[0].ice);
+        }
+        [Test] public void FullStoreStopsBeltWithoutLosingOrConsumingIce()
+        {
+            var g=Fixture();var c=Chain(g);c.plant.stock=30;c.plant.energy=4;c.breaker.on=false;g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.4f,progress=1});g.Automation.Tick(1);Assert.AreEqual(30,c.plant.stock);Assert.AreEqual(4,c.plant.energy);Assert.AreEqual(.4f,g.state.automation.lots[0].ice);StringAssert.Contains("cheio",c.belt.message);
+        }
+        [Test] public void EmptyBatteryAndBlockedPathsNeverTeleportOrDeleteCargo()
+        {
+            var g=Fixture();var c=Chain(g);c.breaker.battery=0;c.breaker.cargo=1;var before=c.breaker.position;g.Automation.Tick(10);Assert.AreEqual(before,c.breaker.position);Assert.AreEqual(1,c.breaker.cargo);Assert.AreEqual(MachineMode.NoEnergy,c.breaker.mode);
+            c.breaker.battery=.3f;g.Automation.sceneClear=(a,b,r,id)=>false;g.Automation.Tick(10);Assert.AreEqual(before,c.breaker.position);Assert.AreEqual(1,c.breaker.cargo);
+        }
+        [Test] public void InvalidMachineSnapshotCannotMutateLiveState()
+        {
+            var g=Fixture();Buy(g,MachineKind.Plant);var packet=JsonUtility.FromJson<NetSnapshot>(JsonUtility.ToJson(NetSnapshot.From(g.state)));packet.automation.machines[0].energy=-1;Assert.Throws<InvalidDataException>(()=>packet.Apply(g.state));Assert.Greater(g.state.automation.machines[0].energy,0);
+        }
+        [Test] public void CurvedAndStraightSegmentsDeliverOneLotExactlyOnce()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var curve=Buy(g,MachineKind.Belt);Vector3 pos=AutomationPorts.Inlet(p)-Quaternion.Euler(0,90,0)*AutomationPorts.BeltLocal(1,1);Place(g,curve,pos,90,p.id,1);
+            var straight=Buy(g,MachineKind.Belt);pos=AutomationPorts.Inlet(curve)-Quaternion.Euler(0,90,0)*AutomationPorts.BeltLocal(1,0);Place(g,straight,pos,90,curve.id);
+            g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=straight.id,ice=.4,progress=.8f});g.Automation.Tick(20);Assert.AreEqual(0,g.state.automation.lots.Count);Assert.AreEqual(.4,p.stock+g.state.automation.processedIce,.000001);
+        }
+        [Test] public void GenerationIsIndependentOfTickSubdivisionAndZeroTime()
+        {
+            var a=Fixture();var b=Fixture();var pa=Buy(a,MachineKind.Plant);var pb=Buy(b,MachineKind.Plant);Place(a,pa,new Vector3(0,.16f,10));Place(b,pb,new Vector3(0,.16f,10));pa.energy=pb.energy=0;pa.stock=pb.stock=2;a.Automation.Tick(10);for(int i=0;i<100;i++)b.Automation.Tick(.1f);Assert.AreEqual(pa.stock,pb.stock,.000001);Assert.AreEqual(pa.energy,pb.energy,.00001f);float energy=pa.energy;a.Automation.Tick(0);Assert.AreEqual(energy,pa.energy);
+        }
+        [Test] public void MelterConsumesStoredEnergyAndOnlyItEarnsThermalCredit()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var m=Buy(g,MachineKind.Melter);Place(g,m,new Vector3(-4,.16f,13));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=m.id,target=p.id}));g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=m.id,position=new Vector3(0,1,28),radius=3}));for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)g.state.volume.Set(VolumeWorld.Id(x,0,z),new FrozenMass(.5f,.5f),false);
+            m.battery=.45f;for(int i=0;i<1000;i++)g.Tick(.1f);Assert.Greater(g.Player(0).meltedVolume,0,m.message);Assert.AreEqual(0,g.state.automation.extractedIce);Assert.Greater(g.state.automation.spentEnergy,0);Assert.LessOrEqual(g.state.automation.rules.specs[5].workPower,g.tools[4].power*.65f);
+        }
+        [Test] public void SaveAndSnapshotPreserveTransitAndTaskAssociations()
+        {
+            var g=Fixture();var c=Chain(g);g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.375,progress=.37f});c.breaker.cargo=1.125;c.breaker.battery=.17f;c.plant.stock=2.25;
+            string file=Path.Combine(Path.GetTempPath(),"MeltAutoTests",Guid.NewGuid()+".json");SaveStore.Write(file,g.state);var saved=SaveStore.Read(file);Assert.IsNotNull(saved);Assert.AreEqual(1.125,saved.automation.Find(c.breaker.id).cargo);Assert.AreEqual(.375,saved.automation.lots[0].ice);Assert.AreEqual(.37f,saved.automation.lots[0].progress);Assert.AreEqual(c.plant.id,saved.automation.Find(c.breaker.id).plant);Assert.IsTrue(saved.automation.Find(c.breaker.id).hasArea);
+            var wire=JsonUtility.FromJson<NetSnapshot>(JsonUtility.ToJson(NetSnapshot.From(g.state)));var client=wire.Apply(null);Assert.AreEqual(.375,client.automation.lots[0].ice);Assert.AreEqual(c.breaker.position,client.automation.Find(c.breaker.id).position);File.Delete(file);
+        }
+        [Test] public void ChargedRobotLeavesTheDockBeforeTheNextRobotCharges()
+        {
+            var g=Fixture();var c=Chain(g);var melt=Buy(g,MachineKind.Melter);Place(g,melt,new Vector3(-5,.16f,6));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=melt.id,target=c.plant.id}));
+            c.breaker.position=AutomationPorts.Dock(c.plant,0);c.breaker.battery=.319f;c.breaker.returning=true;c.breaker.mode=MachineMode.Charging;melt.returning=true;melt.mode=MachineMode.Returning;
+            for(int i=0;i<400;i++)g.Automation.Tick(.1f);Assert.IsFalse(c.breaker.leavingDock);Assert.Greater(AutomationEngine.FlatDistance(c.breaker.position,AutomationPorts.Dock(c.plant,0)),1.5f);Assert.Greater(melt.battery,.1f,melt.message);
+        }
+        [Test] public void ChargingRequiresPhysicalContactAtTheSameHeight()
+        {
+            var g=Fixture();var c=Chain(g);c.breaker.position=AutomationPorts.Dock(c.plant,0)+Vector3.up*8;c.breaker.battery=.01f;c.breaker.returning=true;c.breaker.mode=MachineMode.Returning;g.Automation.Tick(.1f);Assert.AreEqual(.01f,c.breaker.battery);Assert.Greater(c.breaker.position.y,7);Assert.Less(c.breaker.position.y,8.16f);
+        }
+        [Test] public void ExhaustedAndUnreachableAreasPauseWithoutInventingMaterial()
+        {
+            var g=Fixture();var c=Chain(g);c.breaker.battery=.3f;var before=c.breaker.position;g.Automation.Tick(1);
+            Assert.AreEqual(MachineMode.Empty,c.breaker.mode);StringAssert.Contains("Área concluída",c.breaker.message);Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(before,c.breaker.position);
+            g.state.volume.Set(VolumeWorld.Id(96,30,33),new FrozenMass(1,0),false);g.Automation.Tick(6);
+            Assert.AreEqual(MachineMode.Blocked,c.breaker.mode);StringAssert.Contains("Sem acesso",c.breaker.message);Assert.AreEqual(0,c.breaker.cargo);Assert.AreEqual(0,g.Player(0).meltedVolume);Assert.AreEqual(before,c.breaker.position);
+        }
+        [Test] public void ManualCargoRecoveryRestartsACompletelyEmptyPlantAndRobot()
+        {
+            var g=Fixture();var c=Chain(g);c.plant.energy=0;c.plant.stock=0;c.breaker.battery=0;c.breaker.cargo=1.2;
+            var w=g.Player(0);w.position=c.breaker.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/recoverCargo",value=c.breaker.id}));Assert.AreEqual(1.2,w.iceCargo);Assert.AreEqual(0,c.breaker.cargo);
+            w.position=c.plant.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/feed",value=c.plant.id}));Assert.AreEqual(0,w.iceCargo);Assert.AreEqual(1.2,c.plant.stock);
+            w.position=c.breaker.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/pack",value=c.breaker.id}));Place(g,c.breaker,AutomationPorts.Dock(c.plant,0));Assert.AreEqual(0,c.breaker.battery);
+            g.Automation.Tick(30);Assert.Greater(g.state.automation.generatedEnergy,.5);Assert.Greater(c.breaker.battery,.15f,c.breaker.message);Assert.IsTrue(c.plant.seedGranted);Assert.AreEqual(0,g.Player(0).ReportValue);
+        }
+    }
+}

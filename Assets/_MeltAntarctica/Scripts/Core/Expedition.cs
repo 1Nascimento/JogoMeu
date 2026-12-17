@@ -14,7 +14,7 @@ namespace MeltAntarctica
         public int id, money, tool, owned=1, cargo, discoveries;
         public int[] upgrades = new int[30];
         public Vector3 position = new Vector3(0,1,-12);
-        public float yaw, pitch, energy=100;
+        public float yaw, pitch, energy=100;public double iceCargo;
         public bool heating, reload;
         public double cleanedArea,reportedArea,lastReportArea,meltedVolume,reportedVolume,lastReportVolume;
         public int pendingBonus,reportsSent,lastPayment;
@@ -27,7 +27,7 @@ namespace MeltAntarctica
     }
     [Serializable] public class ExpeditionState
     {
-        public int version=5; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();
+        public int version=5; public IceState[] ice; public Worker[] players=Array.Empty<Worker>();public AutomationState automation;
         [NonSerialized] public float[] surface;
         public string surfaceData,volumeData;public ThermalRules thermalRules;public FrozenFragment[] frozenFragments;
         public double[] removedVolume,removedCells;
@@ -38,13 +38,14 @@ namespace MeltAntarctica
     }
     [Serializable] public class Command
     {
-        public string kind; public int value; public Vector3 position; public float yaw, pitch; public bool heat, reload;
+        public string kind; public int value,target,secondary,mode; public Vector3 position; public float yaw, pitch,radius; public bool heat, reload;
     }
     public sealed class Expedition
     {
         public ExpeditionState state; public readonly ToolSpec[] tools;
         public bool InfiniteMoney {get=>state.infiniteMoney;set=>state.infiniteMoney=value;}
         public Func<Vector3,Vector3,float,float> HeatObstacle;
+        AutomationEngine automation;public AutomationEngine Automation=>automation??(automation=new AutomationEngine(this));
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
         public static ExpeditionState Create(int version=5,bool withSurface=true)
         {
@@ -99,6 +100,7 @@ namespace MeltAntarctica
         public bool Apply(int id, Command c, float budget=.1f)
         {
             var w=Player(id); if(w==null||c==null) return false;
+            if(c.kind!=null&&c.kind.StartsWith("auto/",StringComparison.Ordinal))return state.volume!=null&&Automation.Apply(w,c);
             if(c.kind=="input") {
                 if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>11*budget+.3f) return false;
                 w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat; w.reload=c.reload; return true;
@@ -155,7 +157,7 @@ namespace MeltAntarctica
                 float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);
                 if(melted>0){w.meltedVolume+=melted;w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
             }
-            state.volume.ProcessSupport();RefreshVolumeProgress();
+            Automation.Tick(elapsed);state.volume.ProcessSupport();RefreshVolumeProgress();
         }
         public void RefreshVolumeProgress()
         {
@@ -200,6 +202,7 @@ namespace MeltAntarctica
                 if(c==null||c.id!=i||c.region!=b.region||c.position!=b.position||c.size!=b.size||c.resistance!=b.resistance||c.loot!=b.loot||!Expedition.Finite(c.remaining)||c.remaining<0||c.remaining>1) throw new InvalidDataException("Invalid ice");
             }
             ValidatePlayers(s.players);
+            s.automation?.Validate();
         }
         public static void ValidatePlayers(Worker[] players)
         {
@@ -207,7 +210,7 @@ namespace MeltAntarctica
             var ids=new System.Collections.Generic.HashSet<int>();
             foreach(var w in players) {
                 if(w==null||!ids.Add(w.id)||w.id<0||w.id>3||w.money<0||w.money>100000000||w.cargo<0||w.cargo>1000000||w.tool<0||w.tool>4||w.owned<1||w.owned>31||(w.owned&(1<<w.tool))==0||w.upgrades==null||w.upgrades.Length!=30||!Expedition.ValidPosition(w.position)||!Expedition.Finite(w.energy)||w.energy<0||w.energy>225||!Expedition.Finite(w.yaw)||!Expedition.Finite(w.pitch)) throw new InvalidDataException("Invalid player");
-                foreach(int n in w.upgrades) if(n<0||n>5) throw new InvalidDataException("Invalid upgrade");
+                foreach(int n in w.upgrades) if(n<0||n>5) throw new InvalidDataException("Invalid upgrade");if(!AutomationRules.Good(w.iceCargo,0,64))throw new InvalidDataException("Invalid manual ice cargo");
                 if(double.IsNaN(w.meltedVolume)||double.IsInfinity(w.meltedVolume)||w.meltedVolume<0||w.meltedVolume>3000000||double.IsNaN(w.reportedVolume)||w.reportedVolume<0||w.reportedVolume>w.meltedVolume)throw new InvalidDataException("Invalid volumetric report");
                 if(double.IsNaN(w.cleanedArea)||double.IsInfinity(w.cleanedArea)||w.cleanedArea<0||w.cleanedArea>36865||double.IsNaN(w.reportedArea)||double.IsInfinity(w.reportedArea)||w.reportedArea<0||w.reportedArea>w.cleanedArea||w.pendingBonus<0||w.pendingBonus>1000000||w.reportsSent<0)throw new InvalidDataException("Invalid report counters");
             }

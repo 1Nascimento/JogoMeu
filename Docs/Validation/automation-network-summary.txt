@@ -1,0 +1,12 @@
+Melt Antarctica 0.6 — independent Windows processes, 2026-12-17
+Tools/Test-WindowsBeta.ps1 -Players 4
+PASS: 4 independent Windows processes synchronized. Helper exit 0, all player exits 0.
+
+smoke-4-client-1.log: SMOKE_RESULT maxPlayers=2 local=1 ice=4096
+smoke-4-client-2.log: SMOKE_RESULT maxPlayers=4 local=2 ice=4096
+smoke-4-client-3.log: SMOKE_RESULT maxPlayers=4 local=3 ice=4096
+smoke-4-host.log: SMOKE_RESULT maxPlayers=4 local=0 ice=4096
+
+Host and clients 2/3 observed four players; first client observed two before timed exit.
+AutomationNetworkingTests separately passed host plus three TCP peers for authoritative purchase, ownership rejection and machine/cargo/task replication.
+Not a four-PC physical network test or long multiplayer automation playtest.
