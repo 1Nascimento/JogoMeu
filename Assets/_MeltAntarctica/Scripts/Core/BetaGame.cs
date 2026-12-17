@@ -44,6 +44,7 @@ namespace MeltAntarctica
             yield return new WaitForSeconds(2);if(toolRoot!=null)toolRoot.gameObject.SetActive(false);
             view.transform.SetPositionAndRotation(new Vector3(0,2,-16.5f),Quaternion.LookRotation(new Vector3(0,0,-1)));CaptureWorldFrame(Path.Combine(directory,"central-interior.png"));
             view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-command.png"));
+            view.transform.position=new Vector3(.65f,2.5f,-30.8f);view.transform.LookAt(new Vector3(0,1.8f,-32.5f));CaptureWorldFrame(Path.Combine(directory,"bench-close.png"));
             view.transform.position=new Vector3(-4,2,-20);view.transform.LookAt(new Vector3(-11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
             view.transform.position=new Vector3(24,13,3);view.transform.LookAt(new Vector3(0,3,-24));CaptureWorldFrame(Path.Combine(directory,"central-exterior.png"));
             view.transform.position=new Vector3(4,10,8);view.transform.LookAt(new Vector3(0,.4f,12));CaptureWorldFrame(Path.Combine(directory,"melt-detail-before.png"));

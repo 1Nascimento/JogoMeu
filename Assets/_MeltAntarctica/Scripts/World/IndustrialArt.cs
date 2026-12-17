@@ -9,6 +9,7 @@ namespace MeltAntarctica
         static readonly Dictionary<Vector3,Mesh> boxes=new Dictionary<Vector3,Mesh>();
         public static Material Mat(int id)
         {
+            var saved=Resources.Load<Material>("CommandArt/Finish"+id);if(saved!=null)return saved;
             if(materials.TryGetValue(id,out var m)&&m!=null)return m;
             Color[] colors={new Color(.78f,.23f,.055f),new Color(.12f,.18f,.22f),new Color(.46f,.51f,.54f),new Color(.036f,.046f,.05f),new Color(.63f,.69f,.69f),new Color(.035f,.16f,.24f),new Color(.32f,.045f,.025f),new Color(.045f,.2f,.24f)};
             m=new Material(Shader.Find("Universal Render Pipeline/Lit")){name="Expedition finish "+id,color=colors[id],enableInstancing=true};

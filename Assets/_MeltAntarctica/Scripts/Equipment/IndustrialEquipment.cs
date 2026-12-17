@@ -26,6 +26,9 @@ namespace MeltAntarctica
                 // Offset rails and screws break up the single orange tube silhouette.
                 foreach(float x in new[]{-.082f,.082f})IndustrialArt.Box("Chassis rail",parent,new Vector3(x,-.015f,-.045f),new Vector3(.015f,.04f,.23f),steel);
             }
+            // Discrete gasket and captive fasteners at the nozzle service joint.
+            VisualStyle.Shell(w,"Nozzle service gasket",new Vector3(0,0,tip-.125f),.009f,.044f,rubber,parent);
+            foreach(float x in new[]{-.035f,.035f})IndustrialArt.Bolt(w,parent,new Vector3(x,.024f,tip-.12f),.008f);
             // Recessed barrel, gasket and perforated heat guard remain behind the original socket.
             VisualStyle.Shell(w,"Heat resistant barrel",new Vector3(0,0,tip-.075f),.14f,.042f,steel,parent);
             VisualStyle.Shell(w,"Outlet recess",new Vector3(0,0,tip-.003f),.007f,.026f,rubber,parent);

@@ -15,6 +15,7 @@ namespace MeltAntarctica.Editor
         public static void Generate()
         {
             Directory.CreateDirectory("Assets/_MeltAntarctica/Scenes");Directory.CreateDirectory("Assets/_MeltAntarctica/ScriptableObjects");AssetDatabase.Refresh();
+            CommandAssets.Build();
             var catalog=AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");
             if(catalog==null) {catalog=ScriptableObject.CreateInstance<EquipmentCatalog>();AssetDatabase.CreateAsset(catalog,"Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");}
             if(!File.Exists(Scene)) {

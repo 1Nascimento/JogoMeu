@@ -1,5 +1,9 @@
 # Histórico
 
+## Bancadas completas e texturas persistidas
+
+Substituídos os volumes visuais dos balcões por conjuntos com tampo recortado fino, gabinetes, puxadores, pedestal de monitor, tela com UVs dedicados, teclado e cabos. Primeira bancada de relatórios inspecionada antes da replicação. Novas imagens/materiais URP em Resources/CommandArt são carregados em runtime. Telas com diagrama ambiental e cabeçalho substituem retângulos ciano; sem emissão aditiva. Placas menores e marcações de canto substituem tapetes grandes. Piso com chapas e relevo; acessórios por função. Equipamentos usam os mesmos materiais persistidos e têm junta de serviço no bocal. Neve, exterior global, mecânicas e rede sem alteração.
+
 ## Acabamento industrial — equipamentos e central
 
 Cinco ferramentas com carcaças segmentadas, chassis, grelhas, empunhaduras, proteção térmica, fixadores e placas. Lança-chamas com reservatórios retidos por cintas, conexões e mangueiras. Materiais compartilhados para metal pintado, aço exposto, borracha, polímero e vidro com mapas originais a 256². Central com revestimento modular, molduras, rodapés, consoles, armários e conduítes. Geometria visual independente das colisões; comportamento e emissões preservados. Nenhuma alteração à neve, ambientação externa, HUD, economia ou protocolo de rede.

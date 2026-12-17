@@ -53,6 +53,14 @@ namespace MeltAntarctica.Tests
             g.state.surface[47*512+254]=0;
             for(int i=0;i<12;i++){yield return null;world.landscape.Sync(g.state);Assert.AreEqual(left.vertices[15*33+32].y,right.vertices[15*33].y,.00001f);}
         }
+        [UnityTest] public IEnumerator CommandDeskUsesSavedArtworkAndLeavesApproachClear()
+        {
+            var game=new GameObject("Command desk main runtime entry").AddComponent<BetaGame>();game.StartGame(false,false);yield return null;
+            var desk=game.world.central.transform.Find("Command assembly Reports");Assert.IsNotNull(desk);
+            var screen=Resources.Load<Material>("CommandArt/StationScreen");Assert.IsNotNull(screen);Assert.AreEqual(1024,screen.GetTexture("_BaseMap").width);
+            foreach(var r in desk.GetComponentsInChildren<MeshRenderer>())if(r.enabled){Assert.IsNotNull(r.sharedMaterial);Assert.AreNotEqual("Hidden/InternalErrorShader",r.sharedMaterial.shader.name);}
+            Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Position(CentralStation.Reports)+Vector3.up*.3f,.2f,Vector3.back,out var obstacle,.5f));
+        }
         [UnityTearDown] public IEnumerator Cleanup()
         {
             foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);

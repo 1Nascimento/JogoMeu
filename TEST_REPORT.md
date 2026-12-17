@@ -1,5 +1,17 @@
 # Relatório de testes
 
+## Bancada completa integrada em runtime
+
+Build Windows final: Succeeded, zero erros; 36 verificações de regras/transporte aprovadas. Play Mode automatizado: 6/6 passaram. Nova sessão independente de Play Mode: teste da bancada repetido, 1/1 passou. O teste entra pela mesma classe BetaGame, verifica geração, material/PNG de 1024 px e aproximação ao balcão sem obstrução. Foram executados entrada e encerramento do Play Mode pelo Test Runner, sem operar a janela pessoal do usuário.
+
+Execução renderizada da cena principal Windows: capturas concluídas e inspecionadas visualmente, incluindo bancada isolada via -benchPrototype antes da replicação, depois sete setores, telas, fachada e cinco ferramentas. A inspeção do protótipo detectou UV espelhado, corrigido antes da captura final. Um erro inicial de compilação no Quaternion foi corrigido antes do build final. Logs finais sem exceções, com CAPTURE_BETA_SUCCESS; relatório real da fixture preservado (15,75 m² → $393).
+
+Cooperativo: quatro executáveis Windows, host e três clientes, helper PASS, quatro jogadores sincronizados e saídas 0. Sem alteração aos fontes de gelo/terreno, shaders externos, rede, regras, BetaWorld ou GraphicsSettings. Em BetaGame, somente captura adicional.
+
+Comparação no mesmo enquadramento: Docs/BeforeBench/CentralCommand.png e Docs/CentralCommand.png; interior idem. Close final: Docs/CommandBench.png. As capturas são do runtime, não renders de assets isolados, mas não incluem IMGUI. A textura de tela é explicitamente ambiental; dados e ações reais permanecem no painel [E]. Evidências: bench-PlayMode.xml, bench-reenter-PlayMode.xml e bench-network-summary.txt em Docs/Validation.
+
+Limitações: não houve playtest humano prolongado, operação manual da janela do editor, quatro PCs físicos ou benchmark comparativo de FPS/VRAM. A qualidade visual foi inspecionada por capturas reais; não se declara qualidade comercial final. Colliders existentes foram preservados; não se implementou física detalhada de cada gaveta ou tecla.
+
 ## Acabamento industrial de equipamentos e central
 
 - Windows x64: Succeeded, zero erros, 36 verificações de regras/transporte aprovadas.

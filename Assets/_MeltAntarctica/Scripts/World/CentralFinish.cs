@@ -14,19 +14,18 @@ namespace MeltAntarctica
             // Original collision objects remain in place; visual skins use metre-sized bevels.
             var originals=new Transform[root.childCount];for(int i=0;i<originals.Length;i++)originals[i]=root.GetChild(i);
             foreach(var t in originals){string n=t.name;
-                if(n=="Central floor")continue;
+                bool obsolete=n.StartsWith("Counter ")||n=="Counter top"||n.StartsWith("Terminal display")||n=="Console pedestal"||n=="Console control"||n.StartsWith("Equipment showcase")||n=="Archive recovered sample";
+                if(obsolete){foreach(var r in t.GetComponentsInChildren<Renderer>())r.enabled=false;continue;}
+                if(n.StartsWith("Floor zone")){t.GetComponent<Renderer>().enabled=false;continue;}
+                if(n=="Central floor"){
+                    var floor=new Material(IndustrialArt.Mat(8));floor.SetTextureScale("_BaseMap",new Vector2(28,22));floor.SetTextureScale("_BumpMap",new Vector2(28,22));floor.SetTextureScale("_MetallicGlossMap",new Vector2(28,22));t.GetComponent<Renderer>().sharedMaterial=floor;continue;
+                }
                 if(n=="Central roof"||n=="Rear wall"||n=="Side wall"||n=="Front wall")Skin(t,ivory);
-                else if(n.StartsWith("Counter top")||n=="Ceiling light housing")Skin(t,ivory);
-                else if(n.StartsWith("Counter ")||n.Contains("sign board")||n.StartsWith("Automatic door")||n=="Door header")Skin(t,frame);
+                else if(n=="Ceiling light housing")Skin(t,ivory);
+                else if(n.Contains("sign board")||n.StartsWith("Automatic door")||n=="Door header")Skin(t,frame);
                 else if(n.StartsWith("Recovery shipping crate"))Skin(t,blue);
                 else if(n=="Interior support"||n=="Rounded structural column"||n=="Exterior panel rib")t.GetComponent<Renderer>().sharedMaterial=frame;
                 else if(n=="Front window"||n=="Window interior")Skin(t,IndustrialArt.Mat(7));
-                else if(n.StartsWith("Terminal display")){
-                    // Decorative scope has no live mission values; actual actions remain in the existing panel.
-                    var pos=t.localPosition;bool side=Mathf.Abs(pos.x)>1;Skin(t,frame);
-                    var screen=IndustrialArt.Box("Recessed environmental scope",root,pos+(side?Vector3.right*(pos.x<0?.071f:-.071f):Vector3.forward*.071f),side?new Vector3(.008f,.81f,1.4f):new Vector3(2.55f,.81f,.008f),w.cyan);
-                    screen.GetComponent<MeshFilter>().sharedMesh=VisualStyle.RoundedBox();screen.transform.localScale=side?new Vector3(.008f,.81f,1.4f):new Vector3(2.55f,.81f,.008f);
-                }
             }
             foreach(float side in new[]{-1f,1f}){
                 float x=side*13.65f;
@@ -58,16 +57,15 @@ namespace MeltAntarctica
                 for(int k=0;k<6;k++)IndustrialArt.Box("Intake grille louvre",root,new Vector3(x-1.2f+k*.48f,1.5f,-12.65f),new Vector3(.12f,.58f,.07f),frame);
             }
             foreach(float x in new[]{-2.08f,2.08f})IndustrialArt.Box("Door insulated jamb",root,new Vector3(x,2.1f,-12.7f),new Vector3(.14f,3.6f,.21f),metal);
+            bool prototype=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-benchPrototype")>=0;
             for(int i=1;i<=7;i++){
-                var station=(CentralStation)i;var p=CentralLayout.Position(station);bool left=p.x<0,right=p.x>0;
-                Vector3 desk=left?p+Vector3.left*2:right?p+Vector3.right*2:p+Vector3.back*1.5f;desk.y=.9f;
-                Vector3 control=desk+new Vector3(left?.63f:right?-.63f:0,.61f,left||right?0:.59f);
-                IndustrialArt.Box("Console angled control fascia",root,control,left||right?new Vector3(.08f,.27f,2.45f):new Vector3(3.4f,.27f,.08f),blue);
-                for(int k=0;k<5;k++){
-                    Vector3 button=control+new Vector3(left?.047f:right?-.047f:-1+k*.5f,.04f,left||right?-.8f+k*.4f:.047f);
-                    IndustrialArt.Box("Tactile console key",root,button,left||right?new Vector3(.012f,.07f,.14f):new Vector3(.14f,.07f,.012f),k==0?ivory:rubber);
+                var station=(CentralStation)i;
+                if(!prototype||station==CentralStation.Reports)CommandBench.Build(w,root,station);
+                var p=CentralLayout.Position(station);
+                foreach(float x in new[]{-1.7f,1.7f})foreach(float z in new[]{-1.35f,1.35f}){
+                    IndustrialArt.Box("Proportional work-zone marking",root,new Vector3(p.x+x,.38f,p.z+z),new Vector3(.42f,.005f,.035f),metal);
+                    IndustrialArt.Box("Work-zone corner",root,new Vector3(p.x+x+Mathf.Sign(x)*.2f,.38f,p.z+z-Mathf.Sign(z)*.19f),new Vector3(.035f,.005f,.4f),metal);
                 }
-                IndustrialArt.Tube("Console secured cable",root,new[]{desk+new Vector3(0,-.25f,0),desk+new Vector3(0,-.5f,.3f),desk+new Vector3(left?-2.9f:right?2.9f:0,-.5f,.3f)},.023f,rubber);
             }
             foreach(var light in root.GetComponentsInChildren<Light>())if(light.name=="Interior light"){light.intensity=4;light.color=new Color(.9f,.95f,1);}
         }

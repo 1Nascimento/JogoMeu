@@ -16,3 +16,5 @@ Licença comercial do produto final, autoria da equipe, créditos e termos da ve
 Texturas de pintura, borracha, piso metálico e gráficos de terminal são originais, geradas em `VisualStyle`. Carcaças curvas e malhas chanfradas são código original. Nenhum recurso externo adicionado nesta revisão visual.
 
 A revisão industrial usa somente geometria e texturas originais: `IndustrialArt` gera pintura, metal, borracha e vidro com mapas de cor, normal e metalicidade/rugosidade a 256². `IndustrialEquipment` e `CentralFinish` montam as peças. Nenhum modelo, marca ou textura de jogo de referência foi copiado; sem downloads, assets pagos ou licença externa nova.
+
+CommandArt: 13 imagens PNG e dez materiais originais do projeto, gerados pelo script Tools/Generate-CommandArt.ps1. Desenhos de superfície e esquema ambiental próprios, sem ruído aleatório, assets de terceiros ou referência copiada. Textos rasterizados usam fontes instaladas do Windows; arquivos de fontes não foram incluídos. Geometria de bancada criada em C#, sem Blender instalado ou dependências adicionais.

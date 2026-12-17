@@ -42,7 +42,7 @@ namespace MeltAntarctica
             w.Shape(PrimitiveType.Cube,"Door stripe",new Vector3(0,0,-.6f),new Vector3(.08f,.8f,.2f),w.orange,false,rightDoor);
             w.Shape(PrimitiveType.Cube,"Central sign board",new Vector3(0,6.8f,-12.8f),new Vector3(19,1.05f,.22f),w.metal,false,transform);
             Sign("CENTRAL DE MISSÃO  /  OPERAÇÃO DEGELO",new Vector3(0,6.8f,-12.6f),180,.15f,w.orange.color);
-            Sign("CHEFIA · RELATÓRIOS AO FUNDO",new Vector3(0,4.6f,-33.6f),180,.13f,Color.white);
+            Sign("CHEFIA · RELATÓRIOS AO FUNDO",new Vector3(0,4.6f,-33.6f),180,.08f,Color.white);
             for(int i=1;i<=7;i++) {
                 var station=(CentralStation)i;var p=CentralLayout.Position(station);bool left=p.x<0,right=p.x>0;
                 Color color=i==4?new Color(.25f,.65f,1):i==3?new Color(.25f,.85f,.48f):i==2?new Color(.95f,.64f,.12f):w.orange.color;
@@ -53,7 +53,6 @@ namespace MeltAntarctica
                 w.Shape(PrimitiveType.Cube,"Counter top",desk+Vector3.up*.65f,new Vector3(left||right?1.4f:4.2f,.12f,left||right?3.2f:1.3f),ceiling,true,transform);
                 Vector3 screen=desk+Vector3.up*1.1f;var monitor=w.Shape(PrimitiveType.Cube,"Terminal display "+station,screen,new Vector3(left||right?.12f:2.8f,1,left||right?1.6f:.12f),w.cyan,false,transform);
                 VisualStyle.Finish(monitor.GetComponent<Renderer>().sharedMaterial,2);
-                Sign("PAINEL AMBIENTAL",screen+Vector3.up*.64f,left?-90:right?90:180,.024f,new Color(.6f,.8f,.82f));
                 // Sculpted console supports, physical controls and small status lamps.
                 var pedestal=w.Shape(PrimitiveType.Cylinder,"Console pedestal",desk+Vector3.down*.1f,new Vector3(.7f,.5f,.7f),accent,false,transform);
                 for(int button=0;button<4;button++) {
@@ -61,8 +60,8 @@ namespace MeltAntarctica
                     w.Shape(PrimitiveType.Sphere,"Console control",bp,new Vector3(.13f,.04f,.13f),button==0?accent:w.cyan,false,transform);
                 }
                 Vector3 label=left?new Vector3(-12.5f,3.7f,p.z):right?new Vector3(12.5f,3.7f,p.z):new Vector3(0,3.8f,-34.6f);
-                w.Shape(PrimitiveType.Cube,"Sector sign board",label+(left?Vector3.left:right?Vector3.right:Vector3.back)*.12f,left||right?new Vector3(.12f,.85f,5):new Vector3(10,.85f,.12f),w.metal,false,transform);
-                Sign(i.ToString("D2")+"  /  "+CentralLayout.Title(station),label,left?-90:right?90:180,left||right?.06f:.095f,Color.white);
+                w.Shape(PrimitiveType.Cube,"Sector sign board",label+(left?Vector3.left:right?Vector3.right:Vector3.back)*.12f,left||right?new Vector3(.12f,.65f,4):new Vector3(6.8f,.65f,.12f),w.metal,false,transform);
+                Sign(i.ToString("D2")+"  /  "+CentralLayout.Title(station),label,left?-90:right?90:180,left||right?.043f:.064f,Color.white);
                 if(station==CentralStation.Shop)for(int k=0;k<3;k++) {
                     var mount=new GameObject("Equipment showcase "+k).transform;mount.SetParent(transform);mount.localPosition=desk+new Vector3(.3f,.8f,-.8f+k*.8f);mount.localRotation=Quaternion.Euler(0,90,0);EquipmentRig.BuildModel(w,mount,k,false);
                 }

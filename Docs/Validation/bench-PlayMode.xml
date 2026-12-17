@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10,4070536">
+  <test-suite type="TestSuite" id="1014" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10.407054" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1022" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10.398796" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="7844" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1023" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10.398051" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1024" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10.397660" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1015" name="WorldTests" fullname="MeltAntarctica.Tests.WorldTests" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:41Z" duration="10.395236" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1020" name="AdjacentMeshesKeepSharedEdgeDuringSmoothMelting" fullname="MeltAntarctica.Tests.WorldTests.AdjacentMeshesKeepSharedEdgeDuringSmoothMelting" methodname="AdjacentMeshesKeepSharedEdgeDuringSmoothMelting" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1425380158" result="Passed" start-time="2026-12-17 02:06:30Z" end-time="2026-12-17 02:06:33Z" duration="2.640996" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1017" name="CentralHasSevenStationsAndAUsableEntrance" fullname="MeltAntarctica.Tests.WorldTests.CentralHasSevenStationsAndAUsableEntrance" methodname="CentralHasSevenStationsAndAUsableEntrance" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="843055928" result="Passed" start-time="2026-12-17 02:06:33Z" end-time="2026-12-17 02:06:35Z" duration="1.645418" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="CommandDeskUsesSavedArtworkAndLeavesApproachClear" fullname="MeltAntarctica.Tests.WorldTests.CommandDeskUsesSavedArtworkAndLeavesApproachClear" methodname="CommandDeskUsesSavedArtworkAndLeavesApproachClear" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="841319058" result="Passed" start-time="2026-12-17 02:06:35Z" end-time="2026-12-17 02:06:36Z" duration="1.218191" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1018" name="EquipmentModelsAndParticlesDiffer" fullname="MeltAntarctica.Tests.WorldTests.EquipmentModelsAndParticlesDiffer" methodname="EquipmentModelsAndParticlesDiffer" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="831800842" result="Passed" start-time="2026-12-17 02:06:36Z" end-time="2026-12-17 02:06:37Z" duration="1.331423" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1016" name="FineCircularMeltAnimatesToSolidGround" fullname="MeltAntarctica.Tests.WorldTests.FineCircularMeltAnimatesToSolidGround" methodname="FineCircularMeltAnimatesToSolidGround" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="320207999" result="Passed" start-time="2026-12-17 02:06:37Z" end-time="2026-12-17 02:06:39Z" duration="2.240802" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1019" name="SoloStartsInsideCentralWithReportCounters" fullname="MeltAntarctica.Tests.WorldTests.SoloStartsInsideCentralWithReportCounters" methodname="SoloStartsInsideCentralWithReportCounters" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1006378338" result="Passed" start-time="2026-12-17 02:06:39Z" end-time="2026-12-17 02:06:41Z" duration="1.286546" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

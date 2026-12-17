@@ -1,6 +1,8 @@
 # Melt Antarctica · desenvolvimento 0.4
 
-O acabamento industrial agora usa ferramentas com carcaças segmentadas, fixadores, empunhaduras e mangueiras; a central tem revestimento modular, armários e consoles detalhados. [Comparação anterior](Docs/BeforeIndustrial/) e [validação](TEST_REPORT.md).
+A central agora usa bancadas completas com tampo fino, gabinetes e monitores sobre pedestal, teclado e cabos. Texturas e materiais estão em Resources/CommandArt e são carregados na partida. [Ver bancada no jogo](Docs/CommandBench.png).
+
+O acabamento industrial anterior introduziu ferramentas com carcaças segmentadas, fixadores, empunhaduras e mangueiras; a central tem revestimento modular, armários e consoles detalhados. [Comparação anterior](Docs/BeforeIndustrial/) e [validação](TEST_REPORT.md).
 
 A revisão visual anterior acrescentou neve granulada com marcas suaves de vento, solo exposto mais escuro, carcaças curvas nos equipamentos, pintura texturizada, piso metálico e telas com gráficos próprios na central.
 
