@@ -7,9 +7,44 @@ namespace MeltAntarctica.Tests
 {
     public class AutomationTests
     {
+        [Test] public void DemoContainsAllMachinesAndBothWaterSaleChains()
+        {
+            var g=new Expedition();AutomationDemo.Prepare(g);var a=g.state.automation;
+            foreach(MachineKind kind in Enum.GetValues(typeof(MachineKind)))Assert.IsTrue(a.machines.Exists(m=>m.kind==kind&&!m.packed),"Missing "+kind);
+            Assert.AreEqual(6,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
+            foreach(var m in a.machines){
+                if(m.kind==MachineKind.Belt)Assert.IsNotNull(g.Automation.Root(m),"Disconnected belt "+m.id);
+                if(m.IsRobot||m.IsWater)Assert.IsTrue(a.Find(m.plant).IsPlant);
+                if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),7);
+                if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
+            }
+            var sellers=a.machines.FindAll(m=>m.kind==MachineKind.Seller);int money=g.Player(0).money;
+            g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);Assert.Greater(a.waterSold,0);
+            Assert.Greater(g.Player(0).money,money);foreach(var seller in sellers)Assert.Greater(seller.soldLitres,0);
+            Assert.Greater(a.processedIce,0);a.Validate();
+        }
         static Expedition Fixture(){var g=new Expedition();g.state.volume=new VolumeWorld(new ThermalRules(),true);g.state.secondRegion=true;g.AddPlayer(0);g.InfiniteMoney=true;g.Automation.navigation.ground=(Vector3 p,out Vector3 floor,out bool firm)=>{floor=new Vector3(p.x,.16f,p.z);firm=true;return Mathf.Abs(p.x)<94&&p.z>-6&&p.z<180;};return g;}
         static MachineState Buy(Expedition g,MachineKind kind){var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)kind}));return g.state.automation.machines[g.state.automation.machines.Count-1];}
         static void Place(Expedition g,MachineState m,Vector3 p,float yaw=180,int next=0,int bend=0){g.Player(0).position=p+Vector3.up;bool result=g.Automation.CanPlace(m,p,yaw,bend,next,out string message);Assert.IsTrue(result,message);Assert.IsTrue(g.Apply(0,new Command{kind="auto/place",value=m.id,position=p,yaw=yaw,target=next,mode=bend}));}
+        [Test] public void VacuumDoesNotRemoveIceOrExceedCapacity(){
+            var g=Fixture();int id=VolumeWorld.Id(90,1,30);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);
+            var r=g.state.volume.ExtractCell(id,50,.2f,null,true);Assert.AreEqual(.2f,r.snow,.00001f);Assert.AreEqual(0,r.ice);Assert.AreEqual(.6f,g.state.volume.Get(id).ice,.00001f);
+        }
+        [Test] public void WaterProductionPurificationAndSaleConserveLitres(){
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(-20,.16f,10));p.energy=4;
+            var station=Buy(g,MachineKind.SnowStation);Place(g,station,new Vector3(-12,.16f,10));
+            var melter=Buy(g,MachineKind.WaterMelter);Place(g,melter,new Vector3(-8,.16f,10));
+            var tank=Buy(g,MachineKind.Tank);Place(g,tank,new Vector3(-4,.16f,10));
+            var purifier=Buy(g,MachineKind.Purifier);Place(g,purifier,new Vector3(0,.16f,10));
+            var seller=Buy(g,MachineKind.Seller);Place(g,seller,new Vector3(4,.16f,10));
+            var line=new[]{station,melter,tank,purifier,seller};foreach(var m in line)Assert.IsTrue(g.Apply(0,new Command{kind="auto/power",value=m.id,target=p.id}));
+            for(int i=0;i<line.Length-1;i++)Assert.IsTrue(g.Apply(0,new Command{kind="auto/output",value=line[i].id,target=line[i+1].id}));
+            station.snowStock=1;int money=g.Player(0).money;g.Automation.Tick(30);var a=g.state.automation;
+            Assert.Greater(a.waterSold,0);Assert.Greater(g.Player(0).money,money);Assert.AreEqual(300,a.waterProduced,.01);
+            double held=0;foreach(var m in line)held+=m.rawWater+m.pureWater;Assert.AreEqual(a.waterProduced,held+a.waterWaste+a.waterSold,.01);Assert.Less(p.energy,4);
+            var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(a));restored.Validate();Assert.AreEqual(a.waterSold,restored.waterSold,.00001);
+            p.energy=0;melter.snowStock=1;double old=a.waterProduced;g.Automation.Tick(2);Assert.AreEqual(old,a.waterProduced);
+        }
         static (MachineState plant,MachineState belt,MachineState breaker) Chain(Expedition g)
         {
             var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var b=Buy(g,MachineKind.Belt);Vector3 bp=AutomationPorts.Inlet(p)-Quaternion.Euler(0,180,0)*AutomationPorts.BeltLocal(1,0);Place(g,b,bp,180,p.id);
@@ -41,7 +76,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void PlacementRejectsSnowAndOverlapsWithoutSpendingResources()
         {
-            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var q=Buy(g,MachineKind.Plant);Assert.IsFalse(g.Automation.CanPlace(q,p.position,0,0,0,out _));g.Automation.navigation.ground=(Vector3 x,out Vector3 point,out bool firm)=>{point=x;firm=false;return true;};Assert.IsFalse(g.Automation.CanPlace(q,new Vector3(12,.16f,10),0,0,0,out _));Assert.IsTrue(q.packed);Assert.AreEqual(.6f,q.energy);
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var q=Buy(g,MachineKind.Plant);Assert.IsFalse(g.Automation.CanPlace(q,p.position,0,0,0,out _));g.Automation.navigation.ground=(Vector3 x,out Vector3 point,out bool firm)=>{point=x;firm=false;return true;};Assert.IsFalse(g.Automation.CanPlace(q,new Vector3(12,.16f,10),0,0,0,out _));Assert.IsTrue(q.packed);Assert.AreEqual(0f,q.energy);
         }
         [Test] public void FullChainExtractsReturnsConveysAndProcessesRealMass()
         {

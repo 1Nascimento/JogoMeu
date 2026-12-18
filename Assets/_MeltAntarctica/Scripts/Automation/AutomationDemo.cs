@@ -1,0 +1,134 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace MeltAntarctica
+{
+    // A prepared, disposable expedition, using the same simulation as normal play.
+    public static class AutomationDemo
+    {
+        public static Vector3 Floor(float x,float z)=>new Vector3(x,IceLandscape.Bedrock(x,z),z);
+        public static Vector3 Viewpoint(int index)
+        {
+            switch(index){
+                case 0:return Floor(-12,0)+Vector3.up*1.02f;
+                case 1:return Floor(20,3)+Vector3.up*1.02f;
+                default:return Floor(0,24)+Vector3.up*1.02f;
+            }
+        }
+
+        public static void Prepare(Expedition game)
+        {
+            if(game==null||game.state.volume==null)throw new ArgumentException("Create a fresh expedition first");
+            var state=game.Automation.State;
+            if(state.machines.Count!=0||state.lots.Count!=0)throw new InvalidOperationException("Demo needs an empty expedition");
+            var volume=game.state.volume;
+            // Clear only the demonstration yard, leaving all mountains and the rest of the coast intact.
+            for(int z=0;z<=32;z++)for(int x=60;x<=142;x++)for(int y=0;y<VolumeWorld.NY;y++){
+                int id=VolumeWorld.Id(x,y,z);
+                if(volume.Get(id).Total>0)volume.Set(id,default,false);
+            }
+
+            MachineState Add(MachineKind kind,Vector3 pos,float yaw=0)
+            {
+                var m=new MachineState{id=state.nextId++,owner=0,kind=kind,position=pos,yaw=yaw,
+                    packed=false,on=true,autoSell=true,splitFallback=true,message="Preparado para demonstracao"};
+                var spec=game.Automation.Spec(m);
+                if(m.IsPlant){m.seedGranted=true;m.energy=spec.energy*.7f;m.stock=spec.stock*.55;}
+                if(m.IsRobot)m.battery=spec.battery*.85f;
+                state.machines.Add(m);return m;
+            }
+            MachineState Belt(MachineState destination)
+            {
+                // Both receivers face south; the conveyor outlet matches the receiver inlet.
+                var pos=AutomationPorts.Inlet(destination)-Quaternion.Euler(0,destination.yaw,0)*AutomationPorts.BeltLocal(1,0);
+                var belt=Add(MachineKind.Belt,pos,destination.yaw);belt.next=destination.id;
+                for(int i=0;i<3;i++)state.lots.Add(new IceLot{id=state.nextLot++,belt=belt.id,ice=state.rules.lotSize,progress=.12f+i*.28f});
+                return belt;
+            }
+            void Connect(MachineState from,MachineState to,MachineState power)
+            {
+                if(Vector3.Distance(from.position,to.position)>7)throw new InvalidOperationException("Demo output too far apart");
+                from.output=to.id;from.plant=power.id;
+            }
+            MachineState Water(MachineKind kind,float x,float z,MachineState power,float yaw=0)
+            {var m=Add(kind,Floor(x,z),yaw);m.plant=power.id;return m;}
+            MachineState Robot(MachineKind kind,Vector3 start,MachineState power,MachineState receiver,float areaX)
+            {
+                var m=Add(kind,start);m.plant=power.id;m.belt=receiver?.id??0;m.area=Floor(areaX,34);m.areaRadius=6;
+                m.hasArea=true;m.automaticArea=true;return m;
+            }
+            void Loaded(MachineState robot)
+            {robot.cargo=game.Automation.Spec(robot).cargo;robot.returning=true;robot.mode=MachineMode.Returning;}
+
+            // Energy: direct ice delivery, plus an independent splitter feeding power and water.
+            var basic=Add(MachineKind.Plant,Floor(-19,5),180);
+            var advanced=Add(MachineKind.AdvancedPlant,Floor(-4,5),180);
+            var splitter=Water(MachineKind.Splitter,0,10.2f,advanced,180);splitter.stock=1.5;
+            var direct=Belt(basic);var divided=Belt(splitter);
+
+            // Purified-water line. Every stock is finite, and normal simulation spends power.
+            var station=Water(MachineKind.SnowStation,5.5f,16,advanced,180);station.snowStock=12;
+            var melter=Water(MachineKind.WaterMelter,5.5f,10.2f,advanced);melter.snowStock=4;melter.rawWater=160;
+            var pipe=Water(MachineKind.Pipe,11,10.2f,advanced,90);
+            var tank=Water(MachineKind.Tank,16.5f,10.2f,advanced);tank.rawWater=180;
+            var purifier=Water(MachineKind.Purifier,22,10.2f,advanced);purifier.rawWater=200;purifier.pureWater=80;
+            var cleanPipe=Water(MachineKind.Pipe,27.5f,10.2f,advanced,90);
+            var cleanTank=Water(MachineKind.Tank,33,10.2f,advanced);cleanTank.pureWater=240;
+            var seller=Water(MachineKind.Seller,38.5f,10.2f,advanced);seller.pureWater=320;
+            Connect(station,melter,advanced);Connect(melter,pipe,advanced);Connect(pipe,tank,advanced);
+            Connect(tank,purifier,advanced);Connect(purifier,cleanPipe,advanced);Connect(cleanPipe,cleanTank,advanced);Connect(cleanTank,seller,advanced);
+            Connect(splitter,advanced,advanced);splitter.alternate=melter.id;splitter.splitPercent=50;
+
+            // A second line sells raw water so the player can compare the two revenues.
+            var rawStation=Water(MachineKind.SnowStation,16.5f,20,advanced,180);rawStation.snowStock=10;
+            var rawMelter=Water(MachineKind.WaterMelter,22,20,advanced);rawMelter.snowStock=3;rawMelter.rawWater=160;
+            var rawPipe=Water(MachineKind.Pipe,27.5f,20,advanced,90);
+            var rawSeller=Water(MachineKind.Seller,33,20,advanced);rawSeller.rawWater=320;
+            Connect(rawStation,rawMelter,advanced);Connect(rawMelter,rawPipe,advanced);Connect(rawPipe,rawSeller,advanced);
+
+            var breaker=Robot(MachineKind.Breaker,AutomationPorts.Dump(direct),basic,direct,-19);Loaded(breaker);
+            var heavy=Robot(MachineKind.AdvancedBreaker,AutomationPorts.Dump(divided),advanced,divided,-4);Loaded(heavy);
+            var vacuum=Robot(MachineKind.Vacuum,station.position-station.Forward*(game.Automation.Spec(station).radius+state.rules.specs[(int)MachineKind.Vacuum].radius+.4f),advanced,station,7);Loaded(vacuum);
+            Robot(MachineKind.AdvancedVacuum,Floor(16.5f,24),advanced,rawStation,18);
+            Robot(MachineKind.Melter,Floor(-31,23),basic,null,-32);
+            Robot(MachineKind.AdvancedMelter,Floor(37,23),advanced,null,36);
+
+            var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
+            worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
+            game.InfiniteMoney=true;state.Validate();
+        }
+    }
+
+    public sealed partial class BetaGame
+    {
+        bool demoMode;
+        public void StartAutomationDemo()
+        {
+            StopGame();demoMode=true;
+            try{
+                var game=new Expedition(catalog==null?null:catalog.tools);AutomationDemo.Prepare(game);
+                session=new LanSession();session.Host(game,false);session.status=Text("Demonstracao local - sem salvar","Local demo - not saved");
+                SetupWorld(game.state);world.automation.Sync(game.state);yaw=pitch=vertical=0;body.transform.rotation=Quaternion.identity;view.transform.localRotation=Quaternion.identity;
+                panel="";Lock(true);Notify(Text("Demonstracao pronta! F1 energia | F2 agua | F3 robos | B gestao","Demo ready! F1 energy | F2 water | F3 robots | B management"));
+            }catch(Exception e){Debug.LogException(e);StopGame();panel="main";Notify(e.Message);}
+        }
+        void DemoInput()
+        {
+            if(!demoMode||panel!=""||AutomationBusy||Keyboard.current==null)return;
+            var key=Keyboard.current;int index=key.f1Key.wasPressedThisFrame?0:key.f2Key.wasPressedThisFrame?1:key.f3Key.wasPressedThisFrame?2:-1;
+            if(index<0)return;
+            Vector3 p=AutomationDemo.Viewpoint(index);body.enabled=false;body.transform.position=p;body.enabled=true;
+            Me.position=p;yaw=pitch=vertical=0;body.transform.rotation=Quaternion.identity;view.transform.localRotation=Quaternion.identity;
+        }
+        void DrawDemoStatus()
+        {
+            if(!demoMode||panel!=""||session?.snapshot?.automation==null)return;
+            var a=session.snapshot.automation;
+            Box(new Rect(400,24,490,106),new Color(.025f,.065f,.1f,.94f));
+            Label(414,31,462,Text("MUNDO DE DEMONSTRACAO - NAO SALVA","DEMO WORLD - NOT SAVED"),small);
+            Label(414,53,462,Text("Agua vendida: ","Water sold: ")+a.waterSold.ToString("F1")+" L   |   $ "+a.waterRevenue.ToString("F2"),small);
+            Label(414,77,462,Text("F1 Energia    F2 Agua    F3 Robos    B Gestao","F1 Energy    F2 Water    F3 Robots    B Management"),small);
+        }
+    }
+}

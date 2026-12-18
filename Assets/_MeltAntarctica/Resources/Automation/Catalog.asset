@@ -106,7 +106,7 @@ MonoBehaviour:
       seed: 0
       docks: 1
     - title: Derretedor polar
-      price: 4000
+      price: 15000
       radius: 0.65
       battery: 0.5
       cargo: 0
@@ -122,3 +122,179 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
+    - title: Aspirador basico
+      price: 3500
+      radius: 0.65
+      battery: 0.45
+      cargo: 5
+      speed: 2.6
+      workPower: 9
+      driveKW: 3
+      workKW: 8
+      stock: 0
+      processRate: 0
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Aspirador avancado
+      price: 8500
+      radius: 0.85
+      battery: 1
+      cargo: 12
+      speed: 3.5
+      workPower: 18
+      driveKW: 4
+      workKW: 12
+      stock: 0
+      processRate: 0
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Estacao de neve
+      price: 1000
+      radius: 1.1
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 2
+      stock: 25
+      processRate: 0.8
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Derretedor industrial
+      price: 2000
+      radius: 1.3
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 12
+      stock: 30
+      processRate: 0.15
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Reservatorio
+      price: 750
+      radius: 1.15
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 1
+      stock: 3000
+      processRate: 120
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Purificador
+      price: 2500
+      radius: 1.1
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 8
+      stock: 2000
+      processRate: 70
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Terminal de venda
+      price: 1500
+      radius: 0.85
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 2
+      stock: 2000
+      processRate: 100
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Divisor de esteira
+      price: 800
+      radius: 0.9
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 1
+      stock: 4
+      processRate: 0.4
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Tubulacao - 5 m
+      price: 100
+      radius: 0.35
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 1
+      stock: 500
+      processRate: 120
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    - title: Derretedor polar avancado
+      price: 35000
+      radius: 0.85
+      battery: 1.2
+      cargo: 0
+      speed: 3.5
+      workPower: 24
+      driveKW: 4
+      workKW: 18
+      stock: 0
+      processRate: 0
+      energy: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      docks: 1
+    snowLitres: 300
+    iceLitres: 900
+    rawPrice: 0.2
+    purePrice: 0.55
+    purificationYield: 0.9
+    pipeFlow: 120

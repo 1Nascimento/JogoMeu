@@ -101,19 +101,19 @@ namespace MeltAntarctica
             if(fragment==null)Set(id,v);else{if(v.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=v;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=melted;removedByCell[Parent(id)]+=melted;return melted;
         }
-        public FrozenMass ExtractCell(int id,float effort,float capacity,FrozenFragment fragment=null)
+        public FrozenMass ExtractCell(int id,float effort,float capacity,FrozenFragment fragment=null,bool snowOnly=false)
         {
             if(!Expedition.Finite(effort)||!Expedition.Finite(capacity)||effort<=0||capacity<=0)return default;
             // Separate mechanical accounting: only compact ice enters a bucket.
             var value=fragment==null?Get(id):fragment.Get(id);var before=value;
-            float snow=Mathf.Min(value.snow,effort/(rules.snowResistance*rules.heatPerCubicMeter));value.snow-=snow;effort-=snow*rules.snowResistance*rules.heatPerCubicMeter;
-            float ice=Mathf.Min(Mathf.Min(value.ice,Mathf.Max(0,capacity)),Mathf.Max(0,effort)/(rules.iceResistance*rules.heatPerCubicMeter));value.ice-=ice;
+            float snow=Mathf.Min(value.snow,effort/(rules.snowResistance*rules.heatPerCubicMeter));if(snowOnly)snow=Mathf.Min(snow,capacity);value.snow-=snow;effort-=snow*rules.snowResistance*rules.heatPerCubicMeter;
+            float ice=snowOnly?0:Mathf.Min(Mathf.Min(value.ice,Mathf.Max(0,capacity)),Mathf.Max(0,effort)/(rules.iceResistance*rules.heatPerCubicMeter));value.ice-=ice;
             if(value.snow<.000001f)value.snow=0;if(value.ice<.000001f)value.ice=0;
             var removed=new FrozenMass(before.ice-value.ice,before.snow-value.snow);if(removed.Total<=0)return default;
             if(fragment==null)Set(id,value);else{if(value.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=value;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=removed.Total;removedByCell[Parent(id)]+=removed.Total;return removed;
         }
-        public FrozenMass Extract(Vector3 origin,Vector3 direction,float range,float effort,float capacity,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null)
+        public FrozenMass Extract(Vector3 origin,Vector3 direction,float range,float effort,float capacity,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,bool snowOnly=false)
         {
             if(capacity<=.000001f||!Trace(origin,direction,range,out var hit,out var fragment))return default;
             if(obstacle!=null&&obstacle(origin,direction,range)<Vector3.Distance(origin,hit)-.08f)return default;
@@ -122,7 +122,7 @@ namespace MeltAntarctica
                 int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var m=fragment==null?Get(id):fragment.Get(id);if(m.Total<=0)continue;
                 Vector3 target=fragment==null?Center(id):fragment.ToWorld(Center(id));float d=Vector3.Distance(target,hit);if(d>1.15f||Vector3.Distance(origin,target)>range+.6f||d>=distance||!VisibleCell(origin,target,id,fragment))continue;
                 if(obstacle!=null&&obstacle(origin,(target-origin).normalized,Vector3.Distance(origin,target))<Vector3.Distance(origin,target)-.7f)continue;best=id;distance=d;
-            }return best<0?default:ExtractCell(best,effort,capacity,fragment);
+            }return best<0?default:ExtractCell(best,effort,capacity,fragment,snowOnly);
         }
         bool VisibleCell(Vector3 origin,Vector3 target,int targetCell,FrozenFragment targetFragment)
         {

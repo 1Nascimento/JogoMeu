@@ -46,8 +46,8 @@ namespace MeltAntarctica
         }
         static void Robot(Transform root,MachineKind kind)
         {
-            bool advanced=kind==MachineKind.AdvancedBreaker,melter=kind==MachineKind.Melter;float width=advanced?1.7f:1.22f,length=advanced?2.4f:1.8f;
-            var paint=Finish(melter?"Teal":"Yellow");Body("Contoured rover monocoque",root,new Vector3(0,.57f,0),width,.54f,length,paint);
+            bool advanced=kind==MachineKind.AdvancedBreaker||kind==MachineKind.AdvancedVacuum||kind==MachineKind.AdvancedMelter,melter=kind==MachineKind.Melter||kind==MachineKind.AdvancedMelter;bool vacuum=kind==MachineKind.Vacuum||kind==MachineKind.AdvancedVacuum;float width=advanced?1.7f:1.22f,length=advanced?2.4f:1.8f;
+            var paint=Finish(vacuum?"White":melter?"Teal":"Yellow");Body("Contoured rover monocoque",root,new Vector3(0,.57f,0),width,.54f,length,paint);
             Body("Recessed traction undertray",root,new Vector3(0,.34f,0),width*.82f,.22f,length*.88f,Finish("Dark"));
             int count=advanced?3:2;foreach(float side in new[]{-1f,1f})for(int i=0;i<count;i++)Wheel(root,new Vector3(side*width*.51f,.31f,Mathf.Lerp(-length*.34f,length*.34f,i/(float)(count-1))),advanced?.34f:.31f,.2f);
             Body("Sealed battery cartridge",root,new Vector3(0,.9f,.3f),width*.74f,.3f,.65f,Finish("White"));
@@ -55,7 +55,7 @@ namespace MeltAntarctica
             for(int i=0;i<5;i++)Panel("Battery heat sink",root,new Vector3(width*.38f,.78f,.15f+i*.08f),new Vector3(.075f,.3f,.022f),Finish("Steel"));
             Tube("Protected power loom",root,new[]{new Vector3(-width*.4f,.67f,-.1f),new Vector3(-width*.45f,.8f,.43f),new Vector3(-.32f,.95f,.74f),new Vector3(0,.95f,.93f)},.035f,Finish("Rubber"));
             var head=new GameObject("Valve working head").transform;head.SetParent(root,false);head.localPosition=new Vector3(0,.88f,length*.4f);
-            if(melter){
+            if(vacuum){Bucket(root,advanced);var nozzle=Lathe("Snow intake bell",head,new Vector3(0,0,.15f),new[]{new Vector2(.22f,0),new Vector2(.28f,.18f),new Vector2(.43f,.45f),new Vector2(.43f,.52f),new Vector2(.33f,.52f),new Vector2(.23f,.1f)},Finish("Steel"));nozzle.transform.localRotation=Quaternion.Euler(90,0,0);Tube("Suction hose",root,new[]{new Vector3(0,.95f,.7f),new Vector3(0,1.35f,.3f),new Vector3(0,1.3f,-.5f),new Vector3(0,1,-.7f)},.12f,Finish("Rubber"));}else if(melter){
                 Body("Thermal gimbal casing",head,Vector3.zero,.74f,.52f,.62f,Finish("White"));
                 var barrel=Lathe("Flared ceramic thermal nozzle",head,new Vector3(0,0,.25f),new[]{new Vector2(.27f,0),new Vector2(.29f,.07f),new Vector2(.22f,.12f),new Vector2(.18f,.5f),new Vector2(.24f,.56f),new Vector2(.24f,.63f),new Vector2(.16f,.63f),new Vector2(.16f,.54f)},Finish("Steel"));barrel.transform.localRotation=Quaternion.Euler(90,0,0);
                 for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Tube("Nozzle guard strut",head,new[]{new Vector3(Mathf.Cos(a)*.24f,Mathf.Sin(a)*.24f,.25f),new Vector3(Mathf.Cos(a)*.22f,Mathf.Sin(a)*.22f,.87f)},.013f,Finish("Dark"));}
@@ -68,6 +68,11 @@ namespace MeltAntarctica
                 var hammer=new GameObject("Fan breaker rotor").transform;hammer.SetParent(head,false);hammer.localPosition=new Vector3(0,-.05f,.64f);hammer.localRotation=Quaternion.Euler(0,0,90);
                 Lathe("Impact rotor housing",hammer,Vector3.zero,new[]{new Vector2(0,-.43f),new Vector2(.23f,-.43f),new Vector2(.29f,-.32f),new Vector2(.29f,.32f),new Vector2(.23f,.43f),new Vector2(0,.43f)},paint);
                 for(int i=0;i<10;i++)for(int j=0;j<(advanced?3:2);j++){float a=i*Mathf.PI/5;var tooth=Body("Carbide impact tooth",hammer,new Vector3(Mathf.Cos(a)*.29f,-.28f+j*.28f,Mathf.Sin(a)*.29f),.12f,.14f,.15f,Finish("Steel"));tooth.transform.localRotation=Quaternion.Euler(0,i*36,0);}
+            }
+            foreach(float side in new[]{-1f,1f}){
+                var pod=new GameObject("Fan propulsion rotor").transform;pod.SetParent(root,false);pod.localPosition=new Vector3(side*width*.51f,.89f,-.36f);
+                Lathe("Ducted lift fan housing",pod,Vector3.zero,new[]{new Vector2(.17f,-.18f),new Vector2(.29f,-.13f),new Vector2(.32f,.1f),new Vector2(.27f,.16f),new Vector2(.20f,.16f),new Vector2(.20f,-.13f)},Finish("Steel"));
+                for(int blade=0;blade<5;blade++){float a=blade*Mathf.PI*2/5;var fin=Panel("Lift impeller blade",pod,new Vector3(Mathf.Cos(a)*.12f,0,Mathf.Sin(a)*.12f),new Vector3(.2f,.035f,.07f),Finish("Dark"));fin.transform.localRotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);}
             }
             for(int i=0;i<3;i++)Panel("Status light cell",root,new Vector3(-.18f+i*.18f,1.08f,.49f),new Vector3(.09f,.025f,.06f),Finish("Signal"));
         }
@@ -122,10 +127,23 @@ namespace MeltAntarctica
             Body("Geared conveyor drive",root,AutomationPorts.BeltLocal(.85f,bend)+Vector3.right*.75f,.45f,.4f,.65f,Finish("Teal"));
             foreach(float side in new[]{-1f,1f})Panel("Integrated unloading wing",root,new Vector3(side*.55f,.94f,-2.36f),new Vector3(.07f,.38f,.7f),Finish("Steel"));
         }
+        static void WaterModel(Transform root,MachineKind kind){
+            var paint=Finish(kind==MachineKind.WaterMelter?"Yellow":kind==MachineKind.SnowStation?"Teal":"White");
+            if(kind==MachineKind.Pipe){Tube("Insulated water conduit",root,new[]{new Vector3(0,.45f,-2.5f),new Vector3(0,.45f,2.5f)},.16f,Finish("Steel"));for(int i=0;i<5;i++)Body("Pipe saddle",root,new Vector3(0,.18f,-2+i),.65f,.35f,.18f,Finish("Dark"));return;}
+            Body("Industrial skid",root,new Vector3(0,.15f,0),1.8f,.25f,1.7f,Finish("Dark"));
+            int count=kind==MachineKind.Purifier?2:1;for(int j=0;j<count;j++){
+                float x=count==1?0:j*.75f-.375f,r=count==1?.68f:.32f;
+                Lathe("Sealed processing vessel",root,new Vector3(x,0,0),new[]{new Vector2(0,.28f),new Vector2(r*.8f,.28f),new Vector2(r,.47f),new Vector2(r,1.55f),new Vector2(r*.8f,1.8f),new Vector2(0,1.85f)},paint);
+                for(int i=0;i<3;i++)Lathe("Bolted pressure flange",root,new Vector3(x,0,0),new[]{new Vector2(r,.5f+i*.5f),new Vector2(r+.04f,.52f+i*.5f),new Vector2(r+.04f,.58f+i*.5f),new Vector2(r,.6f+i*.5f)},Finish("Steel"));
+            }
+            Body("Instrument console",root,new Vector3(.45f,.96f,-.72f),.45f,.75f,.3f,Finish("Dark"));Panel("Level and flow display",root,new Vector3(.45f,1.14f,-.89f),new Vector3(.32f,.4f,.025f),Finish("Glass"));
+            foreach(float side in new[]{-1f,1f})Tube("Protected liquid connection",root,new[]{new Vector3(side*.75f,.55f,-.8f),new Vector3(side*.83f,.55f,0),new Vector3(side*.73f,1.1f,.25f)},.09f,Finish("Steel"));
+            for(int i=0;i<4;i++)Panel("Cooling grille",root,new Vector3(-.45f,.8f+i*.11f,-.66f),new Vector3(.38f,.04f,.06f),Finish("Dark"));
+        }
         public static GameObject Build(MachineKind kind,int bend=0)
         {
             var root=new GameObject("Polar automation "+kind);
-            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else Robot(root.transform,kind);
+            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.SnowStation&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else Robot(root.transform,kind);
             IndustrialArt.Batch(root.transform);return root;
         }
         public static GameObject Cargo(Transform parent){var g=Hull("Conveyed glacial batch",parent,Vector3.zero,new[]{new Vector4(-.27f,.28f,.3f,0),new Vector4(-.12f,.48f,.4f,.05f),new Vector4(.13f,.44f,.36f,.02f),new Vector4(.25f,.23f,.24f,-.03f)},Finish("Ice"));return g;}

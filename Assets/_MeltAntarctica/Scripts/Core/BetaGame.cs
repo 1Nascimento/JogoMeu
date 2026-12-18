@@ -223,7 +223,7 @@ namespace MeltAntarctica
         void Update()
         {
             if(session==null)return;
-            if(session.IsHost)session.authority.InfiniteMoney=Application.isEditor?dinheiroInfinito:Debug.isDebugBuild&&Array.IndexOf(Environment.GetCommandLineArgs(),"-infiniteMoney")>=0;
+            if(session.IsHost)session.authority.InfiniteMoney=demoMode||(Application.isEditor?dinheiroInfinito:Debug.isDebugBuild&&Array.IndexOf(Environment.GetCommandLineArgs(),"-infiniteMoney")>=0);
             if(session.IsHost&&thermalTuning!=null&&session.snapshot.volume!=null){var source=thermalTuning.rules;var live=session.snapshot.volume.rules;if(Expedition.Finite(source.snowResistance)&&source.snowResistance>=.1f&&source.snowResistance<=100)live.snowResistance=source.snowResistance;if(Expedition.Finite(source.iceResistance)&&source.iceResistance>=.1f&&source.iceResistance<=400)live.iceResistance=source.iceResistance;if(Expedition.Finite(source.heatPerCubicMeter)&&source.heatPerCubicMeter>=.1f&&source.heatPerCubicMeter<=1000)live.heatPerCubicMeter=source.heatPerCubicMeter;}
             session.Pump(Time.unscaledTime);
             if(!session.IsConnected&&session.snapshot!=null) {panel="pause";Lock(false);}
@@ -231,7 +231,7 @@ namespace MeltAntarctica
             if(session.snapshot==null)return;
             if(world==null)SetupWorld(session.snapshot);
             var me=Me;if(me==null) {Lock(false);return;}
-            AutomationInput();
+            AutomationInput();DemoInput();
             if(smoke) {
                 smokeMaxPlayers=Mathf.Max(smokeMaxPlayers,session.snapshot.players.Length);
                 if(Time.realtimeSinceStartup>smokeEnd) {Debug.Log("SMOKE_RESULT maxPlayers="+smokeMaxPlayers+" local="+session.localId+" ice="+session.snapshot.ice.Length);Application.Quit(smokeMaxPlayers>=2?0:2);}
@@ -307,9 +307,9 @@ namespace MeltAntarctica
         void Lock(bool value) {Cursor.lockState=value?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!value;}
         void Save()
         {
-            try {if(session?.IsHost==true)SaveStore.Write(savePath,session.authority.state);} catch(Exception e) {Notify("Save: "+e.Message);Debug.LogException(e);}
+            try {if(!demoMode&&session?.IsHost==true)SaveStore.Write(savePath,session.authority.state);} catch(Exception e) {Notify("Save: "+e.Message);Debug.LogException(e);}
         }
-        void StopGame() {CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;Lock(false);}
+        void StopGame() {CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
         static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":s==CentralStation.Upgrades?"upgrades":s==CentralStation.Sales?"sales":s==CentralStation.Reports?"report":s==CentralStation.Collection?"collection":s==CentralStation.Progress?"progress":"energy";
         void OnApplicationQuit() {if(!smoke)Save();session?.Dispose();}
         void OnDestroy() {session?.Dispose();Lock(false);}
@@ -358,6 +358,10 @@ namespace MeltAntarctica
                 int row=0;foreach(var w in session.snapshot.players)if(w.id!=session.localId)Label(32,180+row++*28,330,"● "+Text("Operador ","Worker ")+(w.id+1),small);
             }
             if(panel=="main") {
+                Box(new Rect(470,355,385,160),new Color(.05f,.14f,.19f,1));
+                Label(490,369,345,Text("MUNDO DE DEMONSTRACAO","DEMO WORLD"),heading);
+                Label(490,414,345,Text("Todas as maquinas e robos ja montados. Sua partida normal fica intacta.","All machines and robots prebuilt. Your normal save stays untouched."),small);
+                if(Button(490,465,345,Text("Entrar na demonstracao","Enter demonstration")))StartAutomationDemo();
                 if(Button(70,360,370,Text("Iniciar expedição solo","Start solo expedition")))StartGame(false,false);
                 if(Button(70,405,370,Text("Continuar expedição salva","Continue saved expedition")))StartGame(false,true);
                 if(Button(70,450,370,Text("Criar sala LAN / IP","Host LAN / IP session")))StartGame(true,false);
@@ -377,7 +381,7 @@ namespace MeltAntarctica
                 if(panel=="pause") {
                     Label(420,130,650,Text("EXPEDIÇÃO EM ANDAMENTO","EXPEDITION IN PROGRESS"),heading);
                     Label(420,190,650,session.status+"\n"+Text("O mundo continua ativo durante os menus.","The world remains active while menus are open."));
-                    if(Button(420,275,500,Text("Salvar expedição (host)","Save expedition (host)"))) {Save();Notify(Text("Salvamento solicitado ao host local.","Local host save requested."));}
+                    if(demoMode){Label(420,275,500,Text("Demonstracao temporaria; nao altera o seu save.","Temporary demo; your save is unchanged."),small);}else if(Button(420,275,500,Text("Salvar expedição (host)","Save expedition (host)"))) {Save();Notify(Text("Salvamento solicitado ao host local.","Local host save requested."));}
                     if(Button(420,325,500,Text("Configurações","Settings")))panel="settings";
                     if(Button(420,375,500,Text("Voltar ao menu principal","Return to main menu"))) {StopGame();panel="main";}
                 }
@@ -386,7 +390,7 @@ namespace MeltAntarctica
                 if(panel=="automation"||panel=="autoshop")DrawAutomationPanel();
                 if(panel=="credits") {Label(420,145,650,"MELT ANTARCTICA",heading);Label(420,220,690,Text("Mundo, modelos, materiais e áudio originais gerados proceduralmente.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. Um mistério glacial. Um orçamento ridículo.\nUma equipe com secadores.\n\nEsta aventura é ficção, sem pretensão científica.","Original procedural world, models, materials and audio.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. A glacial mystery. A ridiculous budget.\nOne team with hair dryers.\n\nThis adventure is fiction, not climate science."));}
             }
-            DrawAutomationOverlay();if(Time.unscaledTime<notifyUntil) {Box(new Rect(340,15,600,60),new Color(.08f,.28f,.31f,.98f));Label(355,28,570,notice);}
+            DrawAutomationOverlay();DrawDemoStatus();if(Time.unscaledTime<notifyUntil) {Box(new Rect(340,15,600,60),new Color(.08f,.28f,.31f,.98f));Label(355,28,570,notice);}
         }
         float Progress(int region) {if(session.snapshot.volume!=null)return session.snapshot.volume.Progress(region);float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
         void DrawTerminals()
