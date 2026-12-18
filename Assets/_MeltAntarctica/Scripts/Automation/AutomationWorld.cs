@@ -5,20 +5,24 @@ using UnityEngine;
 namespace MeltAntarctica
 {
     public sealed class AutomationActor:MonoBehaviour {public int id;public MachineKind kind;}
-    public sealed class AutomationWorld:MonoBehaviour
+    public sealed partial class AutomationWorld:MonoBehaviour
     {
         sealed class Actor {public GameObject go;public MachineKind kind;public int bend;public Transform head,bed;public List<Transform> wheels=new List<Transform>();public List<Quaternion> wheelBase=new List<Quaternion>();public List<GameObject> load=new List<GameObject>();public TextMeshPro label,panel;public AudioSource sound;public ParticleSystem particles;public Material belt;public Vector3 previous;public float battery,dumpUntil,motion;public double cargo;public bool moving,charging,initialized;}
         readonly Dictionary<int,Actor> actors=new Dictionary<int,Actor>();readonly Dictionary<int,GameObject> cargo=new Dictionary<int,GameObject>();readonly Queue<GameObject> pool=new Queue<GameObject>();
         readonly Dictionary<int,LineRenderer> areas=new Dictionary<int,LineRenderer>();readonly Dictionary<int,TextMeshPro> areaLabels=new Dictionary<int,TextMeshPro>();
-        readonly Dictionary<string,LineRenderer> connections=new Dictionary<string,LineRenderer>();Material waterLine,powerLine; ExpeditionState state;float effects=1,nextRing;Camera viewer;Material extractionLine,cleaningLine;public bool authoritative=true;public int ActorCount=>actors.Count;public int VisibleLots=>cargo.Count;
+        ExpeditionState state;float effects=1,nextRing;Camera viewer;Material extractionLine,cleaningLine;public bool authoritative=true;public int ActorCount=>actors.Count;public int VisibleLots=>cargo.Count;
         public void SetEffects(float value,Camera camera){effects=value;viewer=camera;}
-        public void Bind(AutomationEngine engine){engine.navigation.ground=Ground;engine.sceneClear=Clear;engine.placementClear=PlaceClear;}
+        public void Bind(AutomationEngine engine){engine.navigation.ground=Ground;engine.supportGround=SupportGround;engine.sceneClear=Clear;engine.placementClear=PlaceClear;engine.connectionClear=ConnectionClear;}
         public bool Ground(Vector3 requested,out Vector3 point,out bool firm)
+            =>Surface(requested,.78f,out point,out firm);
+        public bool SupportGround(Vector3 requested,out Vector3 point,out bool firm)
+            =>Surface(requested,.03f,out point,out firm);
+        bool Surface(Vector3 requested,float normalY,out Vector3 point,out bool firm)
         {
             point=requested;firm=false;if(requested.x<-95||requested.x>95||requested.z<-58||requested.z>185)return false;
             var hits=Physics.RaycastAll(requested+Vector3.up*1.3f,Vector3.down,160,~0,QueryTriggerInteraction.Ignore);float highest=-100;
-            foreach(var hit in hits){if(hit.collider.GetComponentInParent<AutomationActor>()!=null||hit.collider.GetComponentInParent<CharacterController>()!=null||hit.collider.attachedRigidbody!=null||hit.normal.y<.78f)continue;if(hit.point.y<=highest)continue;
-                highest=hit.point.y;point=hit.point;var foot=hit.collider.GetComponent<FootstepMaterial>();firm=foot!=null&&(foot.surface==FootSurface.Ground||foot.surface==FootSurface.Metal);
+            foreach(var hit in hits){if(hit.collider.GetComponentInParent<AutomationActor>()!=null||hit.collider.GetComponentInParent<CharacterController>()!=null||hit.collider.attachedRigidbody!=null||hit.normal.y<normalY)continue;if(hit.point.y<=highest)continue;
+                if(hit.collider.GetComponentInParent<AutomationConnectionActor>()!=null)continue;highest=hit.point.y;point=hit.point;var foot=hit.collider.GetComponent<FootstepMaterial>();firm=foot!=null&&(foot.surface==FootSurface.Ground||foot.surface==FootSurface.Metal);
             }return highest>-99;
         }
         bool Clear(Vector3 from,Vector3 to,float radius,int id)
@@ -40,17 +44,18 @@ namespace MeltAntarctica
             var a=new Actor{go=go,kind=m.kind,bend=m.bend,previous=m.position};
             if(m.IsRobot){var box=go.AddComponent<BoxCollider>();box.center=new Vector3(0,.65f,0);box.size=new Vector3(m.kind==MachineKind.AdvancedBreaker?1.65f:1.2f,1.2f,m.kind==MachineKind.AdvancedBreaker?2.4f:1.8f);var body=go.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;}
             else if(m.IsPlant){foreach(float x in new[]{-1f,1f}){var box=go.AddComponent<BoxCollider>();box.center=new Vector3(x*(m.kind==MachineKind.AdvancedPlant?1.2f:.9f),1.6f,.25f);box.size=new Vector3(m.kind==MachineKind.AdvancedPlant?1.8f:1.4f,2.9f,m.kind==MachineKind.AdvancedPlant?3.7f:2.9f);}}
-            else if(m.IsWater&&m.kind!=MachineKind.Pipe){var box=go.AddComponent<BoxCollider>();box.center=new Vector3(0,.95f,0);box.size=new Vector3(1.6f,1.9f,1.6f);}else for(int i=0;i<10;i++){Vector3 p=AutomationPorts.BeltLocal((i+.5f)/10,m.bend),direction=AutomationPorts.BeltLocal((i+1)/10f,m.bend)-AutomationPorts.BeltLocal(i/10f,m.bend);var segment=new GameObject("Conveyor collision");segment.transform.SetParent(go.transform,false);segment.transform.localPosition=p-Vector3.up*.12f;segment.transform.localRotation=Quaternion.LookRotation(direction);var box=segment.AddComponent<BoxCollider>();box.size=new Vector3(1.2f,.36f,.52f);}
+            else if(m.IsWater){var box=go.AddComponent<BoxCollider>();float h=WaterHeight(m.kind);box.center=new Vector3(0,h*.5f,0);box.size=m.kind==MachineKind.Pipe?new Vector3(.32f,.24f,5):new Vector3(m.kind==MachineKind.Seller?1.5f:1.8f,h,1.6f);if(m.kind==MachineKind.Pipe)box.center=new Vector3(0,.62f,0);}
+            else for(int i=0;i<10;i++){Vector3 p=AutomationPorts.BeltLocal((i+.5f)/10,m.bend),direction=AutomationPorts.BeltLocal((i+1)/10f,m.bend)-AutomationPorts.BeltLocal(i/10f,m.bend);var segment=new GameObject("Conveyor collision");segment.transform.SetParent(go.transform,false);segment.transform.localPosition=p-Vector3.up*.12f;segment.transform.localRotation=Quaternion.LookRotation(direction);var box=segment.AddComponent<BoxCollider>();box.size=new Vector3(1.2f,.36f,.52f);}
             foreach(var t in go.GetComponentsInChildren<Transform>(true)){
                 if(t.name=="Valve working head")a.head=t;if(t.name=="Valve dump bed")a.bed=t;
-                if(t.name.StartsWith("Fan ")){a.wheels.Add(t);a.wheelBase.Add(t.localRotation);}if(t.name.StartsWith("Load ice "))a.load.Add(t.gameObject);
+                if(t.name.StartsWith("Fan ")){a.wheels.Add(t);a.wheelBase.Add(t.localRotation);}if(t.name.StartsWith("Load ice ")||t.name.StartsWith("Load snow "))a.load.Add(t.gameObject);
             }
             foreach(var renderer in go.GetComponentsInChildren<MeshRenderer>())if(renderer.enabled&&renderer.sharedMaterial==AutomationModels.Finish("Belt")){a.belt=new Material(renderer.sharedMaterial);renderer.sharedMaterial=a.belt;}
-            a.label=Text("Live machine identification",go.transform,m.IsPlant?new Vector3(0,3.65f,0):new Vector3(0,1.85f,0),m.IsPlant?2.8f:2.4f);
+            a.label=Text("Live machine identification",go.transform,new Vector3(0,m.IsPlant?3.65f:m.IsWater?WaterHeight(m.kind)+.4f:1.85f,0),m.IsPlant?2.8f:2.4f);
             if(m.IsPlant){float width=m.kind==MachineKind.AdvancedPlant?4.6f:3.6f;a.panel=Text("Integrated live stock and power display",go.transform,new Vector3(width*.36f,1.34f,-1.115f),.45f);a.panel.fontSize=.43f;a.panel.rectTransform.sizeDelta=new Vector2(.45f,.35f);}
             a.sound=go.AddComponent<AudioSource>();a.sound.playOnAwake=false;a.sound.loop=true;a.sound.spatialBlend=1;a.sound.dopplerLevel=0;a.sound.minDistance=2;a.sound.maxDistance=19;a.sound.rolloffMode=AudioRolloffMode.Linear;
-            if(m.IsRobot){var effect=new GameObject(m.IsBreaker?"Mechanical ice chips":"Thermal hot air");effect.transform.SetParent(a.head==null?go.transform:a.head,false);effect.transform.localPosition=new Vector3(0,0,.95f);a.particles=effect.AddComponent<ParticleSystem>();var main=a.particles.main;main.playOnAwake=false;main.startLifetime=.55f;main.startSpeed=m.IsBreaker?2.3f:1.6f;main.startSize=m.IsBreaker?.07f:.13f;main.maxParticles=40;main.simulationSpace=ParticleSystemSimulationSpace.World;main.gravityModifier=m.IsBreaker?.75f:0;main.startColor=m.IsBreaker?new Color(.55f,.8f,.94f):new Color(.98f,.5f,.2f,.24f);var emission=a.particles.emission;emission.rateOverTime=0;var shape=a.particles.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=m.IsBreaker?23:12;shape.radius=.1f;var pr=a.particles.GetComponent<ParticleSystemRenderer>();
-                if(m.IsBreaker||m.IsVacuum){var source=AutomationModels.Cargo(go.transform);source.name="Hidden particle geometry";source.SetActive(false);pr.renderMode=ParticleSystemRenderMode.Mesh;pr.mesh=source.GetComponent<MeshFilter>().sharedMesh;pr.sharedMaterial=AutomationModels.Finish("Ice");}else pr.sharedMaterial=Resources.Load<Material>("Automation/ThermalVapor");a.particles.Play();
+            if(m.IsRobot){var effect=new GameObject(m.IsVacuum?"Snow suction particles":m.IsBreaker?"Mechanical ice chips":"Thermal hot air");effect.transform.SetParent(a.head==null?go.transform:a.head,false);effect.transform.localPosition=new Vector3(0,0,.95f);a.particles=effect.AddComponent<ParticleSystem>();var main=a.particles.main;main.playOnAwake=false;main.startLifetime=.55f;main.startSpeed=m.IsVacuum?-1.8f:m.IsBreaker?2.3f:1.6f;main.startSize=m.IsBreaker?.07f:.13f;main.maxParticles=40;main.simulationSpace=ParticleSystemSimulationSpace.World;main.gravityModifier=m.IsBreaker?.75f:0;main.startColor=m.IsVacuum?new Color(.92f,.97f,1):m.IsBreaker?new Color(.55f,.8f,.94f):new Color(.98f,.5f,.2f,.24f);var emission=a.particles.emission;emission.rateOverTime=0;var shape=a.particles.shape;shape.shapeType=ParticleSystemShapeType.Cone;shape.angle=m.IsBreaker?23:12;shape.radius=.1f;var pr=a.particles.GetComponent<ParticleSystemRenderer>();
+                if(m.IsBreaker||m.IsVacuum){var source=AutomationModels.Cargo(go.transform);source.name="Hidden particle geometry";source.SetActive(false);pr.renderMode=ParticleSystemRenderMode.Mesh;pr.mesh=source.GetComponent<MeshFilter>().sharedMesh;pr.sharedMaterial=AutomationModels.Finish(m.IsVacuum?"White":"Ice");}else pr.sharedMaterial=Resources.Load<Material>("Automation/ThermalVapor");a.particles.Play();
             }return a;
         }
         static TextMeshPro Text(string name,Transform parent,Vector3 position,float width)
@@ -74,7 +79,8 @@ namespace MeltAntarctica
                 if(m.IsPlant)label+="\n"+m.stock.ToString("F1")+" m³  ·  "+m.energy.ToString("F2")+" kWh\n+"+m.generatedKW.ToString("F0")+" / −"+m.consumedKW.ToString("F0")+" kW";
                 if(a.panel!=null)a.panel.text="ICE "+m.stock.ToString("F1")+" m³\n"+m.energy.ToString("F2")+" kWh\n+"+m.generatedKW.ToString("F0")+" / −"+m.consumedKW.ToString("F0")+" kW";
                 else if(m.IsWater)label+="\n"+m.rawWater.ToString("F0")+" L bruta | "+m.pureWater.ToString("F0")+" L limpa";else if(m.IsRobot)label+="\n"+m.battery.ToString("F2")+" kWh"+(m.IsBreaker?"  ·  "+m.cargo.ToString("F1")+" m³":"");
-                a.label.text=label;if(viewer!=null){a.label.transform.rotation=viewer.transform.rotation;a.label.gameObject.SetActive(Vector3.Distance(viewer.transform.position,m.position)<18);}
+                UpdateWaterVisual(a.go,m,s);
+                a.label.text=label;if(viewer!=null){a.label.transform.rotation=viewer.transform.rotation;a.label.gameObject.SetActive(Vector3.Distance(viewer.transform.position,m.position)<12);}
                 soundCandidates.Add(m);a.previous=a.go.transform.position;
                 if(m.hasArea){if(updateRings||!areas.ContainsKey(m.id))Area(m);}else if(areas.TryGetValue(m.id,out var ring))ring.gameObject.SetActive(false);
             }
@@ -85,19 +91,7 @@ namespace MeltAntarctica
                 if(clip<0){a.sound.Stop();continue;}var sound=AutomationSounds.Clip(clip);if(a.sound.clip!=sound){a.sound.Stop();a.sound.clip=sound;}a.sound.volume=(clip==2?.2f:clip==4||clip==3?.16f:clip==5?.1f:.12f)*effects;if(!a.sound.isPlaying)a.sound.Play();
             }
             var lotsAlive=new HashSet<int>();foreach(var lot in automation.lots){var belt=automation.Find(lot.belt);if(belt==null||belt.packed)continue;lotsAlive.Add(lot.id);if(!cargo.TryGetValue(lot.id,out var visual)){visual=pool.Count>0?pool.Dequeue():AutomationModels.Cargo(transform);visual.SetActive(true);cargo[lot.id]=visual;}visual.transform.position=belt.Point(AutomationPorts.BeltLocal(lot.progress,belt.bend))+Vector3.up*.22f;visual.transform.rotation=Quaternion.Euler(0,belt.yaw+lot.id*31,0);visual.transform.localScale=Vector3.one*(.7f+Mathf.Pow((float)(lot.ice/automation.rules.lotSize),1f/3)*.4f);}
-            SyncConnections(automation);gone.Clear();foreach(var pair in cargo)if(!lotsAlive.Contains(pair.Key)){pair.Value.SetActive(false);if(pool.Count<128)pool.Enqueue(pair.Value);else Destroy(pair.Value);gone.Add(pair.Key);}foreach(int id in gone)cargo.Remove(id);Physics.SyncTransforms();
-        }
-        void SyncConnections(AutomationState automation){
-            var alive=new HashSet<string>();
-            void Link(MachineState m,int id,bool power,int slot){
-                var t=automation.Find(id);if(t==null||t.packed)return;string key=m.id+":"+slot;alive.Add(key);
-                if(!connections.TryGetValue(key,out var line)){var go=new GameObject("Automation connection "+key);go.transform.SetParent(transform,false);line=go.AddComponent<LineRenderer>();line.positionCount=4;line.widthMultiplier=power?.045f:.15f;
-                    if(powerLine==null){powerLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));powerLine.color=new Color(1,.7f,.12f);waterLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));waterLine.color=new Color(.15f,.65f,.95f);}
-                    line.sharedMaterial=power?powerLine:waterLine;connections[key]=line;}
-                Vector3 a=m.position,b=t.position;line.SetPosition(0,a+Vector3.up*.65f);line.SetPosition(1,a+Vector3.up*.19f);line.SetPosition(2,b+Vector3.up*.19f);line.SetPosition(3,b+Vector3.up*.65f);
-            }
-            foreach(var m in automation.machines)if(!m.packed&&m.IsWater){Link(m,m.output,false,0);Link(m,m.alternate,false,1);Link(m,m.plant,true,2);}
-            var gone=new List<string>();foreach(var pair in connections)if(!alive.Contains(pair.Key)){Destroy(pair.Value.gameObject);gone.Add(pair.Key);}foreach(string key in gone)connections.Remove(key);
+            Physics.SyncTransforms();SyncConnections(automation);gone.Clear();foreach(var pair in cargo)if(!lotsAlive.Contains(pair.Key)){pair.Value.SetActive(false);if(pool.Count<128)pool.Enqueue(pair.Value);else Destroy(pair.Value);gone.Add(pair.Key);}foreach(int id in gone)cargo.Remove(id);Physics.SyncTransforms();
         }
         void Area(MachineState m)
         {
@@ -109,7 +103,7 @@ namespace MeltAntarctica
             var text=areaLabels[m.id];text.text=(m.IsBreaker?"EXTRAÇÃO MECÂNICA":"LIMPEZA TÉRMICA")+"  #"+m.id;Vector3 center=m.area;if(Ground(center,out var surface,out _))center=surface;text.transform.position=center+Vector3.up*.4f;if(viewer!=null)text.transform.rotation=viewer.transform.rotation;
         }
         void DestroyActor(Actor a){if(a.belt!=null)Destroy(a.belt);Destroy(a.go);}
-        void OnDestroy(){foreach(var a in actors.Values)if(a.belt!=null)Destroy(a.belt);if(waterLine!=null)Destroy(waterLine);if(powerLine!=null)Destroy(powerLine);if(extractionLine!=null)Destroy(extractionLine);if(cleaningLine!=null)Destroy(cleaningLine);}
+        void OnDestroy(){foreach(var a in actors.Values)if(a.belt!=null)Destroy(a.belt);if(extractionLine!=null)Destroy(extractionLine);if(cleaningLine!=null)Destroy(cleaningLine);}
     }
     public static class AutomationSounds
     {

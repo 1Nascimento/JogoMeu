@@ -1,5 +1,7 @@
 # Arquitetura 0.6
 
+A expansão recebida em 720cc37 usa catálogo de 16 tipos e protocolo 7. No refinamento, `AutomationPlumbing` é a fonte comum dos bocais e traçados para transferência e renderização; `WaterModels` gera os modelos específicos e `PlumbingWorld` cria tubos/colisões. `WaterTick` exige conexão física válida. `Robot` aplica apoio/gravidade antes de pausa/associação e usa somente navegação terrestre. `airborne` permanece apenas para ler estados antigos e é limpo pela autoridade. Campos de save/rede não mudaram nesta correção. O restante descreve a arquitetura base.
+
 ## Origem executada
 
 Beta.unity inicia BetaGame. StartGame cria Expedition, carrega/migra save se solicitado e gera BetaWorld. FrozenLandscape detecta o VolumeWorld e delega a VolumetricLandscape. O caminho antigo de altura permanece apenas para compatibilidade e migração; não é usado pela expedição 0.5. A central/equipamentos continuam em MissionCentral, CentralFinish, EntranceDesign e CommandBench.

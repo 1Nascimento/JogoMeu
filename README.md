@@ -4,6 +4,8 @@ Para abrir e editar em outro computador, consulte [o guia de instalação](Docs/
 
 Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares e derretedor polar. Extração mecânica retira gelo real para energia; o derretedor usa o calor e os relatórios existentes. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
 
+A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial, estação de neve, venda e aspiradores. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
+
 A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades e túneis sem baixar uma coluna inteira; volumes de gelo sem conexão com a rocha/base se desprendem, caem e continuam derretíveis. Neve superficial não sustenta o núcleo e acompanha o material solto ou cai como fragmento próprio. Solo e limites fixos permanecem.
 
 O acabamento distingue neve branca/fosca de gelo glacial azul opaco, incluindo cavidades e fragmentos. Ajustes no Inspector, arquivos e capturas reais: [acabamento das camadas](Docs/FrozenSurface/README.md).
@@ -32,13 +34,13 @@ WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; 
 
 ## Cooperativo e saves
 
-Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 6. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 7. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
 
 Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos, máquinas, vínculos e material em trânsito. Automação é um campo opcional do schema 5. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 
 ## Validação e limites
 
-38 verificações de regras/transporte, 48 testes Edit Mode e 12 Play Mode aprovados; dois testes de automação repetidos em nova sessão do Play Mode. Build Windows sem erros. Capturas reais da operação mostram coleta, descarga, transporte, usinas, recarga e retomada após carregar. Veja [TEST_REPORT.md](TEST_REPORT.md).
+38 verificações de regras/transporte, 62 testes Edit Mode e 14 Play Mode aprovados no refinamento da expansão. A demonstração confirmou 12 conexões físicas e seis robôs no solo, inclusive após salvar/carregar; a operação anterior de extração também passou pela regressão. Build Windows sem erros. Veja [TEST_REPORT.md](TEST_REPORT.md).
 
 Resolução lógica de 1 m com superfície interpolada. Colisões estáticas seguem a malha; fragmentos usam até oito caixas compostas e podem aproximar concavidades. Limites padrão: 48 fragmentos e 1.024 células por peça; trabalho excedente fica em fila sem descartar material. Automação permite 64 máquinas e 256 lotes; navegação local pode exigir preparar passagens. Não houve benchmark de FPS ou playtest humano prolongado. A composição visual dos novos painéis IMGUI ainda requer revisão interativa, pois sua captura em janela oculta retornou preta. Arte e interface continuam de desenvolvimento.
 

@@ -89,10 +89,10 @@ namespace MeltAntarctica
                 }
                 if(machine.IsWater){
                     var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);
-                    var outputs=data.machines.FindAll(m=>m.id!=machine.id&&!m.packed&&Vector3.Distance(m.position,machine.position)<=7&&(m.IsWater||m.IsPlant));
+                    var outputs=data.machines.FindAll(m=>!m.packed&&Vector3.Distance(m.position,machine.position)<=7&&AutomationPlumbing.Compatible(machine,m));
                     if(Button(705,410,450,"Energia: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});
                     if(Button(705,455,450,"Selecionar destino: #"+selectedBelt))selectedBelt=Cycle(selectedBelt,outputs);
-                    if(Button(705,500,220,"Conectar saida #"+machine.output))session.Send(new Command{kind="auto/output",value=machine.id,target=selectedBelt});
+                    if(Button(705,500,220,"Conectar saída #"+machine.output)){var target=data.Find(selectedBelt);if(target!=null&&AutomationPlumbing.TryPath(machine,target,0,world.automation.ConnectionClear,out _,out string reason))session.Send(new Command{kind="auto/output",value=machine.id,target=selectedBelt});else Notify("Sem conexão física livre · selecione um destino ou reposicione");}
                     if(machine.kind==MachineKind.Splitter){if(Button(935,500,220,"Saida 2 #"+machine.alternate))session.Send(new Command{kind="auto/alternate",value=machine.id,target=selectedBelt});if(Button(705,545,220,"Divisao: "+machine.splitPercent+"% / "+(100-machine.splitPercent)+"%"))session.Send(new Command{kind="auto/split",value=machine.id,target=(machine.splitPercent+25)%125});if(Button(935,545,220,machine.splitFallback?"Desvio: ligado":"Desvio: desligado"))session.Send(new Command{kind="auto/fallback",value=machine.id});}
                     if(machine.kind==MachineKind.Seller&&Button(705,545,450,machine.autoSell?"Venda automatica: ligada":"Venda automatica: pausada"))session.Send(new Command{kind="auto/sale",value=machine.id});
                 }

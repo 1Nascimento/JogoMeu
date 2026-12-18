@@ -1,5 +1,19 @@
 # Relatório de testes
 
+## Refinamento da expansão de água — 18-12-2026
+
+Correção sobre o commit 720cc37. Origem runtime atualizada: reservatório alto com visor de nível, purificador com filtros/membranas, câmara térmica, tremonha, terminal, divisor e aspiradores com canister de neve. Tubos com flanges e colisões usam os mesmos bocais/traçados consultados pela transferência. Navegação aérea removida dos seis robôs; estados antigos descem sob gravidade, inclusive pausados e sem associação.
+
+Edit Mode: **62/62** aprovados, incluindo seis casos de recuperação de robôs suspensos sem perda de bateria/carga, quatro orientações de bocais/tangentes e interrupção/conservação de água com caminho bloqueado ou nó recolhido. Testes anteriores de conservação, rede TCP, calor e progressão permaneceram aprovados.
+
+Play Mode final: **14/14** aprovados em sessão separada (09:22:24–09:24:26 UTC). A cena principal da demonstração foi executada por 80 s simulados, com seis robôs apoiados e 12/12 conexões reconstruídas após save/reload. Também há teste de parede física bloqueando todas as rotas possíveis e da conexão voltando a ser válida ao retirar a parede. A operação anterior de compra, extração, esteira, processamento, recarga, calor e reload passou novamente. Malhas, materiais, animações e testes volumétricos existentes passaram. Durante a integração foram corrigidos um falso bloqueio por SphereCast iniciado no próprio bocal, sincronização inicial de colisões e o cruzamento dos dois dutos do divisor. As tentativas anteriores com 11/12 ligações falharam; a execução final com os 14 testes passou.
+
+Build Windows gerada pela Unity 6000.7.0f1 em cópia isolada do projeto; zero erros e 38 verificações BetaTests aprovadas. Executável renderizado com `-captureAutomationRefinement`: produção, purificação e venda reais; 12/12 conexões; seis robôs no solo; conservação do total armazenado ao salvar/carregar. Estoques iniciais da demonstração são finitos e explicam vendas superiores à produção adicional durante o teste. Nenhum save pessoal é sobrescrito. XMLs, resumo e hashes em `Docs/Validation/refinement-*`.
+
+As capturas novas foram inspecionadas: reservatório e purificador lado a lado, bocais/tubos unidos, demais máquinas com silhuetas próprias e veículos com rodas no terreno. As referências do usuário foram preservadas sem edição, mas não têm câmeras idênticas às capturas de diagnóstico. Modelos e materiais são os efetivamente gerados pelo jogo. O último ajuste de captura apenas aponta a câmera para a posição real de cada robô, em vez de enquadrar uma área já vazia após seu deslocamento; não altera a simulação.
+
+Neve, terreno, montanhas, céu, clima, shaders, configuração gráfica global, ferramentas e central sem alterações nesta correção. A modificação preexistente em `.vscode/settings.json` foi preservada. Não houve novo teste de quatro PCs, benchmark de FPS ou avaliação subjetiva do áudio. Colisões são aproximadas, navegação é local e não há simulação de pressão. Detalhes e imagens em `Docs/AutomationRefinement/README.md`.
+
 ## Automação glacial — 0.6 / 17-12-2026
 
 Unity 6000.7.0f1, Windows x64, mesma cena Beta. Validação feita numa cópia isolada do projeto, preservando a instância original do Editor e as alterações existentes do usuário. Executável final copiado para Builds/Windows. Build Succeeded, zero erros, 191.477.650 bytes; 38 verificações BetaTests aprovadas. Hashes em Docs/Validation/automation-build-hashes.json.

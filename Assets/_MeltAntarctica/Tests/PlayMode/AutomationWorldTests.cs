@@ -7,6 +7,19 @@ namespace MeltAntarctica.Tests
 {
     public class AutomationWorldTests
     {
+        [UnityTest] public IEnumerator DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload()
+        {
+            var game=new GameObject("Grounded water automation integration").AddComponent<BetaGame>();yield return game.RefinementScenario(false);Assert.IsTrue(game.RefinementPassed);
+            Assert.AreEqual(12,game.world.automation.PhysicalConnectionCount);
+            foreach(var actor in game.world.GetComponentsInChildren<AutomationActor>())foreach(var t in actor.GetComponentsInChildren<Transform>(true))Assert.AreNotEqual("Fan propulsion rotor",t.name);
+            foreach(var link in game.world.automation.GetComponentsInChildren<AutomationConnectionActor>()){Assert.IsNotNull(link.GetComponentInChildren<MeshFilter>());Assert.IsNotNull(link.GetComponentInChildren<CapsuleCollider>());}
+        }
+        [UnityTest] public IEnumerator HydraulicRoutingRejectsAnActualWallAndUsesTheSameSocketPathAsRendering()
+        {
+            var root=new GameObject("Physical route test");var world=root.AddComponent<AutomationWorld>();var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);wall.name="Hydraulic test wall";wall.transform.position=new Vector3(2.75f,2,100);wall.transform.localScale=new Vector3(1,5,8);Physics.SyncTransforms();
+            var a=new MachineState{id=1,kind=MachineKind.Tank,packed=false,position=new Vector3(0,.16f,100)};var b=new MachineState{id=2,kind=MachineKind.Tank,packed=false,position=new Vector3(5.5f,.16f,100)};
+            Assert.IsFalse(AutomationPlumbing.TryPath(a,b,0,world.ConnectionClear,out _,out _));wall.SetActive(false);Physics.SyncTransforms();Assert.IsTrue(AutomationPlumbing.TryPath(a,b,0,world.ConnectionClear,out var path,out _));var mesh=AutomationModels.Connection(root.transform,path,true);Assert.IsNotNull(mesh.GetComponentInChildren<MeshFilter>());Assert.AreEqual(AutomationPlumbing.Outlet(a),path[0]);Assert.AreEqual(AutomationPlumbing.Input(b,a),path[path.Length-1]);Object.Destroy(root);Object.Destroy(wall);yield return null;
+        }
         [UnityTest] public IEnumerator MainSceneOperationSurvivesWorldReconstruction()
         {
             var game=new GameObject("Automation full runtime integration").AddComponent<BetaGame>();yield return game.AutomationScenario(false);

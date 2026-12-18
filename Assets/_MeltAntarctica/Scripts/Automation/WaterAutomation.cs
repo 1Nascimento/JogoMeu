@@ -5,48 +5,21 @@ namespace MeltAntarctica
 {
     public sealed partial class AutomationEngine
     {
-        bool FindAirWork(MachineState m,bool sector)
+        bool FindGroundArea(MachineState m)
         {
-            var v=game.state.volume;float best=float.MaxValue;Vector3 chosen=default;bool found=false;
-            int step=sector?4:1;
-            int minX=sector?1:Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),1,190);
-            int maxX=sector?190:Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),1,190);
-            int minZ=sector?1:Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),1,190);
-            int maxZ=sector?190:Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),1,190);
-            for(int z=minZ;z<=maxZ;z+=step)for(int x=minX;x<=maxX;x+=step){
-                if(!sector&&FlatDistance(VolumeWorld.Center(VolumeWorld.Id(x,0,z)),m.area)>m.areaRadius)continue;
-                for(int y=VolumeWorld.NY-1;y>=0;y--){int id=VolumeWorld.Id(x,y,z);var mass=v.Get(id);if(mass.Total<=.001f)continue;
-                    Vector3 p=VolumeWorld.Center(id);if(!game.state.secondRegion&&(VolumeWorld.Region(id)==1||Mathf.Abs(p.z-IceLandscape.Border)<7))break;
-                    if(m.IsVacuum&&mass.snow<=.001f)break;
-                    bool reserved=State.machines.Exists(other=>other.id!=m.id&&other.IsRobot&&!other.packed&&other.on&&(other.mode==MachineMode.Travel||other.mode==MachineMode.Working)&&Vector3.Distance(other.target,p)<2);
-                    if(reserved)break;
-                    float cost=Vector3.Distance(m.position,p)+(m.IsBreaker&&mass.snow>0?3:0);if(cost<best){best=cost;chosen=p;found=true;}break;
-                }
+            // Search nearby material at wheel-accessible height, not the mountain tops.
+            var candidates=new System.Collections.Generic.List<Vector3>();var volume=game.state.volume;
+            var grid=VolumeWorld.Grid(Mathf.Max(0,VolumeWorld.At(new Vector3(m.position.x,0,m.position.z))));
+            for(int z=Mathf.Max(1,grid.z-24);z<=Mathf.Min(190,grid.z+24);z+=4)
+            for(int x=Mathf.Max(1,grid.x-24);x<=Mathf.Min(190,grid.x+24);x+=4)
+            for(int y=Mathf.Max(0,Mathf.FloorToInt(m.position.y-.5f));y<=Mathf.Min(VolumeWorld.NY-1,Mathf.CeilToInt(m.position.y+3));y++){
+                int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if(mass.Total<=.001f||m.IsVacuum&&mass.snow<=.001f||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;
+                var p=VolumeWorld.Center(id);if(FlatDistance(m.position,p)>26)continue;candidates.Add(p);break;
             }
-            if(!found)return false;
-            if(sector){m.area=chosen;m.areaRadius=6;m.hasArea=true;}
-            m.target=chosen;m.goal=chosen+Vector3.up*1.9f;m.airborne=true;var route=Cache(m);route.path=null;route.flightPlanned=false;Status(m,MachineMode.Travel,"Superficie superior localizada");return true;
-        }
-        bool FlyMove(MachineState m,Vector3 destination,float dt)
-        {
-            var s=Spec(m);var route=Cache(m);Vector3 delta=destination-m.position;
-            if(delta.magnitude<.18f){m.position=destination;route.flightPlanned=false;return true;}
-            if(m.battery<=.000001f){Status(m,MachineMode.NoEnergy,"Sem bateria");return false;}
-            if(!route.flightPlanned||Vector3.Distance(route.flightGoal,destination)>.25f){
-                route.flightGoal=destination;route.flightHeight=Mathf.Max(m.position.y,destination.y)+1.8f;
-                int samples=Mathf.Clamp(Mathf.CeilToInt(FlatDistance(m.position,destination)/3),1,80);
-                for(int i=0;i<=samples;i++){Vector3 sample=Vector3.Lerp(m.position,destination,i/(float)samples);if(sample.z>=IceLandscape.Front)route.flightHeight=Mathf.Max(route.flightHeight,game.state.volume.SurfaceHeight(sample.x,sample.z)+2.3f);}
-                route.flightPlanned=true;
-            }
-            Vector3 waypoint=destination;
-            if(FlatDistance(m.position,destination)>.15f){if(m.position.y<route.flightHeight-.12f)waypoint=new Vector3(m.position.x,route.flightHeight,m.position.z);else waypoint=new Vector3(destination.x,route.flightHeight,destination.z);}
-            Vector3 next=Vector3.MoveTowards(m.position,waypoint,s.speed*dt);float distance=Vector3.Distance(m.position,next);
-            bool blocked=sceneClear!=null&&!sceneClear(m.position,next,s.radius,m.id)||game.state.volume.SampleDensity(next+Vector3.up*.5f)>=.5f;
-            foreach(var other in State.machines)if(other.IsRobot&&!other.packed&&other.id!=m.id&&Vector3.Distance(other.position,next)<s.radius+Spec(other).radius&&Vector3.Distance(other.position,next)<Vector3.Distance(other.position,m.position))blocked=true;
-            if(blocked){route.flightPlanned=false;Status(m,MachineMode.Blocked,"Voo bloqueado - recalculando");return false;}
-            float need=distance/s.speed*s.driveKW*1.25f/3600;if(need>m.battery){Status(m,MachineMode.NoEnergy,"Sem bateria");return false;}
-            Use(m,need);m.position=next;m.airborne=true;m.animation=(m.animation+distance)%10000;
-            if(FlatDistance(next,destination)>.2f)m.yaw=Mathf.Repeat(Mathf.Atan2(delta.x,delta.z)*Mathf.Rad2Deg,360);return false;
+            candidates.Sort((a,b)=>FlatDistance(m.position,a).CompareTo(FlatDistance(m.position,b)));
+            var oldArea=m.area;float oldRadius=m.areaRadius;bool oldMarked=m.hasArea;var tried=new System.Collections.Generic.List<Vector3>();
+            foreach(var p in candidates){if(tried.Exists(a=>FlatDistance(a,p)<6))continue;tried.Add(p);m.area=p;m.areaRadius=6;m.hasArea=true;if(FindGroundWork(m))return true;if(tried.Count>=8)break;}
+            m.area=oldArea;m.areaRadius=oldRadius;m.hasArea=oldMarked;return false;
         }
         MachineState IceReceiver(MachineState belt){var ids=new System.Collections.Generic.HashSet<int>();var n=belt;while(n!=null&&!n.packed&&n.on&&ids.Add(n.id)){if(n.AcceptsIce)return n;if(n.kind!=MachineKind.Belt)return null;n=State.Find(n.next);}return null;}
         bool ApplyWater(Worker worker,MachineState m,Command c)
@@ -61,11 +34,7 @@ namespace MeltAntarctica
             if(c.kind!="auto/output"&&c.kind!="auto/alternate")return false;
             if(c.target==0){if(c.kind=="auto/output")m.output=0;else m.alternate=0;return true;}
             if(target==null||target.packed||target.id==m.id||!Own(worker,target)||Vector3.Distance(m.position,target.position)>7)return false;
-            bool compatible=m.kind==MachineKind.SnowStation?target.kind==MachineKind.WaterMelter:
-                m.kind==MachineKind.Splitter?target.IsPlant||target.kind==MachineKind.WaterMelter:
-                m.kind==MachineKind.WaterMelter||m.kind==MachineKind.Tank||m.kind==MachineKind.Pipe||m.kind==MachineKind.Purifier?
-                target.kind==MachineKind.Pipe||target.kind==MachineKind.Tank||target.kind==MachineKind.Purifier||target.kind==MachineKind.Seller:false;
-            if(!compatible||c.kind=="auto/alternate"&&m.kind!=MachineKind.Splitter)return false;
+            if(c.kind=="auto/alternate"&&m.kind!=MachineKind.Splitter||!AutomationPlumbing.TryPath(m,target,c.kind=="auto/alternate"?1:0,connectionClear,out _,out _))return false;
             var cursor=target;for(int i=0;i<64&&cursor!=null;i++){if(cursor.id==m.id)return false;cursor=State.Find(cursor.output);}
             if(cursor!=null)return false;
             if(c.kind=="auto/output")m.output=target.id;else m.alternate=target.id;return true;
@@ -78,7 +47,7 @@ namespace MeltAntarctica
             if(p.energy-need<Mathf.Min(.12f,Spec(p).energy*.1f)||p.consumedKW+kw>Spec(p).outputKW)return false;
             p.energy-=need;p.consumedKW+=kw;m.consumedKW+=kw;State.spentEnergy+=need;return true;
         }
-        MachineState WaterTarget(MachineState m,int id){var t=State.Find(id);return t!=null&&!t.packed&&t.on&&Vector3.Distance(m.position,t.position)<=7?t:null;}
+        MachineState WaterTarget(MachineState m,int id){var t=State.Find(id);return t!=null&&t.on&&AutomationPlumbing.TryPath(m,t,id==m.alternate?1:0,connectionClear,out _,out _)?t:null;}
         double WaterCapacity(MachineState m)=>m.kind==MachineKind.WaterMelter?3000:Spec(m).stock;
         double WaterRoom(MachineState t,bool pure)
         {
@@ -105,6 +74,7 @@ namespace MeltAntarctica
             foreach(var m in State.machines){if(!m.IsWater||m.packed)continue;
                 m.consumedKW=0;m.mode=MachineMode.Waiting;m.message=m.on?"Aguardando recursos ou energia":"Pausado";if(!m.on)continue;
                 var s=Spec(m);var target=WaterTarget(m,m.output);
+                if(m.output!=0&&target==null){m.message="Saída desconectada ou tubulação obstruída";m.mode=MachineMode.Blocked;}
                 switch(m.kind){
                     case MachineKind.SnowStation:
                         if(target!=null&&target.kind==MachineKind.WaterMelter){double n=Math.Min(m.snowStock,Math.Min(s.processRate*dt,Math.Max(0,Spec(target).stock-target.snowStock-target.stock)));if(n>0&&WaterPower(m,dt,s.workKW)){m.snowStock-=n;target.snowStock+=n;Active(m,"Descarregando neve",dt);}}break;

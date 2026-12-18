@@ -1,0 +1,12 @@
+Melt Antarctica — water/robot refinement, 2026-12-18
+Unity 6000.7.0f1; executed Beta scene via -captureAutomationRefinement.
+Diagnostic demo only; no personal save overwritten.
+
+REFINEMENT_RESULT True links=12/12 produced=8703,92614711775 purified=4402,76664956953 sold=9874,72972312818 groundedRobots=6 reload=True
+
+Inspected actual tank, purifier, water front, snow station, seller, grounded breaker and advanced vacuum, and after-reload PNGs.
+References supplied by user are archived unedited; camera framing differs from diagnostic captures.
+Exact same socket path is used by rendered pipe walls/capsules and authoritative transfer.
+62/62 EditMode, 14/14 PlayMode; repeat demo PlayMode 1/1 passed after reconnect repair.
+Last build changes only diagnostic camera framing; same gameplay source as full PlayMode suite.
+No pressure simulation, FPS benchmark, four-PC test or subjective audio assessment in this revision.

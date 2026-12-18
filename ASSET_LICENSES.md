@@ -4,6 +4,8 @@ Nenhum modelo, textura, áudio ou código extraído de jogos de referência foi 
 
 ## Automação glacial 0.6
 
+Refinamento da expansão de água: `WaterModels.cs` cria reservatório, purificador, tremonha, câmara térmica, terminal de venda, divisor, conexões flangeadas e canister de neve com geometria original. `AutomationPlumbing`/`PlumbingWorld` geram tubos e curvas próprias com os materiais/texturas já existentes do projeto. Nenhum asset, fonte, gravação ou pacote externo adicionado. As imagens em `Docs/AutomationRefinement/reference-*.png` são referências fornecidas pelo usuário; as demais são capturas reais do jogo durante a validação.
+
 `AutomationModels.cs` gera seis modelos 3D originais: usinas, quebradores, esteira reta/curva e derretedor. Malhas, silhuetas, peças, UVs e animações são do projeto. `Editor/AutomationAssets.cs` gera os onze conjuntos PNG base/normal/mask, seis ícones de equipamento e máscara HotAir em `Resources/Automation`. Os materiais URP e a configuração Catalog são incluídos e usados na geração runtime. `AutomationSounds` sintetiza sete clipes espaciais originais, sem amostras/gravações externas. As capturas PNG e WAV em `Docs/Automation` vêm da execução diagnóstica do jogo. Nenhum asset, fonte, pacote, ferramenta paga ou licença externa nova foi adicionado. Texto 3D utiliza a fonte Liberation Sans já licenciada abaixo.
 
 | Recurso | Origem | Condição |

@@ -1,5 +1,9 @@
 # Histórico
 
+## Refinamento da expansão de água
+
+Reservatório cilíndrico com escada/visor, purificador de membranas, câmara térmica horizontal, tremonha, terminal de medição, divisor em dois braços e canister de neve dos aspiradores substituem os recipientes genéricos. Tubos com bocais, curvas, flanges e colisões substituem linhas ilustrativas; transferência depende do mesmo caminho físico desobstruído. Corrigidas colisões de esteira indevidamente aplicadas aos módulos de tubo. Removida navegação aérea dos seis robôs; seleção de trabalho e deslocamento usam o solo, e saves antigos suspensos descem sem perder carga/bateria. Cena, operação, obstrução e save/reload validados, com capturas e regressão.
+
 ## 0.6 — automação glacial
 
 Integradas usinas básica/avançada, quebradores básico/avançado, esteira modular reta/curva e um derretedor. Compra na central, prévia de posicionamento, associação explícita, áreas, navegação, extração mecânica real, caçambas, lotes, processamento, energia kW/kWh, filas físicas de recarga, recuperação manual, pausa e reposicionamento com recursos preservados. Extração e calor possuem contabilidade separada. Carga inicial concedida uma única vez; dinheiro infinito não fornece energia/material.
