@@ -1,5 +1,7 @@
 # Melt Antarctica · desenvolvimento 0.6
 
+Para abrir e editar em outro computador, consulte [o guia de instalação](Docs/OPEN_ON_ANOTHER_PC.md). O repositório contém o projeto Unity; a build Windows e o pacote completo de transferência ficam nos downloads de Releases.
+
 Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares e derretedor polar. Extração mecânica retira gelo real para energia; o derretedor usa o calor e os relatórios existentes. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
 
 A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades e túneis sem baixar uma coluna inteira; volumes de gelo sem conexão com a rocha/base se desprendem, caem e continuam derretíveis. Neve superficial não sustenta o núcleo e acompanha o material solto ou cai como fragmento próprio. Solo e limites fixos permanecem.
