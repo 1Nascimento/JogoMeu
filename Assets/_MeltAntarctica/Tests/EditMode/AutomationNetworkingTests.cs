@@ -21,5 +21,21 @@ namespace MeltAntarctica.Tests
                 foreach(var peer in new[]{a,b,c}){Assert.AreEqual(3,peer.snapshot.automation.machines.Count);Assert.AreEqual(2.5,peer.snapshot.automation.Find(plant.id).stock);Assert.AreEqual(1.125,peer.snapshot.automation.Find(robot.id).cargo);Assert.AreEqual(.375,peer.snapshot.automation.lots[0].ice);Assert.AreEqual(.37f,peer.snapshot.automation.lots[0].progress);Assert.AreEqual(plant.id,peer.snapshot.automation.Find(robot.id).plant);Assert.IsTrue(peer.snapshot.automation.Find(robot.id).hasArea);}
             }
         }
+        [Test] public void ClientsShareACannonThroughTheHostAndSeeItsAimAndPriority()
+        {
+            using(var host=new LanSession())using(var a=new LanSession())using(var b=new LanSession()){
+                var game=new Expedition();game.state.volume=new VolumeWorld(new ThermalRules(),true);game.AddPlayer(0);game.state.automation=new AutomationState();host.Host(game,true,0);a.Join("127.0.0.1",host.BoundPort);b.Join("127.0.0.1",host.BoundPort);
+                int frame=0;void Pump(int count){for(int i=0;i<count;i++){float time=frame++*.05f;host.Pump(time);a.Pump(time);b.Pump(time);Thread.Sleep(2);}}
+                Pump(70);Assert.AreEqual(3,game.state.players.Length);var owner=game.Player(0);owner.position=CentralLayout.Position(CentralStation.Shop);game.InfiniteMoney=true;
+                Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.AdvancedThermalCannon}));var cannon=game.state.automation.machines[0];cannon.packed=false;cannon.position=new Vector3(0,.16f,18);
+                Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.Plant}));var plant=game.state.automation.machines[1];plant.packed=false;plant.position=new Vector3(0,.16f,8);plant.energy=4;plant.seedGranted=true;cannon.plant=plant.id;
+                game.Player(1).position=game.Player(2).position=cannon.position+new Vector3(0,1,-1.5f);
+                a.Send(new Command{kind="auto/operate",value=cannon.id});Pump(20);Assert.AreEqual(2,cannon.operatorSlot,"A teammate may operate the host's cannon");
+                b.Send(new Command{kind="auto/operate",value=cannon.id});b.Send(new Command{kind="auto/aim",value=cannon.id,yaw=90,pitch=10});b.Send(new Command{kind="auto/priority",value=cannon.id,target=1});Pump(20);
+                Assert.AreEqual(2,cannon.operatorSlot,"Second operator refused");Assert.AreEqual(0,cannon.priority,"Only the owner configures priority");
+                a.Send(new Command{kind="auto/aim",value=cannon.id,yaw=90,pitch=10});Pump(10);game.Automation.Tick(3);Assert.IsTrue(game.Apply(0,new Command{kind="auto/priority",value=cannon.id,target=1}));Pump(30);
+                foreach(var peer in new[]{a,b}){var seen=peer.snapshot.automation.Find(cannon.id);Assert.AreEqual(2,seen.operatorSlot);Assert.AreEqual(90,seen.aimYaw,1);Assert.AreEqual(1,seen.priority);}
+            }
+        }
     }
 }

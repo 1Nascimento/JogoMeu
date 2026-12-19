@@ -2,9 +2,9 @@
 
 Para abrir e editar em outro computador, consulte [o guia de instalação](Docs/OPEN_ON_ANOTHER_PC.md). O repositório contém o projeto Unity; a build Windows e o pacote completo de transferência ficam nos downloads de Releases.
 
-Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares e derretedor polar. Extração mecânica retira gelo real para energia; o derretedor usa o calor e os relatórios existentes. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
+Automação glacial integrada: duas usinas, quebradores básico e avançado, esteiras modulares, drones térmicos com estações de recarga e canhões térmicos (básico manual, avançado manual ou automático). A extração mecânica retira gelo real para energia. Drones e canhões derretem o terreno e rendem dinheiro e progresso pelos relatórios, nunca gelo ou água. As áreas de trabalho são marcadas no mapa (M), cada máquina com um raio máximo, e a energia segue prioridades configuráveis (alta, média, baixa) no painel B. Canhões são operados com G. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
 
-A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial alimentado por gelo, venda, quebradores e derretedores. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
+A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial alimentado por gelo, venda, quebradores, drones, estações e canhões. Na demonstração, F4 alterna entre energia infinita e a energia real das usinas. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
 
 **Venda de água manual:** aproxime-se do terminal, abra **B**, selecione-o e clique em **Vender lote disponível**. Somente o lote autorizado será vendido; novas entradas ficam armazenadas. Sem autorização de venda, a água permanece armazenada. A demonstração usa a mesma regra.
 
