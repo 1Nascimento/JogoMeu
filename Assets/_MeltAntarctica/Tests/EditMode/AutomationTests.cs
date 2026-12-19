@@ -85,6 +85,18 @@ namespace MeltAntarctica.Tests
             var s=g.state.automation;Assert.IsTrue(charged,"No recharge: "+chain.breaker.message);Assert.IsTrue(collected,"No extraction: "+chain.breaker.message);Assert.IsTrue(transit,"No delivery: "+chain.breaker.message);Assert.Greater(s.processedIce,0);Assert.Greater(s.generatedEnergy,0);Assert.AreEqual(0,g.Player(0).meltedVolume);
             double material=chain.plant.stock+chain.breaker.cargo+s.processedIce;foreach(var lot in s.lots)material+=lot.ice;Assert.AreEqual(s.extractedIce,material,.0005);Assert.AreEqual(initialEnergy+s.generatedEnergy,chain.plant.energy+chain.breaker.battery+s.spentEnergy,.002);
         }
+        [Test] public void BreakerDigsThroughSnowCoverAndCollectsOnlyTheIceBeneath()
+        {
+            var g=Fixture();
+            // Ice core fully wrapped by snow-only cells: no ice face is exposed.
+            for(int z=32;z<=38;z++)for(int x=92;x<=99;x++)for(int y=0;y<=2;y++){bool core=z>32&&z<38&&x>92&&x<99&&y<2;g.state.volume.Set(VolumeWorld.Id(x,y,z),core?new FrozenMass(1,0):new FrozenMass(0,1),false);}
+            for(int z=20;z<=40;z++)for(int x=86;x<=106;x++)if(z<32||z>38||x<92||x>99)for(int y=0;y<=2;y++)Assert.AreEqual(0,g.state.volume.Get(x,y,z).Total);
+            var chain=Chain(g);bool cleared=false,collected=false;
+            for(int i=0;i<6000&&!collected;i++){g.Tick(.1f);cleared|=g.state.automation.discardedSnow>0;collected|=g.state.automation.extractedIce>0;}
+            Assert.IsTrue(cleared,"Snow cover was not removed: "+chain.breaker.message);Assert.IsTrue(collected,"Buried ice was not collected: "+chain.breaker.message);
+            Assert.AreEqual(g.state.automation.extractedIce,chain.breaker.cargo+chain.plant.stock+g.state.automation.processedIce+LotIce(g),.0005,"Only ice enters the cargo chain");
+        }
+        static double LotIce(Expedition g){double t=0;foreach(var lot in g.state.automation.lots)t+=lot.ice;return t;}
         [Test] public void BrokenAndPackedConveyorsPreserveTransitCargo()
         {
             var g=Fixture();var c=Chain(g);g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.3f,progress=.6f});c.belt.next=0;g.Automation.Tick(10);Assert.AreEqual(.6f,g.state.automation.lots[0].progress);c.belt.packed=true;g.Automation.Tick(10);Assert.AreEqual(.3f,g.state.automation.lots[0].ice);

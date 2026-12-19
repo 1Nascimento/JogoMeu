@@ -219,10 +219,10 @@ namespace MeltAntarctica
             {Status(m,MachineMode.Travel,"Indo à face acessível");if(!Move(m,m.goal,dt)){if(m.mode==MachineMode.Blocked){route.nextSearch=clock+.5f;route.avoidTarget=m.target;route.avoidUntil=clock+8;route.workChoices=null;}return;}}
             Vector3 origin=m.position+Vector3.up*.95f,dir=(m.target-origin).normalized;m.yaw=Mathf.Repeat(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,360);if(Vector3.Distance(origin,m.target)>3.5f){Status(m,MachineMode.Idle,"Procurando outra face");return;}
             float available=Mathf.Max(0,m.battery-Reserve(m,plant)),active=Mathf.Min(dt,available*3600/s.workKW);if(active<=0){Status(m,MachineMode.Returning,"Reserva para retorno");return;}
-            game.state.volume.heatingPlayer=m.owner;float removed=0;
-            if(m.IsBreaker){var amount=game.state.volume.Extract(origin,dir,3.5f,s.workPower*active,(float)(s.cargo-m.cargo),game.state.secondRegion,game.HeatObstacle,false,WorkMask(m));m.cargo+=amount.ice;State.extractedIce+=amount.ice;State.discardedSnow+=amount.snow;removed=amount.Total;}
+            game.state.volume.heatingPlayer=m.owner;float removed=0,lastIce=0;
+            if(m.IsBreaker){var amount=game.state.volume.Extract(origin,dir,3.5f,s.workPower*active,(float)(s.cargo-m.cargo),game.state.secondRegion,game.HeatObstacle,false,WorkMask(m));m.cargo+=amount.ice;State.extractedIce+=amount.ice;State.discardedSnow+=amount.snow;removed=amount.Total;lastIce=amount.ice;}
             else {removed=game.state.volume.Heat(origin,dir,3.5f,.75f,Mathf.Min(s.workPower,game.tools[4].power*.65f)*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m));var owner=game.Player(m.owner)??game.Player(0);if(owner!=null)owner.meltedVolume+=removed;}
-            if(removed>0){route.emptyAttempts=0;Use(m,s.workKW*active/3600);Status(m,MachineMode.Working,m.IsBreaker?"Quebrando e coletando gelo":"Derretendo superfície visível");}
+            if(removed>0){route.emptyAttempts=0;Use(m,s.workKW*active/3600);Status(m,MachineMode.Working,!m.IsBreaker?"Derretendo superfície visível":lastIce>0?"Quebrando e coletando gelo":"Removendo neve do caminho");}
             else {if(++route.emptyAttempts>=2){route.avoidTarget=m.target;route.avoidUntil=clock+12;route.emptyAttempts=0;route.workChoices=null;}Status(m,MachineMode.Idle,"Reposicionando cabeçote");route.nextSearch=clock+.4f;route.path=null;}
         }
         bool FindWork(MachineState m)
@@ -248,14 +248,22 @@ namespace MeltAntarctica
                 for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
                     if(FlatDistance(VolumeWorld.Center(VolumeWorld.Id(x,0,z)),m.area)>m.areaRadius)continue;
                     for(int y=0;y<VolumeWorld.NY;y++){
-                        int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if(mass.Total<=0||m.IsBreaker&&mass.ice<=0||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;exists=true;
+                        int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if(mass.Total<=0||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;if(!m.IsBreaker||mass.ice>0)exists=true;
                         Vector3 point=VolumeWorld.Center(id);if(point.y<m.position.y-.5f||point.y>m.position.y+3.1f)continue;
-                        int neighbor=VolumeWorld.At(point+p);if(neighbor>=0&&volume.Get(neighbor).Total>0)continue;Candidate(point,p);
+                        int neighbor=VolumeWorld.At(point+p);if(neighbor>=0&&volume.Get(neighbor).Total>0)continue;
+                        // Breakers dig through snow that covers ice (discarding it) but
+                        // never adopt snow far from any ice as work.
+                        if(m.IsBreaker&&mass.ice<=0&&!IceNear(volume,x,y,z))continue;Candidate(point,p);
                     }
                 }
             }
             foreach(var f in volume.fragments){int budget=160;foreach(int id in f.cells.Keys){if(--budget<0)break;Vector3 p=f.ToWorld(VolumeWorld.Center(id));if(FlatDistance(p,m.area)>m.areaRadius)continue;exists=true;Vector3 n=m.position-p;n.y=0;if(n.sqrMagnitude<.01f)n=Vector3.back;Candidate(p,n.normalized);}}
             return ResolveGroundWork(m,choices,exists);
+        }
+        static bool IceNear(VolumeWorld volume,int x,int y,int z)
+        {
+            for(int k=Mathf.Max(0,z-2);k<=Mathf.Min(VolumeWorld.NZ-1,z+2);k++)for(int j=Mathf.Max(0,y-2);j<=Mathf.Min(VolumeWorld.NY-1,y+2);j++)for(int i=Mathf.Max(0,x-2);i<=Mathf.Min(VolumeWorld.NX-1,x+2);i++)if(volume.Get(i,j,k).ice>0)return true;
+            return false;
         }
         bool ResolveGroundWork(MachineState m,List<(Vector3 target,Vector3 stand,float cost)> choices,bool exists)
         {
