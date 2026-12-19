@@ -25,6 +25,35 @@ namespace MeltAntarctica
             Debug.Log("SNOW_SLOPE face="+bx+","+bz+" drop="+best+" top="+top+" moved="+(v.snowMovedVolume-moved0).ToString("F1")+" awake="+v.SnowAwake);
             if(v.snowMovedVolume-moved0<3)throw new Exception("Snow on the undercut face did not move");
         }
+        void CaptureJpg(string path,int w,int h)
+        {
+            var target=new RenderTexture(w,h,24);target.Create();
+            var request=new UnityEngine.Rendering.RenderPipeline.StandardRequest{destination=target};UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(view,request);
+            var previous=RenderTexture.active;RenderTexture.active=target;var output=new Texture2D(w,h,TextureFormat.RGB24,false);output.ReadPixels(new Rect(0,0,w,h),0,0);output.Apply();
+            File.WriteAllBytes(path,output.EncodeToJPG(82));RenderTexture.active=previous;target.Release();Destroy(target);Destroy(output);
+        }
+        // Records a frame sequence of a player-style beam carving under a snowy mountain face, for review.
+        public IEnumerator SnowSlopeRecording(){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics/frames");if(Directory.Exists(directory))Directory.Delete(directory,true);Directory.CreateDirectory(directory);
+            int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
+            int bx=-1,bz=-1,best=0;for(int z=34;z<90;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            int top=Top(bx,bz);Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
+            var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-12,3,-7);view.transform.position=eye;view.transform.LookAt(look);
+            int lowest=Mathf.Max(0,top-best+1);var origin=Cell(bx-4,lowest+1,bz);
+            var beamGo=new GameObject("Recording beam");var beam=beamGo.AddComponent<LineRenderer>();beam.material=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));beam.material.color=new Color(1,.55f,.15f);beam.startWidth=.12f;beam.endWidth=.3f;beam.positionCount=2;beam.enabled=false;
+            int frame=0;void Shot(){CaptureJpg(Path.Combine(directory,"f"+(frame++).ToString("000")+".jpg"),960,540);}
+            for(int i=0;i<6;i++){yield return null;Shot();}
+            for(int i=0;i<120;i++){
+                float melted=v.Heat(origin,Vector3.right,9,1.4f,4,false);beam.enabled=true;beam.SetPosition(0,origin+new Vector3(-1.5f,-.4f,0));beam.SetPosition(1,v.Trace(origin,Vector3.right,9,out var hit,out _)?hit:origin+Vector3.right*9);
+                g.Tick(.1f);world.landscape.Sync(g.state);yield return null;if(i<70||i%3==0)Shot();
+            }
+            beam.enabled=false;
+            for(int i=0;i<200&&(v.SnowAwake>0||i<20);i++){g.Tick(.1f);world.landscape.Sync(g.state);yield return null;Shot();}
+            world.landscape.Sync(g.state,true);for(int i=0;i<8;i++){yield return null;Shot();}
+            Destroy(beamGo);Debug.Log("SNOW_REC frames="+frame+" moved="+v.snowMovedVolume.ToString("F1"));
+        }
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
         public IEnumerator SnowLabScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
