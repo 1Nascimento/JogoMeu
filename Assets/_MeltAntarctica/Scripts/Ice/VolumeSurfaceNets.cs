@@ -16,8 +16,8 @@ namespace MeltAntarctica
         {
             public bool busy;public float[] raw,passX,passY,density;public int[] cellVertex,remap;public Vector3[] next,normals;public readonly float[] cornerDensity=new float[8];
             public readonly List<Vector3> positions=new List<Vector3>(),original=new List<Vector3>(),vertices=new List<Vector3>(),outputNormals=new List<Vector3>(),coordinates=new List<Vector3>();
-            public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
-            public void Clear(){positions.Clear();original.Clear();vertices.Clear();outputNormals.Clear();coordinates.Clear();quads.Clear();colors.Clear();indices.Clear();}
+            public readonly List<Vector2> coverage=new List<Vector2>();public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
+            public void Clear(){positions.Clear();original.Clear();vertices.Clear();outputNormals.Clear();coordinates.Clear();quads.Clear();coverage.Clear();colors.Clear();indices.Clear();}
         }
         [ThreadStatic] static Workspace scratch;
         static T[] Buffer<T>(ref T[] data,int count){if(data==null||data.Length<count){int capacity=256;while(capacity<count)capacity*=2;data=new T[capacity];}return data;}
@@ -97,15 +97,16 @@ namespace MeltAntarctica
             foreach(var q in quads){Accumulate(q.a,q.b,q.c);Accumulate(q.a,q.c,q.d);}
             var vertices=work.vertices;var outputNormals=work.outputNormals;var coordinates=work.coordinates;var colors=work.colors;var indices=work.indices;
             var remap=Buffer(ref work.remap,positions.Count);Array.Fill(remap,-1,0,positions.Count);
+            Func<int,FrozenMass> materialFetch=fetch??world.Get;
             int Vertex(int i){
                 if(remap[i]>=0)return remap[i];Vector3 p=positions[i];int output=vertices.Count;remap[i]=output;
                 vertices.Add(p-offset);coordinates.Add(p);outputNormals.Add(normals[i].normalized);
-                var mass=world.SampleMass(p,fetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));return output;
+                var mass=world.SampleMass(p,materialFetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));work.coverage.Add(new Vector2(world.SurfaceSnowCoverage(p,normals[i].normalized,materialFetch),1));return output;
             }
             void Triangle(int a,int b,int c){if(Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]).sqrMagnitude<1e-12f)return;indices.Add(Vertex(a));indices.Add(Vertex(b));indices.Add(Vertex(c));}
             foreach(var q in quads)if(q.owned){Triangle(q.a,q.b,q.c);Triangle(q.a,q.c,q.d);}
             var mesh=destination??new Mesh{name="Rounded continuous frozen surface",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};if(destination!=null)mesh.Clear();
-            mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,coordinates);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
+            mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,coordinates);mesh.SetUVs(1,work.coverage);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
             }finally{work.busy=false;}
         }
     }

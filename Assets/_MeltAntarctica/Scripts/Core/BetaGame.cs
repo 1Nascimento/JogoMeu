@@ -23,7 +23,7 @@ namespace MeltAntarctica
         PersonalSettings settings=new PersonalSettings();
         string panel="main",address="127.0.0.1",notice="",savePath,settingsPath;
         float yaw,pitch,vertical,nextInput,nextSave,notifyUntil,stepAt; int displayedTool=-1,lastDiscoveries; bool wasUnlocked;
-        GUIStyle heading,bodyStyle,small,button,title; Texture2D pixel; float smokeEnd; bool smoke; int smokeMaxPlayers;
+        GUIStyle heading,bodyStyle,small,button,title,demoHeading; Texture2D pixel; float smokeEnd; bool smoke; int smokeMaxPlayers;
         int aimedCell=-1;float aimedRemaining;bool aimedGround;
         readonly ToolSpec[] fallbackTools=EquipmentCatalog.Defaults();
         EquipmentRig rig;AudioClip[,] footsteps;int stepSequence,lastReports;bool captureUsing;
@@ -40,6 +40,7 @@ namespace MeltAntarctica
             developmentFreeMoney=Debug.isDebugBuild&&Array.IndexOf(args,"-infiniteMoney")>=0;
             if(Array.IndexOf(args,"-smokeHost")>=0) {smoke=true;StartGame(true,false);smokeEnd=Time.realtimeSinceStartup+18;}
             else if(Array.IndexOf(args,"-smokeClient")>=0) {smoke=true;Join();smokeEnd=Time.realtimeSinceStartup+12;}
+            if(Array.IndexOf(args,"-expeditionMapPreview")>=0){smoke=true;StartAutomationDemo();smokeEnd=float.MaxValue;OpenAutomationMap(20,true);}
             if(Array.IndexOf(args,"-captureVolumes")>=0){smoke=true;StartCoroutine(CaptureVolumes());}
             if(Array.IndexOf(args,"-captureFrozenSurfaces")>=0){smoke=true;StartCoroutine(CaptureFrozenSurfaces());}
             if(Array.IndexOf(args,"-captureRoundedMelt")>=0){smoke=true;StartCoroutine(CaptureRoundedMelt());}
@@ -236,12 +237,12 @@ namespace MeltAntarctica
             if(session.snapshot==null)return;
             if(world==null)SetupWorld(session.snapshot);
             var me=Me;if(me==null) {Lock(false);return;}
-            AutomationInput();DemoInput();
+            AutomationInput();UpdateAutomationMap();DemoInput();
             if(smoke) {
                 smokeMaxPlayers=Mathf.Max(smokeMaxPlayers,session.snapshot.players.Length);
                 if(Time.realtimeSinceStartup>smokeEnd) {Debug.Log("SMOKE_RESULT maxPlayers="+smokeMaxPlayers+" local="+session.localId+" ice="+session.snapshot.ice.Length);Application.Quit(smokeMaxPlayers>=2?0:2);}
             }
-            if(!(smoke&&(panel=="capture"||automationDiagnostic))&&Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame) {if(AutomationBusy)CancelAutomationPlacement();else{panel=panel==""?"pause":"";Lock(panel=="");}}
+            if(!(smoke&&(panel=="capture"||automationDiagnostic))&&Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame) {if(panel=="automationmap")CloseAutomationMap();else if(AutomationBusy)CancelAutomationPlacement();else{panel=panel==""?"pause":"";Lock(panel=="");}}
             if(!(smoke&&(panel=="capture"||automationDiagnostic))&&!AutomationBusy&&Keyboard.current!=null&&Keyboard.current.tabKey.wasPressedThisFrame) {panel=panel==""?"collection":"";Lock(panel=="");}
             bool active=panel=="";
             if(active)Move(me);
@@ -314,10 +315,10 @@ namespace MeltAntarctica
         {
             try {if(!demoMode&&session?.IsHost==true)SaveStore.Write(savePath,session.authority.state);} catch(Exception e) {Notify("Save: "+e.Message);Debug.LogException(e);}
         }
-        void StopGame() {CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
+        void StopGame() {ReleaseAutomationMap();CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
         static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":s==CentralStation.Upgrades?"upgrades":s==CentralStation.Sales?"sales":s==CentralStation.Reports?"report":s==CentralStation.Collection?"collection":s==CentralStation.Progress?"progress":"energy";
         void OnApplicationQuit() {if(!smoke)Save();session?.Dispose();}
-        void OnDestroy() {session?.Dispose();Lock(false);}
+        void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
         void ApplySettings()
         {
             AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps;
@@ -327,7 +328,7 @@ namespace MeltAntarctica
         {
             if(pixel!=null)return;pixel=Texture2D.whiteTexture;
             bodyStyle=new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true,normal={textColor=new Color(.82f,.91f,.96f)}};
-            small=new GUIStyle(bodyStyle){fontSize=13};heading=new GUIStyle(bodyStyle){fontSize=26,fontStyle=FontStyle.Bold};title=new GUIStyle(heading){fontSize=58};
+            small=new GUIStyle(bodyStyle){fontSize=13};heading=new GUIStyle(bodyStyle){fontSize=26,fontStyle=FontStyle.Bold};title=new GUIStyle(heading){fontSize=58};demoHeading=new GUIStyle(heading){fontSize=22};
             button=new GUIStyle(GUI.skin.button){fontSize=17,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(18,12,7,7)};
         }
         void Box(Rect r,Color color) {GUI.color=color;GUI.DrawTexture(r,pixel);GUI.color=Color.white;}
@@ -338,6 +339,7 @@ namespace MeltAntarctica
         {
             if(automationDiagnostic&&panel=="capture")return;
             Styles();GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1280f,Screen.height/720f,1));
+            if(panel=="automationmap"){DrawAutomationMap();return;}
             Color orange=new Color(1,.4f,.15f),aqua=new Color(.27f,.9f,.89f);
             if(session==null) {
                 Box(new Rect(0,0,1280,720),new Color(.035f,.075f,.12f));
@@ -364,10 +366,10 @@ namespace MeltAntarctica
                 int row=0;foreach(var w in session.snapshot.players)if(w.id!=session.localId)Label(32,180+row++*28,330,"● "+Text("Operador ","Worker ")+(w.id+1),small);
             }
             if(panel=="main") {
-                Box(new Rect(470,355,385,160),new Color(.05f,.14f,.19f,1));
-                Label(490,369,345,Text("MUNDO DE DEMONSTRACAO","DEMO WORLD"),heading);
-                Label(490,414,345,Text("Todas as maquinas e robos ja montados. Sua partida normal fica intacta.","All machines and robots prebuilt. Your normal save stays untouched."),small);
-                if(Button(490,465,345,Text("Entrar na demonstracao","Enter demonstration")))StartAutomationDemo();
+                Box(new Rect(470,355,385,185),new Color(.05f,.14f,.19f,1));
+                GUI.Label(new Rect(490,369,345,58),Text("MUNDO DE\nDEMONSTRAÇÃO","DEMO WORLD"),demoHeading);
+                GUI.Label(new Rect(490,433,345,36),Text("Todas as maquinas e robos ja montados. Sua partida normal fica intacta.","All machines and robots prebuilt. Your normal save stays untouched."),small);
+                if(Button(490,481,345,Text("Entrar na demonstracao","Enter demonstration")))StartAutomationDemo();
                 if(Button(70,360,370,Text("Iniciar expedição solo","Start solo expedition")))StartGame(false,false);
                 if(Button(70,405,370,Text("Continuar expedição salva","Continue saved expedition")))StartGame(false,true);
                 if(Button(70,450,370,Text("Criar sala LAN / IP","Host LAN / IP session")))StartGame(true,false);
@@ -377,7 +379,7 @@ namespace MeltAntarctica
                 if(Button(70,585,370,Text("Sair","Quit")))Application.Quit();
             }
             else if(panel!="") {
-                Box(new Rect(390,90,830,550),new Color(.025f,.055f,.085f,.98f));
+                Box(new Rect(390,90,830,(panel=="automation"||panel=="autoshop")?620:550),new Color(.025f,.055f,.085f,.98f));
                 if(Button(1110,102,90,"×")) {panel=session==null?"main":"";Lock(session!=null);}
                 if(panel=="join") {
                     Label(420,135,650,Text("CONEXÃO DIRETA / LAN","DIRECT CONNECTION / LAN"),heading);Label(420,210,680,Text("Endereço IP do host · porta TCP 28787 · até 4 jogadores","Host IP address · TCP port 28787 · up to 4 players"));address=GUI.TextField(new Rect(420,270,500,40),address,64);

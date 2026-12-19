@@ -23,7 +23,7 @@ namespace MeltAntarctica
         void AutomationInput()
         {
             var keyboard=Keyboard.current;var mouse=Mouse.current;if(panel=="capture"||keyboard==null||mouse==null||session?.snapshot==null||view==null)return;
-            bool controls=!automationDiagnostic;
+            bool controls=!automationDiagnostic;if(controls&&keyboard.mKey.wasPressedThisFrame&&(panel==""||panel=="automation")){OpenAutomationMap(autoSelected,false);return;}if(panel=="automationmap")return;
             if(controls&&keyboard.bKey.wasPressedThisFrame&&!AutomationBusy){panel=panel=="automation"?"":"automation";Lock(panel=="");}
             if(controls&&panel==""&&!AutomationBusy&&keyboard.fKey.isPressed&&Time.unscaledTime>=nextManual){nextManual=Time.unscaledTime+.2f;session.Send(new Command{kind="auto/collect"});}
             if(!AutomationBusy||panel!="")return;var data=session.snapshot.automation;if(data==null)return;
@@ -64,7 +64,7 @@ namespace MeltAntarctica
                 if(Button(420,540,350,"Pagina anterior"))shopPage=(shopPage+5)%6;if(Button(800,540,350,"Proxima pagina"))shopPage=(shopPage+1)%6; Label(420,575,710,here?"Compra vira item no inventário. Posicione sobre rocha firme; não há energia ou gelo infinitos.":"Compre no balcão de equipamentos dentro da central.",small);
                 if(Button(420,620,730,"Inventário e operação da rede glacial"))panel="automation";return;
             }
-            Label(420,125,390,"REDE GLACIAL",heading);if(Button(845,137,315,"Catálogo · no balcão da loja"))panel="autoshop";
+            Label(420,125,270,"REDE GLACIAL",heading);if(Button(705,137,130,"Mapa · M"))OpenAutomationMap(autoSelected,false);if(Button(845,137,315,"Catálogo · no balcão da loja"))panel="autoshop";
             autoScroll=GUI.BeginScrollView(new Rect(415,205,270,370),autoScroll,new Rect(0,0,245,Mathf.Max(370,data.machines.Count*61)));
             for(int i=0;i<data.machines.Count;i++){var m=data.machines[i];var style=new GUIStyle(button){fontSize=12,padding=new RectOffset(8,5,5,5)};if(GUI.Button(new Rect(0,i*61,242,55),"#"+m.id+" "+data.rules.specs[(int)m.kind].title+"\n"+(m.packed?"NO INVENTÁRIO":m.message),style)){autoSelected=m.id;selectedPlant=m.plant;selectedBelt=m.belt;PlayClick();}}
             GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre equipamentos na loja.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô e marque sua área.\n\nB abre este painel fora da central.");return;}
@@ -91,7 +91,7 @@ namespace MeltAntarctica
                     if(Button(705,416,450,"Usina: "+(selectedPlant==0?"selecione":"#"+selectedPlant)))selectedPlant=Cycle(selectedPlant,plants);
                     if((machine.IsBreaker||machine.IsVacuum)&&Button(705,461,450,(machine.IsVacuum?"Estacao de neve: ":"Entrada de esteira: ")+(selectedBelt==0?"selecione":"#"+selectedBelt)))selectedBelt=Cycle(selectedBelt,belts);
                     if(Button(705,510,210,"Associar"))session.Send(new Command{kind="auto/link",value=machine.id,target=selectedPlant,secondary=selectedBelt});
-                    if(Button(930,510,230,machine.IsBreaker?"Marcar extração":"Marcar limpeza")){CancelAutomationPlacement();areaMachineId=machine.id;panel="";Lock(true);}
+                    if(Button(930,510,230,machine.IsBreaker?"Marcar extração":"Marcar limpeza")){OpenAutomationMap(machine.id,true);}
                     GUI.enabled=owner&&near&&machine.IsBreaker&&machine.cargo>0&&worker.iceCargo<data.rules.manualCargo;
                     if(machine.IsBreaker&&Button(705,558,450,"Recuperar carga manualmente"))session.Send(new Command{kind="auto/recoverCargo",value=machine.id});
                 }

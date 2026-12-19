@@ -1,0 +1,51 @@
+Mono path[0] = 'C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Builds/Windows/MeltAntarctica_Data/Managed'
+Mono config path = 'C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Builds/Windows/MonoBleedingEdge/etc'
+CodeReloadManager initialized
+Found 2 interfaces on host : 0) 192.168.100.188 1) 26.146.88.98
+Player connection [31028]  Target information:
+
+Player connection [31028]  * "[IP] 192.168.100.188 [Port] 55000 [Flags] 2 [Guid] 1010033065 [EditorId] 784671862 [Version] 1048832 [Id] WindowsPlayer(2,Vitor) [Debug] 0 [PackageName] WindowsPlayer [ProjectName] Melt Antarctica" 
+
+Player connection [31028]  * "[IP] 26.146.88.98 [Port] 55000 [Flags] 2 [Guid] 1010033065 [EditorId] 784671862 [Version] 1048832 [Id] WindowsPlayer(2,Vitor) [Debug] 0 [PackageName] WindowsPlayer [ProjectName] Melt Antarctica" 
+
+Player connection [31028] Started UDP target info broadcast (1) on [225.0.0.222:54997].
+
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Initialize engine version: 6000.7.0f1 (ea2b73bb28cf)
+[EntityIdStore] init: VM path (explicit commit), pageSize=4096, blockCount=262144, entitiesPerBlock=1024, blocksPerSlotPage=0, slots reserved=4294967296 bytes
+[Subsystems] Discovering subsystems at path C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Builds/Windows/MeltAntarctica_Data/UnitySubsystems
+[D3D12 Device Filter] Vendor Name: NVIDIA
+[D3D12 Device Filter] Device Name: NVIDIA GeForce GTX 1060 3GB
+[D3D12 Device Filter] Driver Version: 32.0.15.8266
+[D3D12 Device Filter] Feature Level: 12.1
+[D3D12 Device Filter] Graphics Memory: 2965 MB
+[D3D12 Device Filter] Processor Count: 16
+[D3D12 Device Filter] Device Type: Discrete
+[D3D12 Device Filter] D3D12 API denied by user filter: {"Graphics Memory Comparator": Less Than"Graphics Memory": "3600", "Device Type:": Do Not Care}
+GfxDevice: creating device client; kGfxThreadingModeClientWorkerJobs
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce GTX 1060 3GB (ID=0x1c02)
+    Vendor:   NVIDIA
+    VRAM:     2965 MB
+    Driver:   32.0.15.8266
+Begin MonoManager ReloadAssembly
+- Finished resetting the current domain, in  0.053 seconds
+[Physics::Module] Selected backend (deferred post-plugins).
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+<RI> Initializing input.
+Using Windows.Gaming.Input
+UnloadTime: 0.909600 ms
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input Polling Thread exited.
+Input System module state changed to: Shutdown.
+CodeReloadManager destroyed
+PlayerConnection::Cleanup##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1797649080936,"processId":33204,"allocatedMemory":623021,"memoryLabels":[{"Default":3840},{"Thread":9552},{"Manager":540244},{"GfxDevice":144},{"GfxThread":28464},{"Serialization":16792},{"Input":2440},{"BaseObject":42040},{"String":1549},{"PoolAlloc":336},{"ScriptManager":5568},{"CodeReload":440},{"CloudService":288},{"WebRequest":4065},{"VR":2024},{"Video":144},{"NativeArray":372},{"Subsystems":96},{"Gui":431}]}

@@ -22,7 +22,7 @@ namespace MeltAntarctica
             for(int i=0;i<800;i++){
                 if(i==600){if(g.state.automation.waterSold!=0)throw new Exception("Water sold without manual authorization");foreach(var terminal in g.state.automation.machines)if(terminal.kind==MachineKind.Seller){g.Player(0).position=terminal.position+Vector3.up;if(!g.Apply(0,new Command{kind="auto/sale",value=terminal.id}))throw new Exception("Manual sale refused");}}
                 g.Tick(.1f);world.automation.Sync(g.state);if(i%10==0){world.landscape.Sync(g.state,true);yield return null;}
-                foreach(var m in g.state.automation.machines)if(m.IsRobot){if(m.airborne)throw new Exception("Airborne rover "+m.id);if(world.automation.SupportGround(m.position,out var floor,out _)&&m.position.y-floor.y>.08f)throw new Exception("Floating rover "+m.id);}
+                foreach(var m in g.state.automation.machines)if(m.IsRobot){if(m.airborne)throw new Exception("Airborne rover "+m.id);if(!(m.IsVacuum&&m.climbing)&&world.automation.SupportGround(m.position,out var floor,out _)&&m.position.y-floor.y>.08f)throw new Exception("Floating rover "+m.id);}
             }
             if(captures)foreach(var robot in g.state.automation.machines)if(robot.IsRobot){ScenarioCamera(robot);world.automation.SetEffects(settings.effects,view);world.automation.Sync(g.state);CaptureWorldFrame(Path.Combine(directory,"grounded-"+robot.kind+".png"));}
             Shot("connected-line.png",AutomationDemo.Floor(14,5)+Vector3.up*4.3f,AutomationDemo.Floor(20,10.2f)+Vector3.up*.8f);

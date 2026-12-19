@@ -10,12 +10,12 @@ namespace MeltAntarctica
         sealed class Actor {public GameObject go;public MachineKind kind;public int bend;public Transform head,bed;public List<Transform> wheels=new List<Transform>();public List<Quaternion> wheelBase=new List<Quaternion>();public List<GameObject> load=new List<GameObject>();public TextMeshPro label,panel;public AudioSource sound;public ParticleSystem particles;public Material belt;public Vector3 previous;public float battery,dumpUntil,motion,nextText;public string lastMessage;public MachineMode lastMode;public double cargo;public bool moving,charging,initialized;}
         readonly Dictionary<int,Actor> actors=new Dictionary<int,Actor>();readonly Dictionary<int,GameObject> cargo=new Dictionary<int,GameObject>();readonly Queue<GameObject> pool=new Queue<GameObject>();
         readonly Dictionary<int,LineRenderer> areas=new Dictionary<int,LineRenderer>();readonly Dictionary<int,TextMeshPro> areaLabels=new Dictionary<int,TextMeshPro>();
-        ExpeditionState state;float effects=1,nextRing;Camera viewer;Material extractionLine,cleaningLine;public bool authoritative=true;public int ActorCount=>actors.Count;public int VisibleLots=>cargo.Count;
+        ExpeditionState state;float effects=1,nextRing;Camera viewer;Material extractionLine,cleaningLine,thermalLine;public bool authoritative=true;public int ActorCount=>actors.Count;public int VisibleLots=>cargo.Count;
         readonly RaycastHit[] groundHits=new RaycastHit[64],movementHits=new RaycastHit[128];
         readonly HashSet<int> liveActors=new HashSet<int>(),liveLots=new HashSet<int>();readonly List<int> removedActors=new List<int>();readonly List<MachineState> audibleMachines=new List<MachineState>();System.Comparison<MachineState> soundOrder;
         int CompareSounds(MachineState a,MachineState b)=>viewer==null?a.id.CompareTo(b.id):(a.position-viewer.transform.position).sqrMagnitude.CompareTo((b.position-viewer.transform.position).sqrMagnitude);
         public void SetEffects(float value,Camera camera){effects=value;viewer=camera;}
-        public void Bind(AutomationEngine engine){engine.navigation.ground=Ground;engine.navigation.incremental=true;engine.supportGround=SupportGround;engine.sceneClear=Clear;engine.placementClear=PlaceClear;engine.connectionClear=ConnectionClear;engine.connectionRoute=TryConnection;engine.connectionsChanged=InvalidateConnections;ObserveTerrain();}
+        public void Bind(AutomationEngine engine){engine.navigation.ground=Ground;engine.navigation.incremental=true;engine.supportGround=SupportGround;engine.sceneClear=Clear;engine.crawlerClear=CrawlerSweep;engine.crawlerTop=CrawlerTop;engine.crawlerBodyFree=CrawlerBodyFree;engine.crawlerProbe=CrawlerSurface;engine.placementClear=PlaceClear;engine.connectionClear=ConnectionClear;engine.connectionRoute=TryConnection;engine.connectionsChanged=InvalidateConnections;ObserveTerrain();}
         public bool Ground(Vector3 requested,out Vector3 point,out bool firm)
             =>Surface(requested,.78f,out point,out firm);
         public bool SupportGround(Vector3 requested,out Vector3 point,out bool firm)
@@ -45,6 +45,7 @@ namespace MeltAntarctica
         Actor Create(MachineState m)
         {
             var go=AutomationModels.Build(m.kind,m.bend);go.transform.SetParent(transform,false);go.name="Automation #"+m.id+" "+m.kind;var marker=go.AddComponent<AutomationActor>();marker.id=m.id;marker.kind=m.kind;
+            if(m.IsVacuum)BuildClimbAssist(go);
             var a=new Actor{go=go,kind=m.kind,bend=m.bend,previous=m.position};
             if(m.IsRobot){var box=go.AddComponent<BoxCollider>();box.center=new Vector3(0,.65f,0);box.size=new Vector3(m.kind==MachineKind.AdvancedBreaker?1.65f:1.2f,1.2f,m.kind==MachineKind.AdvancedBreaker?2.4f:1.8f);var body=go.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;}
             else if(m.IsPlant){foreach(float x in new[]{-1f,1f}){var box=go.AddComponent<BoxCollider>();box.center=new Vector3(x*(m.kind==MachineKind.AdvancedPlant?1.2f:.9f),1.6f,.25f);box.size=new Vector3(m.kind==MachineKind.AdvancedPlant?1.8f:1.4f,2.9f,m.kind==MachineKind.AdvancedPlant?3.7f:2.9f);}}
@@ -71,7 +72,7 @@ namespace MeltAntarctica
             state=expedition;var automation=state.automation;if(automation==null)return;UpdateConnectionLayout(automation);bool updateRings=Time.unscaledTime>=nextRing;if(updateRings)nextRing=Time.unscaledTime+.5f;var alive=liveActors;alive.Clear();var soundCandidates=audibleMachines;soundCandidates.Clear();
             foreach(var m in automation.machines){if(m.packed)continue;alive.Add(m.id);if(actors.TryGetValue(m.id,out var stale)&&stale.bend!=m.bend){DestroyActor(stale);actors.Remove(m.id);}
                 if(!actors.TryGetValue(m.id,out var a)){a=Create(m);actors[m.id]=a;}
-                float blend=1-Mathf.Exp(-Time.deltaTime*14);if(authoritative||!a.initialized){a.go.transform.SetPositionAndRotation(m.position,Quaternion.Euler(0,m.yaw,0));a.motion=m.animation;}else{a.go.transform.position=Vector3.Lerp(a.go.transform.position,m.position,blend);a.go.transform.rotation=Quaternion.Slerp(a.go.transform.rotation,Quaternion.Euler(0,m.yaw,0),blend);a.motion=Mathf.Lerp(a.motion,m.animation,blend);}a.initialized=true;var s=automation.rules.specs[(int)m.kind];
+                float blend=1-Mathf.Exp(-Time.deltaTime*14);if(m.IsVacuum&&a.initialized){var rotation=Quaternion.Slerp(a.go.transform.rotation,RobotRotation(m),blend);var centre=m.position+(m.surfaceNormal.sqrMagnitude>.1f?m.surfaceNormal:Vector3.up)*.95f;if(!authoritative)centre=Vector3.Lerp(a.go.transform.position+a.go.transform.up*.95f,centre,blend);a.go.transform.SetPositionAndRotation(centre-rotation*Vector3.up*.95f,rotation);a.motion=authoritative?m.animation:Mathf.Lerp(a.motion,m.animation,blend);}else if(authoritative||!a.initialized){a.go.transform.SetPositionAndRotation(m.position,RobotRotation(m));a.motion=m.animation;}else{a.go.transform.position=Vector3.Lerp(a.go.transform.position,m.position,blend);a.go.transform.rotation=Quaternion.Slerp(a.go.transform.rotation,RobotRotation(m),blend);a.motion=Mathf.Lerp(a.motion,m.animation,blend);}a.initialized=true;var s=automation.rules.specs[(int)m.kind];
                 float travel=Vector3.Distance(a.previous,a.go.transform.position);a.moving=travel>.0001f;a.charging=m.mode==MachineMode.Charging&&m.battery>a.battery+.000001f;if(m.mode==MachineMode.Unloading&&m.cargo<a.cargo-.000001)a.dumpUntil=Time.unscaledTime+.22f;a.battery=m.battery;a.cargo=m.cargo;bool working=m.on&&m.mode==MachineMode.Working;
                 for(int i=0;i<a.wheels.Count;i++)a.wheels[i].localRotation=a.wheelBase[i]*Quaternion.AngleAxis((a.wheels[i].name.Contains("rotor")&&working?state.elapsed*720:a.motion*(m.kind==MachineKind.Belt?636:m.kind==MachineKind.AdvancedBreaker?169:185)),Vector3.up);
                 if(a.head!=null){Vector3 aim=m.target-(m.position+Vector3.up*.95f);float pitch=working?-Mathf.Atan2(aim.y,new Vector2(aim.x,aim.z).magnitude)*Mathf.Rad2Deg:0;a.head.localRotation=Quaternion.Euler(pitch+(m.IsBreaker&&working?Mathf.Sin(state.elapsed*43)*2:0),0,0);}
@@ -84,7 +85,7 @@ namespace MeltAntarctica
                 if(a.panel!=null)a.panel.text="ICE "+m.stock.ToString("F1")+" m³\n"+m.energy.ToString("F2")+" kWh\n+"+m.generatedKW.ToString("F0")+" / −"+m.consumedKW.ToString("F0")+" kW";
                 else if(m.IsWater)label+="\n"+m.rawWater.ToString("F0")+" L bruta | "+m.pureWater.ToString("F0")+" L limpa"+(m.kind==MachineKind.Purifier?"\nPurificada acumulada: "+m.processedLitres.ToString("F1")+" L":"");else if(m.IsRobot)label+="\n"+m.battery.ToString("F2")+" kWh"+(m.IsBreaker?"  ·  "+m.cargo.ToString("F1")+" m³":"");
                 a.label.text=label;}
-                UpdateWaterVisual(a.go,m,s);if(viewer!=null){a.label.transform.rotation=viewer.transform.rotation;a.label.gameObject.SetActive(Vector3.Distance(viewer.transform.position,m.position)<12);}
+                if(m.IsVacuum)AnimateClimbAssist(a.go,m);UpdateWaterVisual(a.go,m,s);if(viewer!=null){a.label.transform.rotation=viewer.transform.rotation;a.label.gameObject.SetActive(Vector3.Distance(viewer.transform.position,m.position)<12);}
                 soundCandidates.Add(m);a.previous=a.go.transform.position;
                 if(m.hasArea){if(updateRings||!areas.ContainsKey(m.id))Area(m);}else if(areas.TryGetValue(m.id,out var ring))ring.gameObject.SetActive(false);
             }
@@ -101,13 +102,13 @@ namespace MeltAntarctica
         {
             if(!areas.TryGetValue(m.id,out var line)){
                 var go=new GameObject("Marked "+(m.IsBreaker?"extraction":"cleaning")+" area #"+m.id);go.transform.SetParent(transform,false);line=go.AddComponent<LineRenderer>();line.useWorldSpace=true;line.loop=true;line.positionCount=64;line.widthMultiplier=.035f;
-                if(extractionLine==null){extractionLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));extractionLine.color=new Color(1,.55f,.12f);cleaningLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));cleaningLine.color=new Color(.15f,.85f,.94f);}line.sharedMaterial=m.IsBreaker?extractionLine:cleaningLine;areas[m.id]=line;areaLabels[m.id]=Text("Area purpose",go.transform,Vector3.zero,4);
+                if(extractionLine==null){extractionLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));extractionLine.color=new Color(1,.55f,.12f);cleaningLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));cleaningLine.color=new Color(.15f,.65f,1);thermalLine=new Material(Shader.Find("Universal Render Pipeline/Unlit"));thermalLine.color=new Color(1,.24f,.18f);}line.sharedMaterial=m.IsVacuum?cleaningLine:m.IsBreaker?extractionLine:thermalLine;areas[m.id]=line;areaLabels[m.id]=Text("Area purpose",go.transform,Vector3.zero,4);
             }
             line.gameObject.SetActive(true);for(int i=0;i<64;i++){float a=i*Mathf.PI/32;Vector3 p=m.area+new Vector3(Mathf.Cos(a)*m.areaRadius,0,Mathf.Sin(a)*m.areaRadius);if(Ground(p,out var floor,out _))p.y=floor.y;line.SetPosition(i,p+Vector3.up*.05f);}
-            var text=areaLabels[m.id];text.text=(m.IsBreaker?"EXTRAÇÃO MECÂNICA":"LIMPEZA TÉRMICA")+"  #"+m.id;Vector3 center=m.area;if(Ground(center,out var surface,out _))center=surface;text.transform.position=center+Vector3.up*.4f;if(viewer!=null)text.transform.rotation=viewer.transform.rotation;
+            var text=areaLabels[m.id];text.text=(m.IsVacuum?"COLETA DE NEVE":m.IsBreaker?"EXTRAÇÃO MECÂNICA":"LIMPEZA TÉRMICA")+"  #"+m.id;Vector3 center=m.area;if(Ground(center,out var surface,out _))center=surface;text.transform.position=center+Vector3.up*.4f;if(viewer!=null)text.transform.rotation=viewer.transform.rotation;
         }
         void DestroyActor(Actor a){a.go.SetActive(false);if(a.belt!=null)Destroy(a.belt);Destroy(a.go);}
-        void OnDestroy(){ReleaseConnectionObserver();foreach(var a in actors.Values)if(a.belt!=null)Destroy(a.belt);if(extractionLine!=null)Destroy(extractionLine);if(cleaningLine!=null)Destroy(cleaningLine);}
+        void OnDestroy(){ReleaseConnectionObserver();foreach(var a in actors.Values)if(a.belt!=null)Destroy(a.belt);if(extractionLine!=null)Destroy(extractionLine);if(cleaningLine!=null)Destroy(cleaningLine);if(thermalLine!=null)Destroy(thermalLine);}
     }
     public static class AutomationSounds
     {

@@ -1,0 +1,34 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace MeltAntarctica
+{
+    public sealed class AutomationMapData:IDisposable
+    {
+        public const int Width=192,Height=244;public const float MinZ=-58;
+        public readonly Texture2D texture;public int Revision{get;private set;}public int Pending=>queue.Count;
+        readonly VolumeWorld volume;readonly Queue<int> queue=new Queue<int>();readonly bool[] queued=new bool[Width*Height];readonly Color32[] pixels=new Color32[Width*Height];
+        public readonly float[] tops=new float[Width*Height],snow=new float[Width*Height],ice=new float[Width*Height];float nextUpload;bool dirty;
+        public AutomationMapData(VolumeWorld v){volume=v;texture=new Texture2D(Width,Height,TextureFormat.RGBA32,false,true){name="Live expedition survey",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};for(int i=0;i<pixels.Length;i++){pixels[i]=new Color(.08f,.13f,.17f);Enqueue(i);}volume.Changed+=Changed;texture.SetPixels32(pixels);texture.Apply(false);}
+        public bool Uses(VolumeWorld v)=>ReferenceEquals(volume,v);
+        void Enqueue(int i){if(i>=0&&i<queued.Length&&!queued[i]){queued[i]=true;queue.Enqueue(i);}}
+        void Changed(int id){var g=VolumeWorld.Grid(id);Enqueue((g.z+52)*Width+g.x);}
+        public int Step(int budget=512,bool upload=true){int done=0;while(done<budget&&queue.Count>0){int i=queue.Dequeue();queued[i]=false;int x=i%Width,z=i/Width-52;float wx=IceLandscape.MinX+x+.5f,wz=MinZ+i/Width+.5f;float top=IceLandscape.Bedrock(wx,wz),s=0,c=0;FrozenMass visible=default;
+                if(z>=0&&z<192)for(int y=0;y<VolumeWorld.NY;y++){var mass=volume.Get(x,y,z);s+=mass.snow;c+=mass.ice;if(mass.Total>.000001f){top=Mathf.Max(top,y+mass.Total);visible=mass;}}
+                snow[i]=s;ice[i]=c;tops[i]=top;Color color=visible.Total<=.000001f?new Color(.29f,.3f,.25f):visible.snow>.000001f?new Color(.89f,.94f,.95f):new Color(.12f,.48f,.7f);
+                float shade=.76f+.18f*Mathf.Clamp01(top/35);float contour=Mathf.Abs(Mathf.Repeat(top,3)-1.5f)<.12f?.88f:1;color*=shade*contour;pixels[i]=color;done++;}
+            dirty|=done>0;if(upload&&dirty&&Time.unscaledTime>=nextUpload){texture.SetPixels32(pixels);texture.Apply(false);nextUpload=Time.unscaledTime+.1f;dirty=false;Revision++;}return done;}
+        public Color32 Pixel(int x,int worldZ)=>pixels[(worldZ+52)*Width+x];
+        public void Dispose(){volume.Changed-=Changed;if(texture!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(texture);else UnityEngine.Object.DestroyImmediate(texture);}}
+    }
+    public sealed class AutomationMapView
+    {
+        public Vector2 centre=new Vector2(0,64);public float zoom=1,targetZoom=1;public static readonly Rect Bounds=new Rect(-96,-58,192,244);
+        public float Scale(Rect view)=>Mathf.Min(view.width/Bounds.width,view.height/Bounds.height)*zoom;
+        public Vector2 WorldToGui(Vector3 world,Rect view)=>view.center+new Vector2(world.x-centre.x,centre.y-world.z)*Scale(view);
+        public Vector3 GuiToWorld(Vector2 gui,Rect view){var p=(gui-view.center)/Scale(view);return new Vector3(centre.x+p.x,0,centre.y-p.y);}
+        public void Pan(Vector2 delta,Rect view){centre+=new Vector2(-delta.x,delta.y)/Scale(view);centre.x=Mathf.Clamp(centre.x,-96,96);centre.y=Mathf.Clamp(centre.y,-58,186);}
+        public void Scroll(float delta){targetZoom=Mathf.Clamp(targetZoom*Mathf.Exp(-delta*.12f),1,18);}
+        public void Animate(float dt){zoom=Mathf.Lerp(zoom,targetZoom,1-Mathf.Exp(-dt*12));}
+    }
+}
