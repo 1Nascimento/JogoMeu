@@ -8,7 +8,7 @@ namespace MeltAntarctica
     [Serializable] public class PersonalSettings
     {
         public bool english,fullscreen; public float sensitivity=.12f,fov=78,master=.7f,music=.5f,effects=.8f,ambient=.5f,voice=1;
-        public int quality=2,fps=60; public bool vsync,showFps;
+        public int quality=2,fps=0,fpsVersion; public bool vsync,showFps; // fps 0 = unlimited; fpsVersion<2 = saved with the old 120 cap
     }
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "MeltAntarctica", "Assembly-CSharp", "BetaGame")]
     public sealed partial class BetaGame : MonoBehaviour
@@ -34,7 +34,7 @@ namespace MeltAntarctica
         {
             Application.runInBackground=true; savePath=Path.Combine(Application.persistentDataPath,"expedition-v1.json"); settingsPath=Path.Combine(Application.persistentDataPath,"settings-v1.json");
             try { if(File.Exists(settingsPath)) settings=JsonUtility.FromJson<PersonalSettings>(File.ReadAllText(settingsPath))??new PersonalSettings(); } catch(Exception) {settings=new PersonalSettings();}
-            settings.sensitivity=Mathf.Clamp(settings.sensitivity,.03f,.35f);settings.fov=Mathf.Clamp(settings.fov,60,105);settings.quality=Mathf.Clamp(settings.quality,0,3);settings.fps=Mathf.Clamp(settings.fps,30,144);settings.master=Mathf.Clamp01(settings.master);
+            settings.sensitivity=Mathf.Clamp(settings.sensitivity,.03f,.35f);settings.fov=Mathf.Clamp(settings.fov,60,105);settings.quality=Mathf.Clamp(settings.quality,0,3);if(settings.fpsVersion<2){settings.fps=0;settings.fpsVersion=2;}settings.fps=settings.fps<=0?0:Mathf.Clamp(settings.fps,30,360);settings.master=Mathf.Clamp01(settings.master);
             ApplySettings();
             var args=Environment.GetCommandLineArgs();
             developmentFreeMoney=Debug.isDebugBuild&&Array.IndexOf(args,"-infiniteMoney")>=0;
@@ -322,7 +322,7 @@ namespace MeltAntarctica
         void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
         void ApplySettings()
         {
-            AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps;
+            AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps<=0?-1:settings.fps;
             QualitySettings.shadowDistance=settings.quality==0?0:30+settings.quality*20;Screen.fullScreen=settings.fullscreen;if(view!=null)view.fieldOfView=settings.fov;
         }
         void Styles()
@@ -462,7 +462,7 @@ namespace MeltAntarctica
             Slider(240,Text("Sensibilidade","Sensitivity"),ref settings.sensitivity,.03f,.35f);Slider(280,"FOV",ref settings.fov,60,105);
             Slider(320,Text("Volume geral","Master volume"),ref settings.master,0,1);Slider(360,Text("Efeitos","Effects"),ref settings.effects,0,1);Slider(400,Text("Ambiente","Ambient"),ref settings.ambient,0,1);
             if(Button(420,450,330,Text("Qualidade: ","Quality: ")+new[]{"Low","Medium","High","Ultra"}[settings.quality]))settings.quality=(settings.quality+1)%4;
-            if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+settings.fps))settings.fps=settings.fps==60?120:settings.fps==120?30:60;
+            if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+(settings.fps<=0?Text("sem limite","unlimited"):settings.fps.ToString())))settings.fps=settings.fps<=0?30:settings.fps==30?60:settings.fps==60?120:settings.fps==120?144:settings.fps==144?240:0;
             settings.fullscreen=GUI.Toggle(new Rect(420,505,230,30),settings.fullscreen,Text("Tela cheia","Fullscreen"));settings.vsync=GUI.Toggle(new Rect(700,505,230,30),settings.vsync,"VSync");
             bool show=GUI.Toggle(new Rect(950,505,260,30),settings.showFps,Text("Mostrar FPS","Show FPS"));if(show!=settings.showFps){settings.showFps=show;frameRate.Reset();}
             if(Button(420,555,680,Text("Aplicar e salvar","Apply and save"))) {ApplySettings();try {File.WriteAllText(settingsPath,JsonUtility.ToJson(settings));Notify(Text("Configurações salvas.","Settings saved."));}catch(Exception e){Notify(e.Message);}}
