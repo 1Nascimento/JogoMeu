@@ -32,6 +32,7 @@ namespace MeltAntarctica
         Route Cache(MachineState m){if(!routes.TryGetValue(m.id,out var r)){r=new Route();routes[m.id]=r;}return r;}
         static void Status(MachineState m,MachineMode mode,string text){m.mode=mode;m.message=text;}
         public bool Own(Worker w,MachineState m)=>m!=null&&(w.id==0||m.owner==w.id);
+        public float EnergyFloor(MachineState power,MachineState consumer)=>Spec(power).energy*MachineState.ReserveShare(consumer.EffectivePriority);
         bool Near(Worker w,MachineState m)=>Vector3.Distance(w.position,m.position+Vector3.up*.6f)<(m.IsPlant?Spec(m).radius+1.6f:4);
         public bool Apply(Worker w,Command c)
         {
@@ -57,6 +58,7 @@ namespace MeltAntarctica
             }
             if(machine.packed)return false;
             if(c.kind=="auto/taskCancel"&&machine.UsesArea){turrets.Remove(machine.id);flights.Remove(machine.id);machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
+            if(c.kind=="auto/priority"&&machine.UsesPower&&c.target>=0&&c.target<=3){machine.priority=c.target;return true;}
             if(c.kind=="auto/toggle"){machine.on=!machine.on;routes.Remove(machine.id);Status(machine,MachineMode.Idle,machine.on?"Pronto":"Pausado");return true;}
             if(machine.IsWater&&ApplyWater(w,machine,c))return true;
             if(c.kind=="auto/link"&&machine.IsDrone)return LinkDrone(w,machine,State.Find(c.target));
@@ -130,13 +132,13 @@ namespace MeltAntarctica
             float allowance=s.outputKW*dt/3600;
             foreach(var belt in State.machines)if(belt.kind==MachineKind.Belt&&!belt.packed&&belt.on&&Root(belt)?.id==p.id){
                 var receiver=IceReceiver(belt);if(receiver==null||receiver.stock>=Spec(receiver).stock-State.rules.lotSize)continue;
-                float need=State.rules.beltKW*dt/3600;if(p.energy+.0000001f<need||allowance+.0000001f<need)continue;
+                float need=State.rules.beltKW*dt/3600;if(p.energy-EnergyFloor(p,belt)+.0000001f<need||allowance+.0000001f<need)continue;
                 p.energy=Mathf.Max(0,p.energy-need);allowance-=need;p.consumedKW+=need*3600/dt;State.spentEnergy+=need;poweredBelts.Add(belt.id);
             }
             var queue=ChargeQueue(p);
             for(int i=0;i<s.docks;i++){
                 var robot=queue.Find(r=>Vector3.Distance(r.position,AutomationPorts.Dock(p,i))<.4f);if(robot==null)continue;
-                float need=Mathf.Min(Spec(robot).battery-robot.battery,Mathf.Min(s.chargeKW*dt/3600,Mathf.Min(allowance,p.energy)));
+                float need=Mathf.Min(Spec(robot).battery-robot.battery,Mathf.Min(s.chargeKW*dt/3600,Mathf.Min(allowance,p.energy-EnergyFloor(p,robot))));
                 if(need<=0)continue;p.energy-=need;allowance-=need;robot.battery+=need;p.consumedKW+=need*3600/dt;
             }
             p.message=p.energy>=s.energy-.0001f?"Armazenamento cheio":p.stock<=.00001f?"Sem gelo · aceita entrega manual":"Processando cristais glaciais";
@@ -215,7 +217,7 @@ namespace MeltAntarctica
                 m.returning=true;Status(m,MachineMode.Returning,"Retornando para recarga");int slot=ReserveDock(m,plant);var queue=ChargeQueue(plant);int index=Mathf.Max(0,queue.IndexOf(m));
                 Vector3 dock=slot>=0?AutomationPorts.Dock(plant,slot):WaitingPoint(plant,index);
                 if(!Move(m,dock,dt))return;if(slot<0){m.message="Fila de recarga · aguardando posto livre";return;}
-                Status(m,MachineMode.Charging,plant.energy<=.000001f?"Sem energia na usina · entregue gelo":"Recarregando fisicamente na usina");
+                Status(m,MachineMode.Charging,plant.energy<=.000001f?"Sem energia na usina · entregue gelo":plant.energy<=EnergyFloor(plant,m)+.000001f?"Energia reservada a prioridades maiores · aguardando":"Recarregando fisicamente na usina");
                 if(m.battery>=s.battery*.98f){m.returning=false;m.chargeRequested=false;m.leavingDock=true;Status(m,MachineMode.Idle,"Bateria pronta · liberando posto");route.path=null;}return;
             }
             if(clock>=route.parkRetry&&(m.mode==MachineMode.Empty||!m.hasArea)&&FlatDistance(m.position,AutomationPorts.Exit(plant))<1.4f)route.parking=true;

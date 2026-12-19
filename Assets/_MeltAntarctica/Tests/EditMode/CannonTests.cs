@@ -43,6 +43,17 @@ namespace MeltAntarctica.Tests
             Assert.GreaterOrEqual(lowest,1-.0001f,"Automatic fire keeps a quarter of the plant storage for extraction");
             Assert.AreEqual(0,f.plant.stock,1e-6);Assert.AreEqual(0,g.state.automation.extractedIce);
         }
+        [Test] public void EnergyPrioritiesDecideWhoRunsWhenThePlantIsLow()
+        {
+            var g=Fixture();var f=Battery(g,MachineKind.AdvancedThermalCannon);var v=g.state.volume;var target=Block(v);
+            g.Apply(0,new Command{kind="auto/area",value=f.cannon.id,position=new Vector3(target.x,0,target.z),radius=3});g.Apply(0,new Command{kind="auto/cannonMode",value=f.cannon.id});
+            Assert.AreEqual(3,f.cannon.EffectivePriority,"Automatic cannons default to low priority");f.plant.energy=1.5f;
+            for(int i=0;i<30;i++)g.Tick(.1f);Assert.AreEqual(0,g.Player(0).meltedVolume,"Low priority keeps half of the plant for others");StringAssert.Contains("prioridades maiores",f.cannon.message);
+            Assert.IsTrue(g.Apply(0,new Command{kind="auto/priority",value=f.cannon.id,target=1}));Assert.AreEqual(1,f.cannon.EffectivePriority);
+            for(int i=0;i<30;i++)g.Tick(.1f);Assert.Greater(g.Player(0).meltedVolume,0,"High priority fires: "+f.cannon.message);
+            Assert.IsFalse(g.Apply(0,new Command{kind="auto/priority",value=f.cannon.id,target=7}));Assert.IsFalse(g.Apply(0,new Command{kind="auto/priority",value=f.plant.id,target=1}),"Plants produce, they have no priority");
+            var copy=JsonUtility.FromJson<ExpeditionState>(JsonUtility.ToJson(g.state));Assert.AreEqual(1,copy.automation.Find(f.cannon.id).priority);
+        }
         [Test] public void CannonStateSurvivesSaveAndRejectsBadAim()
         {
             var g=Fixture();var f=Battery(g,MachineKind.AdvancedThermalCannon);g.Apply(0,new Command{kind="auto/cannonMode",value=f.cannon.id});f.cannon.aimYaw=123;f.cannon.aimPitch=20;

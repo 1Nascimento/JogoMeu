@@ -63,7 +63,7 @@ namespace MeltAntarctica
             var p=State.Find(m.plant);if(p==null||!p.IsPlant||p.packed||!p.on)return false;
             float need=kw*dt/3600f;
             // Essential conveyors and charger have already drawn power this tick.
-            if(p.energy-need<Mathf.Min(.12f,Spec(p).energy*.1f)||p.consumedKW+kw>Spec(p).outputKW)return false;
+            if(p.energy-need<Mathf.Max(Mathf.Min(.12f,Spec(p).energy*.1f),EnergyFloor(p,m))||p.consumedKW+kw>Spec(p).outputKW)return false;
             p.energy-=need;p.consumedKW+=kw;m.consumedKW+=kw;State.spentEnergy+=need;return true;
         }
         bool TryConnection(MachineState from,MachineState to,int slot,out Vector3[] points,out string reason)=>connectionRoute!=null?connectionRoute(from,to,slot,out points,out reason):AutomationPlumbing.TryPath(from,to,slot,connectionClear,out points,out reason);

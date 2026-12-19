@@ -64,8 +64,8 @@ namespace MeltAntarctica
             else{Status(m,MachineMode.Idle,m.kind==MachineKind.AdvancedThermalCannon?"Aguardando operador ou modo automático":"Aguardando operador");return;}
             m.aimYaw=Mathf.Repeat(Mathf.MoveTowardsAngle(m.aimYaw,t.targetYaw,s.speed*dt),360);m.aimPitch=Mathf.MoveTowards(m.aimPitch,t.targetPitch,s.speed*.6f*dt);
             if(!fire){if(manual)Status(m,MachineMode.Idle,"Controle manual · operador "+m.operatorSlot);return;}
-            float reserve=manual?0:Spec(power).energy*.25f,available=Mathf.Max(0,power.energy-reserve),active=Mathf.Min(dt,available*3600/s.workKW);
-            if(active<=0){Status(m,MachineMode.NoEnergy,manual?"Usina sem energia":"Aguardando excedente da usina");return;}
+            float reserve=EnergyFloor(power,m),available=Mathf.Max(0,power.energy-reserve),active=Mathf.Min(dt,available*3600/s.workKW);
+            if(active<=0){Status(m,MachineMode.NoEnergy,power.energy<=.000001f?"Usina sem energia · disparo interrompido":"Energia reservada a prioridades maiores · disparo interrompido");return;}
             var owner=manual?operatorWorker:game.Player(m.owner)??game.Player(0);game.state.volume.heatingPlayer=owner?.id??m.owner;
             Vector3 muzzle=Muzzle(m),dir=Aim(m);
             float removed=game.state.volume.Heat(muzzle,dir,s.range,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,manual?null:WorkMask(m));

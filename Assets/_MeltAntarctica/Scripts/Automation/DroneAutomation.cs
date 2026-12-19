@@ -31,11 +31,11 @@ namespace MeltAntarctica
             var power=State.Find(st.plant);if(power==null||!power.IsPlant||power.packed||!power.on){Status(st,MachineMode.Waiting,"Conecte a estação a uma usina");return;}
             // Extraction has priority: drones only take energy above a quarter of the plant's storage,
             // so conveyors and breakers keep running.
-            float surplus=Mathf.Max(0,power.energy-Spec(power).energy*.25f);int docked=0,charging=0;bool waiting=false;
+            float surplus=Mathf.Max(0,power.energy-EnergyFloor(power,st));int docked=0,charging=0;bool waiting=false;
             foreach(var d in State.machines){if(!d.IsDrone||d.packed||d.plant!=st.id)continue;int pad=PadOf(d);if(pad<0||Vector3.Distance(d.position,StationPad(st,pad))>.2f)continue;docked++;
                 if(d.battery>=Spec(d).battery-.000001f)continue;float need=Mathf.Min(Spec(d).battery-d.battery,Mathf.Min(s.chargeKW*dt/3600,surplus));if(need<=0){waiting=true;continue;}
                 surplus-=need;power.energy-=need;d.battery+=need;power.consumedKW+=need*3600/dt;st.consumedKW+=need*3600/dt;charging++;}
-            Status(st,charging>0?MachineMode.Working:MachineMode.Idle,charging>0?"Recarregando "+charging+" drone(s)":waiting?"Aguardando excedente da usina · extração tem prioridade":docked>0?docked+" drone(s) na base":"Aguardando drones");
+            Status(st,charging>0?MachineMode.Working:MachineMode.Idle,charging>0?"Recarregando "+charging+" drone(s)":waiting?"Aguardando energia · prioridade "+MachineState.PriorityName(st.EffectivePriority).ToLowerInvariant():docked>0?docked+" drone(s) na base":"Aguardando drones");
             st.animation=(st.animation+dt*(charging>0?1:0))%10000;
         }
         float DroneReserve(MachineState m,Vector3 home){var s=Spec(m);return Mathf.Max(s.battery*.15f,Vector3.Distance(m.position,home)/s.speed*s.driveKW/3600*1.6f+.006f);}

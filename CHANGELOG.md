@@ -1,5 +1,9 @@
 # Histórico
 
+## Prioridades de energia
+
+Esteiras, robôs, linhas de água, estações de drones e canhões têm prioridade de energia configurável no painel: alta, média ou baixa. O padrão automático é alta para extração e água, média para estações e canhão básico, e baixa para canhão avançado. Cada nível abaixo da alta deixa uma reserva na usina (25% para média, 50% para baixa), então as prioridades maiores continuam rodando quando falta energia. Quando falta energia, as máquinas pausam com segurança: robôs mantêm a tarefa, drones ficam na estação e canhões interrompem o disparo. Todos retomam o trabalho quando a energia volta. A tela mostra um aviso com o número de máquinas aguardando energia, e o painel da usina resume os consumidores por prioridade.
+
 ## Mapa de seleção
 
 Cada máquina tem um raio máximo de área: quebrador básico 8 m, avançado 14 m, drone básico 10 m, avançado 18 m e canhão avançado 16 m. A autoridade da partida valida esse limite. O mapa mostra o setor bloqueado enquanto a Estação 02 não é liberada, tem legenda de neve, gelo e rocha limpa, e o controle de raio respeita o limite da máquina selecionada.
