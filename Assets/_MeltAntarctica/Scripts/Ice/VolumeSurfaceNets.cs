@@ -35,7 +35,7 @@ namespace MeltAntarctica
         {
             var job=Prepare(world,start,sx,sy,sz,fetch,offset);Compute(job);return Apply(job,destination);
         }
-        public static Job Prepare(VolumeWorld world,Vector3Int start,int sx,int sy,int sz,Func<int,FrozenMass> fetch,Vector3 offset)
+        public static Job Prepare(VolumeWorld world,Vector3Int start,int sx,int sy,int sz,Func<int,FrozenMass> fetch,Vector3 offset,bool fill=true)
         {
             var job=new Job{work=pool.Count>0?pool.Pop():new Workspace(),world=world,start=start,sx=sx,sy=sy,sz=sz,fragment=fetch!=null,offset=offset};job.work.Clear();
             fetch=fetch??world.Get;
@@ -48,10 +48,13 @@ namespace MeltAntarctica
             // Every mass the chunk needs, read once, with a margin for the per-vertex material lookups.
             job.cacheLow=job.low-Vector3Int.one*Margin;job.mx=job.rx+2*Margin;job.my=job.ry+2*Margin;job.mz=job.rz+2*Margin;
             var masses=Buffer(ref job.work.masses,job.mx*job.my*job.mz);var c=job.cacheLow;
-            if(!job.fragment)world.FillMasses(c,job.mx,job.my,job.mz,masses);
+            if(!job.fragment){if(fill)world.FillMasses(c,job.mx,job.my,job.mz,masses);}
             else for(int z=0;z<job.mz;z++)for(int y=0;y<job.my;y++)for(int x=0;x<job.mx;x++){int gx=c.x+x,gy=c.y+y,gz=c.z+z;masses[(z*job.my+y)*job.mx+x]=VolumeWorld.Valid(gx,gy,gz)?fetch(VolumeWorld.Id(gx,gy,gz)):default;}
             return job;
         }
+        // Reads the world into a job prepared with fill=false. Safe to run for many jobs in parallel while the world
+        // is not being changed.
+        public static void Fill(Job job){if(!job.fragment)job.world.FillMasses(job.cacheLow,job.mx,job.my,job.mz,job.work.masses);}
         const int Margin=3;
         public static Job Compute(Job job)
         {
