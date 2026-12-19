@@ -41,7 +41,7 @@ namespace MeltAntarctica
         public Material FrozenMaterial=>frozen;
         public void Generate(ExpeditionState state,Material shared)
         {
-            volume=state.volume;groundMaterial=shared;var appearance=Resources.Load<Material>("FrozenSurface/FrozenLayers");frozen=appearance!=null?new Material(appearance):new Material(Shader.Find("Melt Antarctica/Volumetric Ice"));CreateGround(state.secondRegion);unlocked=state.secondRegion;
+            EnsureNoiseTexture();volume=state.volume;groundMaterial=shared;var appearance=Resources.Load<Material>("FrozenSurface/FrozenLayers");frozen=appearance!=null?new Material(appearance):new Material(Shader.Find("Melt Antarctica/Volumetric Ice"));CreateGround(state.secondRegion);unlocked=state.secondRegion;
             var initial=new HashSet<Vector3Int>(volume.InitialChunks());foreach(var c in volume.dirty)initial.Add(c);foreach(var c in initial)Rebuild(c);volume.dirty.Clear();Sync(state,true);
         }
         void CreateGround(bool open)
@@ -93,6 +93,15 @@ namespace MeltAntarctica
         // the cooked data instead of cooking again on the main thread.
         struct BakeJob:Unity.Jobs.IJobParallelFor{[Unity.Collections.ReadOnly] public Unity.Collections.NativeArray<EntityId> meshes;public MeshColliderCookingOptions options;public void Execute(int i)=>Physics.BakeMesh(meshes[i],false,options);}
         readonly List<(Tile tile,Vector3Int chunk)> applied=new List<(Tile,Vector3Int)>();
+        static Texture2D noiseTexture;
+        // Random values for the ice shader's value noise (see VolumetricIce.shader): G is R shifted by (37,17).
+        public static void EnsureNoiseTexture()
+        {
+            if(noiseTexture!=null)return;const int N=256;var random=new System.Random(20871);var r=new byte[N*N];random.NextBytes(r);var data=new byte[N*N*2];
+            for(int y=0;y<N;y++)for(int x=0;x<N;x++){int i=y*N+x;data[i*2]=r[i];data[i*2+1]=r[((y+17)%N)*N+(x+37)%N];}
+            noiseTexture=new Texture2D(N,N,TextureFormat.RG16,false,true){name="Ice value noise",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Bilinear,anisoLevel=0};noiseTexture.SetPixelData(data,0);noiseTexture.Apply(false,true);
+            Shader.SetGlobalTexture("_MeltNoise",noiseTexture);
+        }
         ParticleSystem powder;
         // A puff of loose powder wherever the grid moved snow, so a fall reads as snow falling and not as the
         // surface simply reshaping. One pooled particle system; nothing is spawned per voxel.

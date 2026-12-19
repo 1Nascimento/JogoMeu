@@ -55,8 +55,12 @@ Shader "Melt Antarctica/Volumetric Ice"
             float _SnowScale,_SnowRelief,_WindRipples,_Sparkle,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_BubbleAmount,_IceDepth,_Translucency,_SnowThreshold,_LayerBlend,_RimFrost,_HeatAmount;
             CBUFFER_END
             float hash(float3 p){p=frac(p*.1031);p+=dot(p,p.yzx+33.33);return frac((p.x+p.y)*p.z);}
-            float3 hash3(float3 p){p=float3(dot(p,float3(127.1,311.7,74.7)),dot(p,float3(269.5,183.3,246.1)),dot(p,float3(113.5,271.9,124.6)));return frac(sin(p)*43758.5453);}
-            float noise(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(lerp(hash(i),hash(i+float3(1,0,0)),f.x),lerp(hash(i+float3(0,1,0)),hash(i+float3(1,1,0)),f.x),f.y),lerp(lerp(hash(i+float3(0,0,1)),hash(i+float3(1,0,1)),f.x),lerp(hash(i+float3(0,1,1)),hash(i+float3(1,1,1)),f.x),f.y),f.z);}
+            // Arithmetic hash (no sin): the cellular patterns call it 81 times per ice pixel.
+            float3 hash3(float3 p){p=frac(p*float3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return frac((p.xxy+p.yxx)*p.zyx);}
+            // Smooth value noise from one filtered lookup instead of eight hashes: _MeltNoise holds random values in R and the
+            // same values shifted by (37,17) in G, so one bilinear sample returns two neighbouring z slices.
+            TEXTURE2D(_MeltNoise);SAMPLER(sampler_MeltNoise);
+            float noise(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);float2 uv=i.xy+float2(37,17)*i.z+f.xy;float2 rg=SAMPLE_TEXTURE2D_LOD(_MeltNoise,sampler_MeltNoise,(uv+.5)/256,0).rg;return lerp(rg.x,rg.y,f.z);}
             float fbm(float3 p){return noise(p)*.55+noise(p*2.03+7.1)*.3+noise(p*4.07+3.7)*.15;}
             // Cellular distances: F1 for round air bubbles, F2-F1 for thin crack lines between cells.
             float2 cells(float3 p){float3 i=floor(p),f=frac(p);float f1=8,f2=8;
@@ -87,35 +91,45 @@ Shader "Melt Antarctica/Volumetric Ice"
                 float snow=i.snowLine.y>.5?max(layered,smoothstep(.8,.92,i.coverage)):vertexSnow;
                 float up=saturate(geometric.y),steep=1-up;
                 float broad=fbm(p*.16);
+                // Detail smaller than a pixel is skipped (it would only shimmer): fine snow grain, air bubbles, micro cracks.
+                float footprint=length(fwidth(p));
+                float grainFade=saturate(1.5-footprint*14),bubbleFade=saturate(2-footprint*30);
 
                 // ---- Snow: matte, granular, cool variation, wind-packed ripples on open ground.
                 // Fine grain fades out with distance so it never turns into shimmering noise.
-                float grainFade=saturate(1.5-length(fwidth(p))*14);
-                float grains=lerp(.5,noise(p*21),grainFade),fine=lerp(.5,noise(p*47),grainFade*grainFade);
+                float3 snowAlbedo=_SnowColor.rgb;float snowHeight=0,rim=0;
+                [branch] if(snow>.002)
+                {
+                float grains=.5,fine=.5;
+                [branch] if(grainFade>0){grains=lerp(.5,noise(p*21),grainFade);fine=lerp(.5,noise(p*47),grainFade*grainFade);}
                 float windPhase=dot(p.xz,float2(.83,.55))*3.1+fbm(p*.45)*5;
                 float ripple=pow(.5+.5*sin(windPhase),3)*up*up*_WindRipples;
                 float drift=smoothstep(.35,.75,fbm(p*float3(.35,.2,.6)));
                 float strata=steep*(.5+.5*sin(p.y*9+noise(p*1.7)*3));
                 float shade=saturate(broad*.45+(1-drift)*.2+strata*.25-ripple*.15);
-                float3 snowAlbedo=lerp(_SnowColor.rgb,_SnowShade.rgb,shade*.55)*(.95+.05*grains)*(1-.04*powder.g);
-                float snowHeight=(grains*.35+fine*.15+powder.r*.15*grainFade)*_SnowRelief*.012+ripple*.05+strata*.006;
+                snowAlbedo=lerp(_SnowColor.rgb,_SnowShade.rgb,shade*.55)*(.95+.05*grains)*(1-.04*powder.g);
+                snowHeight=(grains*.35+fine*.15+powder.r*.15*grainFade)*_SnowRelief*.012+ripple*.05+strata*.006;
                 // Frosty crystalline rim where the snow layer ends against the ice.
-                float rim=snow*(1-smoothstep(0,.28,i.snowLine.y>.5?above:i.coverage-_SnowThreshold-blend))*_RimFrost;
+                rim=snow*(1-smoothstep(0,.28,i.snowLine.y>.5?above:i.coverage-_SnowThreshold-blend))*_RimFrost;
                 snowAlbedo=lerp(snowAlbedo,float3(.97,.99,1),rim*.6);
+                }
 
                 // ---- Ice: deep blue body with cracks, bubbles and striations that sit under the surface.
                 float3 iceAlbedo=0;float iceHeight=0,cracksAll=0,iceEmit=0;
-                if(snow<.995)
+                [branch] if(snow<.995)
                 {
                     float4 tex=IceData(p,weights);
                     float3 into=-view*_IceDepth;
                     float3 q1=p+into*.35,q2=p+into*1.1;
                     // Sparse, irregular fractures: only some cell borders crack, and the deep layer is soft.
-                    float2 c0=cells(p*float3(.3,.45,.3)+fbm(p*.4)*.8),c1=cells(q1*.6),c2=cells(q2*9);
+                    float2 c0=cells(p*float3(.3,.45,.3)+fbm(p*.4)*.8),c1=cells(q1*.6);
                     float crackSurface=(1-smoothstep(0,.03,c0.y-c0.x))*smoothstep(.32,.5,noise(p*.55+4.2));
                     float crackDeep=(1-smoothstep(0,.07,c1.y-c1.x))*smoothstep(.4,.65,noise(q1*.4+9.1))*.45;
-                    float micro=pow(1-abs(noise(float3(q1.x*7,q1.y*.8,q1.z*7))*2-1),14)*.35;
-                    float bubbles=(1-smoothstep(.035,.09,c2.x))*step(.5,hash(floor(q2*9)))*_BubbleAmount*(.6+.4*noise(p*.9));
+                    float micro=.023,bubbles=0;
+                    [branch] if(bubbleFade>0){
+                        float2 c2=cells(q2*9);
+                        micro=lerp(.023,pow(1-abs(noise(float3(q1.x*7,q1.y*.8,q1.z*7))*2-1),14)*.35,bubbleFade);
+                        bubbles=(1-smoothstep(.035,.09,c2.x))*step(.5,hash(floor(q2*9)))*_BubbleAmount*(.6+.4*noise(p*.9))*bubbleFade;}
                     float stria=smoothstep(.55,1,.5+.5*sin(p.y*5.5+fbm(p*float3(.6,.15,.6))*6))*.35;
                     cracksAll=saturate((crackSurface+crackDeep+micro)*_FissureStrength+tex.r*.1);
                     float ndv=saturate(dot(geometric,view));
