@@ -322,7 +322,7 @@ namespace MeltAntarctica
         void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
         void ApplySettings()
         {
-            AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps<=0?-1:settings.fps;
+            AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));RenderQuality.Apply(settings.quality);QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps<=0?-1:settings.fps;
             QualitySettings.shadowDistance=settings.quality==0?0:30+settings.quality*20;Screen.fullScreen=settings.fullscreen;if(view!=null)view.fieldOfView=settings.fov;
         }
         void Styles()
