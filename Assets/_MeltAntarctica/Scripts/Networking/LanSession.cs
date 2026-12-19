@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public int protocol=10, id; public string type; public Command command; public NetSnapshot snapshot; }
+    [Serializable] public class WireMessage { public int protocol=11, id; public string type; public Command command; public NetSnapshot snapshot; }
     [Serializable] public class NetSnapshot
     {
         public VolumeSnapshot volume;public AutomationState automation;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public float elapsed;
@@ -55,7 +55,7 @@ namespace MeltAntarctica
                     if(length<2||length>8388608) throw new System.IO.IOException("Invalid frame");
                     if(bytes.Count<length+4) break;
                     string json=Encoding.UTF8.GetString(bytes.GetRange(4,length).ToArray()); bytes.RemoveRange(0,length+4);
-                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=10) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
+                    var msg=JsonUtility.FromJson<WireMessage>(json); if(msg==null||msg.protocol!=11) throw new System.IO.IOException("Protocol mismatch"); handle(msg);
                 }
                 if(socket.Client.Poll(0,SelectMode.SelectRead)&&socket.Available==0) throw new System.IO.IOException("Disconnected");
             }

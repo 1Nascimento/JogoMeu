@@ -47,14 +47,15 @@ namespace MeltAntarctica
                 var removed=game.state.volume.Extract(origin,dir,3,State.rules.manualEffort*.2f,(float)(State.rules.manualCargo-w.iceCargo),game.state.secondRegion,game.HeatObstacle);if(removed.Total<=0)return false;w.iceCargo+=removed.ice;w.energy-=1;State.extractedIce+=removed.ice;State.discardedSnow+=removed.snow;game.RefreshVolumeProgress();return true;
             }
             // Any crew member may operate a cannon; ownership still governs configuration.
-            if(c.kind=="auto/operate"||c.kind=="auto/aim"){var gun=State.Find(c.value);return gun!=null&&gun.IsCannon&&!gun.packed&&ApplyCannon(w,gun,c);}
+            if(c.kind=="auto/operate"||c.kind=="auto/aim"||c.kind=="auto/drive"||c.kind=="auto/dock"){var gun=State.Find(c.value);return gun!=null&&gun.IsCannon&&!gun.packed&&ApplyCannon(w,gun,c);}
             var machine=State.Find(c.value);if(!Own(w,machine))return false;
             if(c.kind=="auto/place"){
                 if(!machine.packed||Vector3.Distance(w.position,c.position)>20||!CanPlace(machine,c.position,c.yaw,c.mode,c.target,out _))return false;
                 machine.position=c.position;machine.yaw=c.yaw;machine.bend=c.mode;machine.next=machine.kind==MachineKind.Belt?c.target:0;machine.packed=false;machine.on=true;if(machine.IsCannon){machine.aimYaw=c.yaw;machine.aimPitch=8;turrets.Remove(machine.id);}Status(machine,MachineMode.Idle,"Pronto");routes.Remove(machine.id);flights.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(c.kind=="auto/pack"){
-                if(machine.packed||!Near(w,machine))return false;machine.packed=true;machine.operatorSlot=0;machine.generatedKW=machine.consumedKW=0;Status(machine,MachineMode.Idle,"No inventário · recursos preservados");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
+                if(machine.IsVehicleDock&&State.machines.Exists(v=>v.IsVehicle&&v.docked&&v.chargeStation==machine.id))return false;
+                if(machine.packed||!Near(w,machine)||machine.IsVehicle&&(machine.operatorSlot>0||!machine.docked&&machine.position.y>FlightFloor(machine.position,1.5f)))return false;machine.packed=true;machine.operatorSlot=0;machine.generatedKW=machine.consumedKW=0;Status(machine,MachineMode.Idle,"No inventário · recursos preservados");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(machine.packed)return false;
             if(c.kind=="auto/taskCancel"&&machine.UsesArea){turrets.Remove(machine.id);flights.Remove(machine.id);machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
@@ -63,7 +64,7 @@ namespace MeltAntarctica
             if(machine.IsWater&&ApplyWater(w,machine,c))return true;
             if(c.kind=="auto/link"&&machine.IsDrone)return LinkDrone(w,machine,State.Find(c.target));
             if(machine.IsCannon&&ApplyCannon(w,machine,c))return true;
-            if(c.kind=="auto/power"&&(machine.IsDroneStation||machine.IsCannon)){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
+            if(c.kind=="auto/power"&&(machine.IsDroneStation||machine.IsVehicleDock)){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
             if(c.kind=="auto/link"&&machine.IsRobot){
                 var plant=State.Find(c.target);var belt=State.Find(c.secondary);if(plant==null||!plant.IsPlant||plant.packed||!Own(w,plant)||machine.IsBreaker&&(belt==null||belt.kind!=MachineKind.Belt||Root(belt)?.id!=plant.id))return false;
                 machine.plant=plant.id;machine.belt=machine.IsBreaker?belt.id:0;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Associação confirmada");return true;
@@ -121,7 +122,7 @@ namespace MeltAntarctica
             for(int step=0;step<steps;step++){
                 clock+=dt;poweredBelts.Clear();if(game.InfiniteEnergy)foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)plant.energy=Mathf.Max(plant.energy,Spec(plant).energy*.75f);foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)Power(plant,dt);
                 Conveyors(dt);using(GamePerformance.Water.Auto())WaterTick(dt);foreach(var robot in State.machines)if(robot.IsRobot&&!robot.packed)Robot(robot,dt);
-                foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);foreach(var cannon in State.machines)if(cannon.IsCannon&&!cannon.packed)Cannon(cannon,dt);UpdateTaskProgress();
+                foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);foreach(var dock in State.machines)if(dock.IsVehicleDock&&!dock.packed)ThermalVehicleStation(dock,dt);foreach(var cannon in State.machines)if(cannon.IsCannon&&!cannon.packed)Cannon(cannon,dt);UpdateTaskProgress();
             }
         }
         void Power(MachineState p,float dt)

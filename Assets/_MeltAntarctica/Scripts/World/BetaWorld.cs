@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    public sealed class BetaWorld : MonoBehaviour
+    public sealed partial class BetaWorld : MonoBehaviour
     {
         public GameObject[] loot;
         public Material snow, metal, orange, dark, cyan, iceMaterial;
@@ -76,12 +76,14 @@ namespace MeltAntarctica
                     Shape(PrimitiveType.Sphere,"Polar helmet",new Vector3(0,.65f,.1f),Vector3.one*.85f,metal,false,a); avatars[w.id]=a;
                 }
                 a.gameObject.SetActive(true);a.position=Vector3.Lerp(a.position,w.position,Time.deltaTime*15);a.rotation=Quaternion.Euler(0,w.yaw,0);
+                SyncRemoteExosuit(a,w,state);
                 if(!remoteGear.TryGetValue(w.id,out var gear)) {
                     var pivot=new GameObject("Remote view").transform;pivot.SetParent(a,false);pivot.localPosition=new Vector3(0,.65f,0);pivot.localScale=new Vector3(1/.7f,1,1/.7f);
                     var g=new GameObject("Remote equipment");g.transform.SetParent(pivot,false);var sound=pivot.gameObject.AddComponent<AudioSource>();sound.spatialBlend=1;sound.minDistance=2;sound.maxDistance=20;
                     gear=new RemoteGear{pivot=pivot,rig=g.AddComponent<EquipmentRig>(),sound=sound};remoteGear[w.id]=gear;
                 }
                 gear.pivot.localRotation=Quaternion.Euler(w.pitch,0,0);
+                gear.pivot.gameObject.SetActive(w.exosuit==0);if(w.exosuit>0){gear.sound.volume=0;continue;}
                 if(gear.tool!=w.tool){gear.tool=w.tool;gear.rig.Configure(this,w.tool,gear.sound);}
                 var tool=defaultTools[w.tool];var dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=tool.range+w.Level(1)*1.5f;Vector3 origin=w.position+Vector3.up*.65f,aim=IceLandscape.Trace(state,origin,dir,range,out var impact)?impact:origin+dir*range;
                 gear.rig.Animate(w.heating&&!w.reload&&w.energy>0&&!CentralLayout.Contains(w.position),w.reload,Mathf.Clamp01(Vector3.Distance(a.position,w.position)),range,tool.radius*(1+w.Level(2)*.22f),aim,.6f);

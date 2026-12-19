@@ -7,13 +7,13 @@ namespace MeltAntarctica
 {
     // Values are stored as integers in saves and snapshots, and index AutomationRules.specs.
     // Never reorder or delete: retired kinds keep their number and are converted on load.
-    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,RetiredMelter,RetiredVacuum,RetiredAdvancedVacuum,RetiredSnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,RetiredAdvancedMelter,ThermalDrone,AdvancedThermalDrone,DroneStation,ThermalCannon,AdvancedThermalCannon }
+    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,RetiredMelter,RetiredVacuum,RetiredAdvancedVacuum,RetiredSnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,RetiredAdvancedMelter,ThermalDrone,AdvancedThermalDrone,DroneStation,ThermalCannon,AdvancedThermalCannon,VehicleDock }
     public enum MachineMode { Idle,Travel,Working,Unloading,Returning,Charging,Waiting,Blocked,Empty,NoEnergy }
     [Serializable] public sealed class MachineSpec
     {
         public string title;public int price;public float radius,battery,cargo,speed,workPower,driveKW,workKW,stock,energy,processRate,yieldKWh,outputKW,chargeKW,seed,beamRadius,hoverHeight,range;public int docks=1;
     }
-    [Serializable] public sealed class AutomationRules
+    [Serializable] public sealed partial class AutomationRules
     {
         public float beltSpeed=1.1f,beltCapacity=2,lotSize=.4f,beltKW=1,manualCargo=6,manualEffort=8;
         public MachineSpec[] specs={
@@ -25,10 +25,10 @@ namespace MeltAntarctica
             new MachineSpec{title="Derretedor polar (descontinuado)",price=15000,radius=.65f,battery=.5f,speed=2,workPower=15,driveKW=3,workKW=12}
         };
         public float iceLitres=900,rawPrice=.2f,purePrice=.55f,purificationYield=.9f,pipeFlow=120;
-        public const int KindCount=21;
+        public const int KindCount=22;
         // Largest work circle each machine may be given: basic models cover smaller sectors.
         public static float MaxAreaRadius(MachineKind k)=>k==MachineKind.Breaker?8:k==MachineKind.AdvancedBreaker?14:k==MachineKind.ThermalDrone?10:k==MachineKind.AdvancedThermalDrone?18:k==MachineKind.AdvancedThermalCannon?16:0;
-        public AutomationRules(){ExpandCatalog();} public void ExpandCatalog(){
+        public AutomationRules(){ExpandCatalog();InstallThermalVehicles();} public void ExpandCatalog(){
             ExpandOriginal();if(specs==null||specs.Length<16||specs.Length>=KindCount)return;
             // Thermal drones replace the ground melters (5 and 15, refunded on load).
             var added=new[]{
@@ -37,7 +37,8 @@ namespace MeltAntarctica
                 new MachineSpec{title="Estacao de drones",price=4000,radius=2.1f,chargeKW=25,docks=4},
                 // Thermal cannons draw plant power while firing; the advanced one can run an area alone.
                 new MachineSpec{title="Canhao termico basico",price=9000,radius=1.1f,speed=45,workPower=70,workKW=40,beamRadius=2.2f,range=40},
-                new MachineSpec{title="Canhao termico avancado",price=28000,radius=1.4f,speed=90,workPower=140,workKW=75,beamRadius=3.2f,range=70}
+                new MachineSpec{title="Canhao termico avancado",price=28000,radius=1.4f,speed=90,workPower=140,workKW=75,beamRadius=3.2f,range=70},
+                VehicleDockSpecification()
             };
             int start=specs.Length;Array.Resize(ref specs,KindCount);for(int i=start;i<KindCount;i++)specs[i]=added[i-16];
         }
@@ -59,7 +60,7 @@ namespace MeltAntarctica
             };
             Array.Resize(ref specs,16);Array.Copy(extra,0,specs,6,extra.Length);
         }
-        public void Validate(){ExpandCatalog();if(specs==null||specs.Length!=KindCount)throw new InvalidDataException("Automation catalog");if(!Good(iceLitres,1,1000)||!Good(rawPrice,.001f,100)||!Good(purePrice,rawPrice,100)||!Good(purificationYield,.01f,1)||!Good(pipeFlow,1,10000))throw new InvalidDataException("Water parameters");foreach(var s in specs){if(s==null||string.IsNullOrEmpty(s.title)||s.title.Length>80||s.price<0||s.price>1000000||s.docks<1||s.docks>4)throw new InvalidDataException("Machine specification");foreach(float f in new[]{s.radius,s.battery,s.cargo,s.speed,s.workPower,s.driveKW,s.workKW,s.stock,s.energy,s.processRate,s.yieldKWh,s.outputKW,s.chargeKW,s.seed,s.beamRadius,s.hoverHeight,s.range})if(!Good(f,0,10000))throw new InvalidDataException("Machine parameter");}if(!Good(beltSpeed,.1f,10)||!Good(beltCapacity,.1f,20)||!Good(lotSize,.05f,2)||lotSize>beltCapacity||!Good(beltKW,.01f,20)||!Good(manualCargo,1,64)||!Good(manualEffort,.1f,40))throw new InvalidDataException("Logistics parameters");for(int i=0;i<specs.Length;i++){var s=specs[i];if(s.radius<.2f)throw new InvalidDataException("Footprint");if(i<2&&(s.stock<1||s.energy<.1f||s.processRate<=0||s.yieldKWh<=0||s.outputKW<=0||s.chargeKW<=0||s.seed>s.energy))throw new InvalidDataException("Plant parameters");if((i==2||i==3||i==16||i==17)&&(s.battery<.05f||s.speed<.1f||s.driveKW<=0||s.workKW<=0||s.workPower<=0))throw new InvalidDataException("Robot parameters");if((i==16||i==17)&&(s.beamRadius<.3f||s.hoverHeight<1.5f))throw new InvalidDataException("Drone parameters");if(i==18&&s.chargeKW<=0)throw new InvalidDataException("Drone station parameters");if((i==19||i==20)&&(s.workPower<=0||s.workKW<=0||s.speed<=0||s.range<10||s.beamRadius<.5f))throw new InvalidDataException("Cannon parameters");}}
+        public void Validate(){ExpandCatalog();InstallThermalVehicles();if(specs==null||specs.Length!=KindCount)throw new InvalidDataException("Automation catalog");if(!Good(iceLitres,1,1000)||!Good(rawPrice,.001f,100)||!Good(purePrice,rawPrice,100)||!Good(purificationYield,.01f,1)||!Good(pipeFlow,1,10000))throw new InvalidDataException("Water parameters");foreach(var s in specs){if(s==null||string.IsNullOrEmpty(s.title)||s.title.Length>80||s.price<0||s.price>1000000||s.docks<1||s.docks>4)throw new InvalidDataException("Machine specification");foreach(float f in new[]{s.radius,s.battery,s.cargo,s.speed,s.workPower,s.driveKW,s.workKW,s.stock,s.energy,s.processRate,s.yieldKWh,s.outputKW,s.chargeKW,s.seed,s.beamRadius,s.hoverHeight,s.range})if(!Good(f,0,10000))throw new InvalidDataException("Machine parameter");}if(!Good(beltSpeed,.1f,10)||!Good(beltCapacity,.1f,20)||!Good(lotSize,.05f,2)||lotSize>beltCapacity||!Good(beltKW,.01f,20)||!Good(manualCargo,1,64)||!Good(manualEffort,.1f,40))throw new InvalidDataException("Logistics parameters");for(int i=0;i<specs.Length;i++){var s=specs[i];if(s.radius<.2f)throw new InvalidDataException("Footprint");if(i<2&&(s.stock<1||s.energy<.1f||s.processRate<=0||s.yieldKWh<=0||s.outputKW<=0||s.chargeKW<=0||s.seed>s.energy))throw new InvalidDataException("Plant parameters");if((i==2||i==3||i==16||i==17)&&(s.battery<.05f||s.speed<.1f||s.driveKW<=0||s.workKW<=0||s.workPower<=0))throw new InvalidDataException("Robot parameters");if((i==16||i==17)&&(s.beamRadius<.3f||s.hoverHeight<1.5f))throw new InvalidDataException("Drone parameters");if(i==18&&s.chargeKW<=0)throw new InvalidDataException("Drone station parameters");if((i==19||i==20)&&(s.workPower<=0||s.workKW<=0||s.speed<=0||s.range<10||s.beamRadius<.5f))throw new InvalidDataException("Cannon parameters");}}
         public static bool Good(float f,float low,float high)=>Expedition.Finite(f)&&f>=low&&f<=high;
         public static bool Good(double f,double low,double high)=>!double.IsNaN(f)&&!double.IsInfinity(f)&&f>=low&&f<=high;
     }
@@ -69,19 +70,21 @@ namespace MeltAntarctica
         public bool IsPlant=>kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant;
         public bool IsBreaker=>kind==MachineKind.Breaker||kind==MachineKind.AdvancedBreaker;
         public static bool Retired(MachineKind k)=>k==MachineKind.RetiredVacuum||k==MachineKind.RetiredAdvancedVacuum||k==MachineKind.RetiredSnowStation||k==MachineKind.RetiredMelter||k==MachineKind.RetiredAdvancedMelter;
-        public bool IsRobot=>IsBreaker;public bool IsDrone=>kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone;public bool IsDroneStation=>kind==MachineKind.DroneStation;public bool IsMobile=>IsRobot||IsDrone;public bool IsCannon=>kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon;public bool UsesArea=>IsMobile||kind==MachineKind.AdvancedThermalCannon;
+        public bool IsRobot=>IsBreaker;public bool IsDrone=>kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone;public bool IsDroneStation=>kind==MachineKind.DroneStation;public bool IsMobile=>IsRobot||IsDrone;public bool IsVehicle=>IsCannon;public bool IsVehicleDock=>kind==MachineKind.VehicleDock;public bool IsCannon=>kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon;public bool UsesArea=>IsMobile;
         // Cannon turret: absolute aim (degrees) and the operator as player id + 1 (0 = nobody).
         public float aimYaw,aimPitch;public int operatorSlot;
+        public Vector3 driveVelocity;public Vector3 groundNormal=Vector3.up;public float steering,wheelAngle;public float yawVelocity;public int chargeStation,vehicleVersion;public bool docked;
         // Energy priority: 0 automatic (by kind), 1 high, 2 medium, 3 low.
         public int priority;
-        public static int DefaultPriority(MachineKind k)=>k==MachineKind.DroneStation||k==MachineKind.ThermalCannon?2:k==MachineKind.AdvancedThermalCannon?3:1;
+        public static int DefaultPriority(MachineKind k)=>k==MachineKind.DroneStation||k==MachineKind.VehicleDock||k==MachineKind.ThermalCannon?2:k==MachineKind.AdvancedThermalCannon?3:1;
         public int EffectivePriority=>priority>=1&&priority<=3?priority:DefaultPriority(kind);
-        public bool UsesPower=>IsRobot||kind==MachineKind.Belt||IsWater&&kind!=MachineKind.Pipe||IsDroneStation||IsCannon;
+        public bool UsesPower=>IsRobot||kind==MachineKind.Belt||IsWater&&kind!=MachineKind.Pipe||IsDroneStation||IsVehicleDock;
         public static string PriorityName(int p)=>p==1?"Alta":p==2?"Média":"Baixa";
         // Share of the plant storage kept back from each tier, so higher tiers keep running when energy is short.
         public static float ReserveShare(int p)=>p==1?0:p==2?.25f:.5f;public bool autoMode; public bool IsWater=>(int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe; public bool AcceptsIce=>IsPlant||kind==MachineKind.WaterMelter||kind==MachineKind.Splitter;
-        public Vector3 Forward=>Quaternion.Euler(0,yaw,0)*Vector3.forward;
-        public Vector3 Point(Vector3 local)=>position+Quaternion.Euler(0,yaw,0)*local;
+        public Quaternion Rotation=>(IsVehicle?Quaternion.FromToRotation(Vector3.up,groundNormal.sqrMagnitude>.1f?groundNormal.normalized:Vector3.up):Quaternion.identity)*Quaternion.Euler(0,yaw,0);
+        public Vector3 Forward=>Rotation*Vector3.forward;
+        public Vector3 Point(Vector3 local)=>position+Rotation*local;
     }
     [Serializable] public sealed class IceLot {public int id,belt;public double ice;public float progress;}
     [Serializable] public sealed class AutomationState
@@ -109,8 +112,8 @@ namespace MeltAntarctica
         public void Validate()
         {
             if(rules==null||machines==null||machines.Count>64||lots==null||lots.Count>256||nextId<1||nextLot<1)throw new InvalidDataException("Automation state");rules.Validate();var ids=new HashSet<int>();
-            foreach(var m in machines){if(m==null||m.id<=0||m.id>=nextId||!ids.Add(m.id)||m.owner<0||m.owner>3||(int)m.kind<0||(int)m.kind>=AutomationRules.KindCount||MachineState.Retired(m.kind)||(int)m.mode<0||(int)m.mode>9||!Point(m.position)||!Point(m.area)||!Point(m.goal)||!Point(m.target)||!AutomationRules.Good(m.yaw,-360,360)||!AutomationRules.Good(m.areaRadius,1,40)||m.bend<-1||m.bend>1||m.message==null||m.message.Length>120)throw new InvalidDataException("Machine state");var s=rules.specs[(int)m.kind];if(!AutomationRules.Good(m.energy,0,s.energy+.001f)||!AutomationRules.Good(m.stock,0,s.stock+.001f)||!AutomationRules.Good(m.battery,0,s.battery+.001f)||!AutomationRules.Good(m.cargo,0,s.cargo+.001f)||!AutomationRules.Good(m.generatedKW,0,100000)||!AutomationRules.Good(m.consumedKW,0,100000)||!AutomationRules.Good(m.animation,0,100000)||!AutomationRules.Good(m.fallSpeed,0,30)||(m.IsPlant&&!m.seedGranted)||!AutomationRules.Good(m.aimYaw,-360,720)||!AutomationRules.Good(m.aimPitch,-15,75)||m.operatorSlot<0||m.operatorSlot>4||m.priority<0||m.priority>3)throw new InvalidDataException("Machine resources");}
-            foreach(var m in machines){if(m.plant!=0&&!(m.IsDrone?Find(m.plant)?.IsDroneStation??false:Find(m.plant)?.IsPlant??false)||m.belt!=0&&Find(m.belt)?.kind!=MachineKind.Belt||m.next!=0&&(Find(m.next)==null||(!Find(m.next).AcceptsIce&&Find(m.next).kind!=MachineKind.Belt)))throw new InvalidDataException("Machine connection");}
+            foreach(var m in machines){if(m==null||m.id<=0||m.id>=nextId||!ids.Add(m.id)||m.owner<0||m.owner>3||(int)m.kind<0||(int)m.kind>=AutomationRules.KindCount||MachineState.Retired(m.kind)||(int)m.mode<0||(int)m.mode>9||!Point(m.position)||!Point(m.area)||!Point(m.goal)||!Point(m.target)||!AutomationRules.Good(m.yaw,-360,360)||!AutomationRules.Good(m.areaRadius,1,40)||m.bend<-1||m.bend>1||m.message==null||m.message.Length>120)throw new InvalidDataException("Machine state");var s=rules.specs[(int)m.kind];if(!AutomationRules.Good(m.energy,0,s.energy+.001f)||!AutomationRules.Good(m.stock,0,s.stock+.001f)||!AutomationRules.Good(m.battery,0,s.battery+.001f)||!AutomationRules.Good(m.cargo,0,s.cargo+.001f)||!AutomationRules.Good(m.generatedKW,0,100000)||!AutomationRules.Good(m.consumedKW,0,100000)||!AutomationRules.Good(m.animation,0,100000)||!AutomationRules.Good(m.fallSpeed,0,30)||(m.IsPlant&&!m.seedGranted)||!AutomationRules.Good(m.aimYaw,-360,720)||!AutomationRules.Good(m.aimPitch,-15,90)||!AutomationRules.Good(m.driveVelocity.x,-25,25)||!AutomationRules.Good(m.driveVelocity.y,-30,30)||!AutomationRules.Good(m.driveVelocity.z,-25,25)||!AutomationRules.Good(m.yawVelocity,-45,45)||m.vehicleVersion<0||m.vehicleVersion>1||m.operatorSlot<0||m.operatorSlot>4||m.priority<0||m.priority>3)throw new InvalidDataException("Machine resources");}
+            foreach(var m in machines){if(m.chargeStation!=0&&Find(m.chargeStation)?.IsVehicleDock!=true)throw new InvalidDataException("ThermalVehicle dock connection");if(m.plant!=0&&!(m.IsDrone?Find(m.plant)?.IsDroneStation??false:Find(m.plant)?.IsPlant??false)||m.belt!=0&&Find(m.belt)?.kind!=MachineKind.Belt||m.next!=0&&(Find(m.next)==null||(!Find(m.next).AcceptsIce&&Find(m.next).kind!=MachineKind.Belt)))throw new InvalidDataException("Machine connection");}
             foreach(var m in machines){foreach(double d in new[]{m.taskInitial,m.taskRemaining,m.waterReserve,m.processedLitres,m.pendingSaleLitres,m.transferRemaining,m.rawWater,m.pureWater,m.soldLitres,m.revenue,m.saleRemainder})if(!AutomationRules.Good(d,0,100000000))throw new InvalidDataException("Water resources");var cap=m.kind==MachineKind.WaterMelter?3000:rules.specs[(int)m.kind].stock;if(!AutomationRules.Good(m.rawWater,0,cap+.001)||!AutomationRules.Good(m.pureWater,0,cap+.001)||m.kind!=MachineKind.Purifier&&m.rawWater>0&&m.pureWater>0)throw new InvalidDataException("Water capacity");if(m.transferTerminal!=0&&Find(m.transferTerminal)?.kind!=MachineKind.Seller||m.output!=0&&Find(m.output)==null||m.alternate!=0&&Find(m.alternate)==null||m.splitPercent<0||m.splitPercent>100)throw new InvalidDataException("Water connection");} var lotIds=new HashSet<int>();foreach(var lot in lots)if(lot==null||lot.id<=0||lot.id>=nextLot||!lotIds.Add(lot.id)||Find(lot.belt)?.kind!=MachineKind.Belt||!AutomationRules.Good(lot.ice,.000001f,rules.lotSize+.001f)||!AutomationRules.Good(lot.progress,0,1.00001f))throw new InvalidDataException("Conveyor cargo");
             var accounting=new[]{extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,retiredRefund,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste};
             for(int i=0;i<accounting.Length;i++){double d=accounting[i];if(double.IsNaN(d)||double.IsInfinity(d)||d<0||d>100000000)throw new InvalidDataException("Automation accounting["+i+"]="+d.ToString("R"));}

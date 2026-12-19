@@ -16,6 +16,7 @@ namespace MeltAntarctica
         public Vector3 position = new Vector3(0,1,-12);
         public float yaw, pitch, energy=100;public double iceCargo;
         public bool heating, reload;
+        public int exosuits,exosuit,exoMode;public float exoEnergy=100;public bool exoBoost;
         public double cleanedArea,reportedArea,lastReportArea,meltedVolume,reportedVolume,lastReportVolume;
         public int pendingBonus,reportsSent,lastPayment;
         public int ReportValue=>Math.Max(0,(int)Math.Floor(cleanedArea*CentralLayout.PayPerSquareMeter)-(int)Math.Floor(reportedArea*CentralLayout.PayPerSquareMeter))+Math.Max(0,(int)Math.Floor(meltedVolume*CentralLayout.PayPerCubicMeter)-(int)Math.Floor(reportedVolume*CentralLayout.PayPerCubicMeter))+pendingBonus;
@@ -38,9 +39,9 @@ namespace MeltAntarctica
     }
     [Serializable] public class Command
     {
-        public string kind; public int value,target,secondary,mode; public Vector3 position; public float yaw, pitch,radius; public bool heat, reload;
+        public string kind; public int value,target,secondary,mode; public Vector3 position; public float yaw, pitch,radius; public bool heat, reload,boost;
     }
-    public sealed class Expedition
+    public sealed partial class Expedition
     {
         public ExpeditionState state; public readonly ToolSpec[] tools;
         public bool InfiniteMoney {get=>state.infiniteMoney;set=>state.infiniteMoney=value;}
@@ -102,10 +103,11 @@ namespace MeltAntarctica
         public bool Apply(int id, Command c, float budget=.1f)
         {
             var w=Player(id); if(w==null||c==null) return false;
-            if(c.kind!=null&&c.kind.StartsWith("auto/",StringComparison.Ordinal))return state.volume!=null&&Automation.Apply(w,c);
+            if(c.kind!=null&&c.kind.StartsWith("exo/",StringComparison.Ordinal))return ApplyExosuit(w,c);
+            if(c.kind!=null&&c.kind.StartsWith("auto/",StringComparison.Ordinal))return state.volume!=null&&!(w.exosuit>0&&c.kind=="auto/collect")&&Automation.Apply(w,c);
             if(c.kind=="input") {
-                if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>11*budget+.3f) return false;
-                w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat; w.reload=c.reload; return true;
+                if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>(w.exosuit>0?18:11)*budget+.3f) return false;
+                w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat&&w.exosuit==0; w.reload=c.reload;w.exoMode=w.exosuit>0?Mathf.Clamp(c.mode,0,2):0;w.exoBoost=w.exosuit>0&&c.boost;return true;
             }
             if(c.kind=="equip"&&c.value>=0&&c.value<tools.Length&&(w.owned&(1<<c.value))!=0) { w.tool=c.value; return true; }
             var station=c.kind=="buy"?CentralStation.Shop:c.kind=="upgrade"?CentralStation.Upgrades:c.kind=="sell"?CentralStation.Sales:c.kind=="report"?CentralStation.Reports:c.kind=="recharge"?CentralStation.Energy:CentralStation.None;
@@ -123,7 +125,7 @@ namespace MeltAntarctica
                 int payment=w.ReportValue;if((long)w.money+payment>100000000)return false;
                 w.lastReportVolume=w.meltedVolume-w.reportedVolume;w.reportedVolume=w.meltedVolume;w.lastReportArea=w.cleanedArea-w.reportedArea;w.reportedArea=w.cleanedArea;w.pendingBonus=0;w.lastPayment=payment;w.money+=payment;w.reportsSent++;return true;
             }
-            if(c.kind=="recharge"){w.energy=100+25*w.Level(4);return true;}
+            if(c.kind=="recharge"){w.energy=100+25*w.Level(4);if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;return true;}
             return false;
         }
         public int UpgradeCost(Worker w,int category) => (int)(65*(w.tool+1)*Math.Pow(1.8,w.upgrades[w.tool*6+category]));
@@ -151,6 +153,7 @@ namespace MeltAntarctica
         {
             if(!Finite(elapsed)||elapsed<0||elapsed>30)throw new ArgumentOutOfRangeException(nameof(elapsed));if(elapsed==0)return;state.elapsed+=elapsed;int steps=Mathf.Max(1,Mathf.CeilToInt(elapsed/.025f));float dt=elapsed/steps;
             for(int step=0;step<steps;step++)foreach(var w in state.players){
+                if(TickExosuit(w,dt))continue;
                 var t=tools[w.tool];float capacity=100+25*w.Level(4);
                 if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f));continue;}
                 if(w.energy<=0||CentralLayout.Contains(w.position))continue;
@@ -213,6 +216,7 @@ namespace MeltAntarctica
             foreach(var w in players) {
                 if(w==null||!ids.Add(w.id)||w.id<0||w.id>3||w.money<0||w.money>100000000||w.cargo<0||w.cargo>1000000||w.tool<0||w.tool>4||w.owned<1||w.owned>31||(w.owned&(1<<w.tool))==0||w.upgrades==null||w.upgrades.Length!=30||!Expedition.ValidPosition(w.position)||!Expedition.Finite(w.energy)||w.energy<0||w.energy>225||!Expedition.Finite(w.yaw)||!Expedition.Finite(w.pitch)) throw new InvalidDataException("Invalid player");
                 foreach(int n in w.upgrades) if(n<0||n>5) throw new InvalidDataException("Invalid upgrade");if(!AutomationRules.Good(w.iceCargo,0,64))throw new InvalidDataException("Invalid manual ice cargo");
+                ExosuitRules.Validate(w);
                 if(double.IsNaN(w.meltedVolume)||double.IsInfinity(w.meltedVolume)||w.meltedVolume<0||w.meltedVolume>3000000||double.IsNaN(w.reportedVolume)||w.reportedVolume<0||w.reportedVolume>w.meltedVolume)throw new InvalidDataException("Invalid volumetric report");
                 if(double.IsNaN(w.cleanedArea)||double.IsInfinity(w.cleanedArea)||w.cleanedArea<0||w.cleanedArea>36865||double.IsNaN(w.reportedArea)||double.IsInfinity(w.reportedArea)||w.reportedArea<0||w.reportedArea>w.cleanedArea||w.pendingBonus<0||w.pendingBonus>1000000||w.reportsSent<0)throw new InvalidDataException("Invalid report counters");
             }
@@ -226,7 +230,7 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Read(string path)
         {
-            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); s?.automation?.RetireDiscontinued(s.players); Validate(s);s=Migrate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
+            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); s?.automation?.RetireDiscontinued(s.players); Validate(s);s=Migrate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;w.exoMode=0;w.exoBoost=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
             return null;
         }
         public static ExpeditionState Migrate(ExpeditionState old)

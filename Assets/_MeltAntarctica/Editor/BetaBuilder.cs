@@ -16,7 +16,7 @@ namespace MeltAntarctica.Editor
         {
             Directory.CreateDirectory("Assets/_MeltAntarctica/Scenes");Directory.CreateDirectory("Assets/_MeltAntarctica/ScriptableObjects");AssetDatabase.Refresh();
             if(AssetDatabase.LoadAssetAtPath<CryosphereSettings>("Assets/_MeltAntarctica/Resources/Cryosphere.asset")==null)AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<CryosphereSettings>(),"Assets/_MeltAntarctica/Resources/Cryosphere.asset");
-            CommandAssets.Build();FrozenSurfaceAssets.Ensure();AutomationAssets.Ensure();
+            CommandAssets.Build();FrozenSurfaceAssets.Ensure();AutomationAssets.Ensure();ThermalVehicleAssets.Ensure();
             var catalog=AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");
             if(catalog==null) {catalog=ScriptableObject.CreateInstance<EquipmentCatalog>();AssetDatabase.CreateAsset(catalog,"Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset");}
             if(!File.Exists(Scene)) {

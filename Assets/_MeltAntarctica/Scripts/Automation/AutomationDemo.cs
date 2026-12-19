@@ -99,9 +99,11 @@ namespace MeltAntarctica
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
             Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
             Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
-            // Thermal cannons: the basic one waits for an operator, the advanced one clears its area alone.
-            var manualCannon=Add(MachineKind.ThermalCannon,Floor(-10,25));manualCannon.plant=basic.id;manualCannon.aimPitch=10;
-            var autoCannon=Add(MachineKind.AdvancedThermalCannon,Floor(10,25));autoCannon.plant=advanced.id;autoCannon.aimPitch=10;autoCannon.autoMode=true;autoCannon.area=Floor(8,50);autoCannon.areaRadius=8;autoCannon.hasArea=true;
+            // Piloted vehicles replace the two former stationary cannons.
+            var westMooring=Add(MachineKind.VehicleDock,Floor(-27,24));westMooring.plant=basic.id;
+            var eastMooring=Add(MachineKind.VehicleDock,Floor(0,25));eastMooring.plant=advanced.id;
+            foreach(var pair in new[]{(MachineKind.ThermalCannon,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
+
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
@@ -138,7 +140,7 @@ namespace MeltAntarctica
             Box(new Rect(400,24,490,152),new Color(.025f,.065f,.1f,.94f));
             Label(414,31,462,Text("MUNDO DE DEMONSTRACAO - NAO SALVA","DEMO WORLD - NOT SAVED"),small);
             Label(414,53,462,Text("Agua vendida: ","Water sold: ")+a.waterSold.ToString("F1")+" L   |   $ "+a.waterRevenue.ToString("F2"),small);
-            Label(414,77,462,Text("F1 Usinas  F2 Agua  F3 Robos, drones e canhoes  B Gestao","F1 Plants  F2 Water  F3 Robots, drones, cannons  B Management"),small);
+            Label(414,77,462,Text("F1 Usinas  F2 Agua  F3 Robos, drones e dirigiveis  B Gestao","F1 Plants  F2 Water  F3 Robots, drones, vehicles  B Management"),small);
             Label(414,125,462,Text("F5 Laboratorio de neve    F6 Reconstruir laboratorio","F5 Snow lab    F6 Rebuild lab"),small);
             Label(414,101,462,Text("F4 Energia: ","F4 Energy: ")+(session.IsHost&&session.authority.InfiniteEnergy?Text("infinita","infinite"):Text("real das usinas","real plant storage")),small);
         }

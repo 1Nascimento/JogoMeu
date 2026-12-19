@@ -1,81 +1,68 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
-
 namespace MeltAntarctica
 {
-    // Thermal cannons: a player operates the turret (aim + fire), or the advanced model
-    // clears its marked area on its own. Firing draws plant energy and pays like manual
-    // melting; it never yields ice or water.
+    public delegate bool VehicleSurface(Vector3 requested,out Vector3 ground,out Vector3 normal);
     public sealed partial class AutomationEngine
     {
-        sealed class Turret {public float targetYaw,targetPitch,fireUntil,nextSearch;public bool hasTarget;public Vector3 target;}
-        readonly Dictionary<int,Turret> turrets=new Dictionary<int,Turret>();readonly List<KeyValuePair<float,Vector3>> cannonChoices=new List<KeyValuePair<float,Vector3>>();
+        sealed class Turret{public float throttle,steer,inputUntil,fireUntil,targetYaw,targetPitch;public bool brake;}
+        readonly Dictionary<int,Turret> turrets=new Dictionary<int,Turret>();
         Turret TurretOf(MachineState m){if(!turrets.TryGetValue(m.id,out var t)){t=new Turret{targetYaw=m.aimYaw,targetPitch=m.aimPitch};turrets[m.id]=t;}return t;}
-        public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
-        public static Vector3 Pivot(MachineState m)=>m.position+Vector3.up*(m.kind==MachineKind.AdvancedThermalCannon?1.75f:1.45f);
-        public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*(m.kind==MachineKind.AdvancedThermalCannon?2.3f:1.8f);
+        public VehicleSurface vehicleSurface;public Func<Vector3,Vector3,float,int,bool> vehicleClear;
         public const float CannonMinPitch=-12,CannonMaxPitch=65;
-        bool ApplyCannon(Worker w,MachineState m,Command c)
-        {
+        public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
+        public static Vector3 Pivot(MachineState m)=>m.Point(new Vector3(0,m.kind==MachineKind.AdvancedThermalCannon?3.6f:3.05f,-.65f));
+        public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*(m.kind==MachineKind.AdvancedThermalCannon?2.2f:1.8f);
+        public static Vector3 ThermalVehicleCabin(MachineState m)=>m.Point(new Vector3(0,m.kind==MachineKind.AdvancedThermalCannon?1.65f:1.3f,m.kind==MachineKind.AdvancedThermalCannon?2:1.35f));
+        public static Vector3 ThermalVehicleBerth(MachineState station)=>station.Point(new Vector3(0,.18f,0));
+        public static Vector3 ThermalVehicleEmitter(MachineState m,int index)=>Muzzle(m)+Quaternion.Euler(0,m.aimYaw,0)*new Vector3(m.kind==MachineKind.AdvancedThermalCannon?(index-1)*.6f:0,0,0);
+        bool Surface(Vector3 at,out Vector3 floor,out Vector3 normal){if(vehicleSurface!=null)return vehicleSurface(at,out floor,out normal);floor=new Vector3(at.x,game.state.volume.SurfaceHeight(at.x,at.z),at.z);normal=Vector3.up;return true;}
+        readonly Vector3[] vehicleContacts=new Vector3[4];static readonly float[] vehicleSides={-1,1};
+        bool VehicleSupport(MachineState m,Vector3 at,float yaw,out Vector3 floor,out Vector3 normal){bool large=m.kind==MachineKind.AdvancedThermalCannon;float length=large?2.55f:1.7f,width=large?1.35f:1.05f;var rotation=Quaternion.Euler(0,yaw,0);floor=at;normal=Vector3.up;Vector3[] corners=vehicleContacts;int n=0;float high=-100,low=150;
+            foreach(float z in vehicleSides)foreach(float x in vehicleSides){if(!Surface(at+rotation*new Vector3(x*width,0,z*length),out var hit,out _))return false;corners[n++]=hit;high=Mathf.Max(high,hit.y);low=Mathf.Min(low,hit.y);}
+            var forward=(corners[2]+corners[3]-corners[0]-corners[1])*.5f;var right=(corners[1]+corners[3]-corners[0]-corners[2])*.5f;normal=Vector3.Cross(forward,right).normalized;if(normal.y<0)normal=-normal;
+            // Steep climbs: up to ~58° (basic) and ~55° (advanced) slopes stay drivable.
+            if(normal.y<(large?.57f:.53f)||high-low>length*3.2f)return false;floor.y=(corners[0].y+corners[1].y+corners[2].y+corners[3].y)*.25f;return true;
+        }
+        bool ApplyCannon(Worker w,MachineState m,Command c){var t=TurretOf(m);
             if(c.kind=="auto/operate"){
-                if(m.operatorSlot==w.id+1){m.operatorSlot=0;TurretOf(m).fireUntil=0;Status(m,MachineMode.Idle,"Controle liberado");return true;}
-                if(!Near(w,m))return false;var current=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(current!=null&&Vector3.Distance(current.position,m.position)<=7)return false;
-                m.operatorSlot=w.id+1;var t=TurretOf(m);t.targetYaw=m.aimYaw;t.targetPitch=m.aimPitch;t.hasTarget=false;Status(m,MachineMode.Idle,"Controle manual · operador "+(w.id+1));return true;
+                if(m.operatorSlot==w.id+1){if(m.driveVelocity.magnitude>.5f||m.airborne){m.message="Pare o veículo antes de desembarcar";return false;}m.operatorSlot=0;t.throttle=t.steer=0;t.fireUntil=0;var exit=m.Point(new Vector3(Spec(m).radius+1,0,0));if(Surface(exit,out var floor,out _))exit.y=floor.y+1.15f;else return false;w.position=exit;Status(m,MachineMode.Idle,"Motorista desembarcou");return true;}
+                if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>3.5f)return false;w.exosuit=0;w.exoMode=0;w.exoBoost=false;w.heating=false;m.operatorSlot=w.id+1;m.on=true;w.position=ThermalVehicleCabin(m);Status(m,MachineMode.Idle,"Cabine ocupada · motorista "+(w.id+1));return true;
             }
-            if(c.kind=="auto/aim"){
-                if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.yaw)||!Expedition.Finite(c.pitch))return false;var t=TurretOf(m);
-                t.targetYaw=Mathf.Repeat(c.yaw,360);t.targetPitch=Mathf.Clamp(c.pitch,CannonMinPitch,CannonMaxPitch);t.fireUntil=c.heat?clock+.3f:0;return true;
-            }
-            if(c.kind=="auto/cannonMode"&&m.kind==MachineKind.AdvancedThermalCannon){m.autoMode=!m.autoMode;TurretOf(m).hasTarget=false;Status(m,MachineMode.Idle,m.autoMode?"Modo automático":"Modo manual");return true;}
-            return false;
+            if(c.kind=="auto/drive"){if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.position.z)||!Expedition.Finite(c.yaw))return false;t.throttle=Mathf.Clamp(c.position.z,-1,1);t.steer=Mathf.Clamp(c.yaw,-1,1);t.brake=c.mode==1;t.inputUntil=clock+.3f;return true;}
+            if(c.kind=="auto/aim"){if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.yaw)||!Expedition.Finite(c.pitch))return false;w.yaw=c.yaw;w.pitch=Mathf.Clamp(-c.pitch,-85,85);t.targetYaw=Mathf.Repeat(c.yaw,360);t.targetPitch=Mathf.Clamp(c.pitch,CannonMinPitch,CannonMaxPitch);t.fireUntil=c.heat?clock+.25f:0;return true;}
+            if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station))return false;m.chargeStation=station.id;return true;}
+            if(c.kind=="auto/dock"){
+                if(m.operatorSlot!=w.id+1)return false;var station=State.Find(m.chargeStation);if(station==null||station.packed||!station.on){m.message="Associe uma estação de recarga ativa";return false;}if(m.docked){m.docked=false;Status(m,MachineMode.Idle,"Cabo liberado · pronto para dirigir");return true;}
+                if(State.machines.Exists(v=>v.id!=m.id&&v.IsVehicle&&v.docked&&v.chargeStation==station.id)){m.message="Vaga ocupada";return false;}
+                if(FlatDistance(m.position,ThermalVehicleBerth(station))>1.3f||m.driveVelocity.magnitude>.7f||m.airborne||Mathf.Abs(Mathf.DeltaAngle(m.yaw,station.yaw))>12){m.message="Estacione na faixa, alinhe e freie para conectar";return false;}
+                m.position=ThermalVehicleBerth(station);m.yaw=station.yaw;m.groundNormal=Vector3.up;m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.docked=true;t.throttle=0;Status(m,MachineMode.Charging,"Estacionado · cabo conectado");return true;
+            }return false;
         }
-        // Highest material inside the area that the barrel can actually see from its pivot.
-        bool FindCannonTarget(MachineState m,Turret t)
-        {
-            var v=game.state.volume;var s=Spec(m);float best=float.MinValue;Vector3 chosen=default;var pivot=Pivot(m);
-            int minX=Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),maxX=Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),minZ=Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1),maxZ=Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1);
-            for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
-                var c=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(c,m.area)>m.areaRadius||!game.state.secondRegion&&c.z>=IceLandscape.Border-7)continue;
-                int top=-1;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>0){top=y;break;}if(top<0)continue;
-                var point=new Vector3(c.x,top+.5f,c.z);float distance=Vector3.Distance(pivot,point);if(distance>s.range-.5f)continue;
-                cannonChoices.Add(new KeyValuePair<float,Vector3>(top*3-distance*.05f,point));
-            }
-            // Only the best few columns pay for a long line-of-sight trace.
-            cannonChoices.Sort((a,b)=>b.Key.CompareTo(a.Key));
-            for(int i=0;i<cannonChoices.Count&&i<12;i++){var point=cannonChoices[i].Value;float distance=Vector3.Distance(pivot,point);var dir=(point-pivot)/distance;if(!v.Trace(pivot+dir*1.2f,dir,s.range,out var hit,out _)||Vector3.Distance(hit,point)>2.2f)continue;best=cannonChoices[i].Key;chosen=point;break;}
-            cannonChoices.Clear();t.hasTarget=best>float.MinValue;if(t.hasTarget)t.target=chosen;return t.hasTarget;
+        void Cannon(MachineState m,float dt){var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
+            if(m.vehicleVersion==0){m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;m.battery=Mathf.Max(m.battery,s.battery*.5f);m.groundNormal=Vector3.up;}
+            var driver=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(driver==null)m.operatorSlot=0;
+            if(m.docked){var station=State.Find(m.chargeStation);if(station==null||station.packed)m.docked=false;else{m.position=ThermalVehicleBerth(station);m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.airborne=false;if(driver!=null)driver.position=ThermalVehicleCabin(m);return;}}
+            bool supported=VehicleSupport(m,m.position,m.yaw,out var floor,out var groundNormal);if(!supported&&Surface(m.position,out floor,out groundNormal))supported=true;
+            if(supported){float gap=m.position.y-floor.y;if(gap>.08f){m.fallSpeed=Mathf.Min(25,m.fallSpeed+9.81f*dt);m.position.y=Mathf.Max(floor.y,m.position.y-m.fallSpeed*dt);m.airborne=m.position.y>floor.y+.08f;}else{m.position.y=floor.y;m.fallSpeed=0;m.airborne=false;}if(!m.airborne)m.groundNormal=Vector3.Slerp(m.groundNormal,groundNormal,Mathf.Clamp01(dt*8)).normalized;}
+            bool controls=driver!=null&&m.on&&m.battery>0&&clock<t.inputUntil&&!m.airborne;float throttle=controls?t.throttle:0,steer=controls?t.steer:0;
+            var flatForward=Quaternion.Euler(0,m.yaw,0)*Vector3.forward;float speed=Vector3.Dot(m.driveVelocity,flatForward),target=t.brake?0:throttle*s.speed*(throttle<0?.45f:1);float acceleration=t.brake?8:throttle==0?2.5f:Mathf.Sign(speed)!=Mathf.Sign(target)&&Mathf.Abs(speed)>.1f?6:2.3f;speed=Mathf.MoveTowards(speed,target,acceleration*dt);
+            m.steering=Mathf.MoveTowards(m.steering,steer,dt*3);m.yawVelocity=m.steering*(m.kind==MachineKind.AdvancedThermalCannon?30:42)*Mathf.Clamp01(Mathf.Abs(speed)/2)*Mathf.Sign(speed);float yaw=Mathf.Repeat(m.yaw+m.yawVelocity*dt,360);
+            Vector3 next=m.position+Quaternion.Euler(0,yaw,0)*Vector3.forward*speed*dt;next.x=Mathf.Clamp(next.x,-94+s.radius,94-s.radius);next.z=Mathf.Clamp(next.z,-48+s.radius,184-s.radius);
+            bool traversable=VehicleSupport(m,next,yaw,out var nextFloor,out var nextNormal)&&Mathf.Abs(nextFloor.y-m.position.y)<.9f+Mathf.Abs(speed)*dt*1.8f;
+            if(!m.airborne&&traversable)next.y=nextFloor.y;float oldYaw=m.yaw;m.yaw=yaw;
+            if(!traversable||m.airborne||vehicleClear!=null&&!vehicleClear(m.position,next,s.radius,m.id)){next=m.position;speed=0;m.yaw=oldYaw;m.yawVelocity=0;}else m.groundNormal=Vector3.Slerp(m.groundNormal,nextNormal,Mathf.Clamp01(dt*8)).normalized;
+            m.driveVelocity=Quaternion.Euler(0,m.yaw,0)*Vector3.forward*speed;m.position=next;m.animation=(m.animation+Mathf.Abs(speed)*dt)%10000;m.wheelAngle=Mathf.Repeat(m.wheelAngle+speed*dt/(m.kind==MachineKind.AdvancedThermalCannon?.62f:.5f)*Mathf.Rad2Deg,360);
+            float drive=Mathf.Min(m.battery,s.driveKW*Mathf.Clamp01(Mathf.Abs(speed)/s.speed)*dt/3600);m.battery-=drive;State.spentEnergy+=drive;m.consumedKW=drive*3600/dt;if(driver!=null){driver.position=ThermalVehicleCabin(m);driver.heating=false;driver.exoMode=0;}
+            m.aimYaw=Mathf.Repeat(Mathf.MoveTowardsAngle(m.aimYaw,t.targetYaw,65*dt),360);m.aimPitch=Mathf.MoveTowards(m.aimPitch,t.targetPitch,45*dt);
+            if(!m.on||driver==null||clock>=t.fireUntil||m.battery<=0){Status(m,m.battery<=0?MachineMode.NoEnergy:Mathf.Abs(speed)>.1f?MachineMode.Travel:MachineMode.Idle,m.battery<=0?"Bateria vazia · conecte à estação":m.airborne?"Reacomodando as rodas no terreno":driver==null?"Estacionado · aguardando motorista":"Condução manual");return;}
+            float active=Mathf.Min(dt,m.battery*3600/s.workKW);int emitters=m.kind==MachineKind.AdvancedThermalCannon?3:1;float removed=0;game.state.volume.heatingPlayer=driver.id;for(int i=0;i<emitters;i++)removed+=game.state.volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),s.range,s.beamRadius,s.workPower*active/emitters,game.state.secondRegion,game.HeatObstacle);
+            float used=s.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/dt;State.spentEnergy+=used;driver.meltedVolume+=removed;m.target=ThermalVehicleImpact(game.state.volume,Muzzle(m),Aim(m),s.range);Status(m,MachineMode.Working,"Canhão térmico · disparo manual");
         }
-        void Cannon(MachineState m,float dt)
-        {
-            var t=TurretOf(m);var s=Spec(m);m.generatedKW=m.consumedKW=0;
-            Worker operatorWorker=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;
-            if(m.operatorSlot>0&&(operatorWorker==null||Vector3.Distance(operatorWorker.position,m.position)>7)){m.operatorSlot=0;operatorWorker=null;t.fireUntil=0;}
-            if(!m.on){Status(m,MachineMode.Idle,"Pausado");return;}
-            var power=State.Find(m.plant);if(power==null||!power.IsPlant||power.packed||!power.on){Status(m,MachineMode.Waiting,"Conecte o canhão a uma usina");return;}
-            bool manual=operatorWorker!=null,fire;
-            if(manual)fire=clock<t.fireUntil;
-            else if(m.autoMode&&m.kind==MachineKind.AdvancedThermalCannon){
-                if(!m.hasArea){Status(m,MachineMode.Empty,"Modo automático · marque uma área");return;}
-                if(m.taskComplete){Status(m,MachineMode.Empty,"Área concluída");return;}
-                if(!t.hasTarget){if(clock<t.nextSearch)return;if(!FindCannonTarget(m,t)){t.nextSearch=clock+2;Status(m,MachineMode.Waiting,TaskMass(m)<=.0005?"Área concluída":"Sem linha de visão · reposicione ou ajuste a área");if(TaskMass(m)<=.0005)m.taskComplete=true;return;}}
-                var aim=t.target-Pivot(m);t.targetYaw=Mathf.Repeat(Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg,360);t.targetPitch=Mathf.Clamp(Mathf.Atan2(aim.y,new Vector2(aim.x,aim.z).magnitude)*Mathf.Rad2Deg,CannonMinPitch,CannonMaxPitch);
-                fire=Mathf.Abs(Mathf.DeltaAngle(m.aimYaw,t.targetYaw))<2.5f&&Mathf.Abs(m.aimPitch-t.targetPitch)<2.5f;
-                if(!fire)Status(m,MachineMode.Travel,"Mirando alvo");
-            }
-            else{Status(m,MachineMode.Idle,m.kind==MachineKind.AdvancedThermalCannon?"Aguardando operador ou modo automático":"Aguardando operador");return;}
-            m.aimYaw=Mathf.Repeat(Mathf.MoveTowardsAngle(m.aimYaw,t.targetYaw,s.speed*dt),360);m.aimPitch=Mathf.MoveTowards(m.aimPitch,t.targetPitch,s.speed*.6f*dt);
-            if(!fire){if(manual)Status(m,MachineMode.Idle,"Controle manual · operador "+m.operatorSlot);return;}
-            float reserve=EnergyFloor(power,m),available=Mathf.Max(0,power.energy-reserve),active=Mathf.Min(dt,available*3600/s.workKW);
-            if(active<=0){Status(m,MachineMode.NoEnergy,power.energy<=.000001f?"Usina sem energia · disparo interrompido":"Energia reservada a prioridades maiores · disparo interrompido");return;}
-            var owner=manual?operatorWorker:game.Player(m.owner)??game.Player(0);game.state.volume.heatingPlayer=owner?.id??m.owner;
-            Vector3 muzzle=Muzzle(m),dir=Aim(m);
-            float removed=game.state.volume.Heat(muzzle,dir,s.range,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,manual?null:WorkMask(m));
-            float used=s.workKW*active/3600;power.energy-=used;power.consumedKW+=used*3600/dt;m.consumedKW=used*3600/dt;State.spentEnergy+=used;
-            if(owner!=null)owner.meltedVolume+=removed;
-            m.target=game.state.volume.Trace(muzzle,dir,s.range,out var hit,out _)?hit:muzzle+dir*s.range;m.animation=(m.animation+dt)%10000;
-            Status(m,MachineMode.Working,manual?"Disparando · controle manual":"Disparo automático");
-            if(!manual&&removed<=0){t.hasTarget=false;t.nextSearch=clock+.2f;}
-            else if(!manual&&t.hasTarget){int x=Mathf.FloorToInt(t.target.x-IceLandscape.MinX),z=Mathf.FloorToInt(t.target.z-IceLandscape.Front),y=Mathf.FloorToInt(t.target.y);if(VolumeWorld.Valid(x,y,z)&&game.state.volume.Get(x,y,z).Total<=0)t.hasTarget=false;}
+        public static Vector3 ThermalVehicleImpact(VolumeWorld volume,Vector3 start,Vector3 direction,float range){if(volume.Trace(start,direction,range,out var hit,out _))return hit;var end=start+direction*range;float ground=IceLandscape.Bedrock(end.x,end.z);if(end.y<ground&&direction.y<-.001f)end=start+direction*Mathf.Max(0,(start.y-ground)/-direction.y);end.y=Mathf.Max(ground,end.y);return end;}
+        void ThermalVehicleStation(MachineState station,float dt){station.consumedKW=station.generatedKW=0;var power=State.Find(station.plant);if(!station.on||power==null||!power.IsPlant||power.packed||!power.on){Status(station,MachineMode.Waiting,"Conecte a estação a uma usina ativa");return;}bool occupied=false,charging=false;
+            foreach(var vehicle in State.machines){if(!vehicle.IsVehicle||vehicle.packed||!vehicle.docked||vehicle.chargeStation!=station.id)continue;occupied=true;float need=Mathf.Min(Spec(vehicle).battery-vehicle.battery,Mathf.Min(Mathf.Min(Spec(station).chargeKW,Spec(power).outputKW)*dt/3600,Mathf.Max(0,power.energy-EnergyFloor(power,station))));if(need>0){power.energy-=need;vehicle.battery+=need;power.consumedKW+=need*3600/dt;station.consumedKW+=need*3600/dt;charging=true;}Status(vehicle,MachineMode.Charging,vehicle.battery>=Spec(vehicle).battery-.001f?"Bateria cheia · pronto para dirigir":need>0?"Estacionado · recarregando":"Aguardando energia da usina");}Status(station,charging?MachineMode.Working:MachineMode.Idle,charging?"Recarga veicular ativa":occupied?"Vaga ocupada":"Vaga livre");
         }
     }
 }

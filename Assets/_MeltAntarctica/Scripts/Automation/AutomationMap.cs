@@ -31,7 +31,8 @@ namespace MeltAntarctica
                 case 13:body=v<.05f&&v>-.9f&&Mathf.Abs(u)<.13f||v>0&&v<.9f&&Mathf.Abs(Mathf.Abs(u)-v*.7f)<.13f;break;
                 case 16:case 17:body=Mathf.Abs(Mathf.Abs(u)-Mathf.Abs(v))<.13f&&Mathf.Abs(u)<.75f||Mathf.Abs((u-.62f)*(u-.62f)+(v-.62f)*(v-.62f)-.06f)<.04f||Mathf.Abs((u+.62f)*(u+.62f)+(v-.62f)*(v-.62f)-.06f)<.04f||Mathf.Abs((u-.62f)*(u-.62f)+(v+.62f)*(v+.62f)-.06f)<.04f||Mathf.Abs((u+.62f)*(u+.62f)+(v+.62f)*(v+.62f)-.06f)<.04f;break;
                 case 18:body=(Mathf.Abs(Mathf.Abs(u)-.82f)<.1f&&Mathf.Abs(v)<.9f)||(Mathf.Abs(Mathf.Abs(v)-.82f)<.1f&&Mathf.Abs(u)<.9f)||(Mathf.Abs(Mathf.Abs(u)-.3f)<.1f&&Mathf.Abs(v)<.5f)||(Mathf.Abs(v)<.09f&&Mathf.Abs(u)<.3f);break;
-                case 19:case 20:body=Vector2.Distance(new Vector2(u,v+.35f),Vector2.zero)<.45f||(Mathf.Abs(u-v*.9f-.1f)<.16f&&u>-.05f&&u<.85f&&v>-.15f&&v<.8f)||Mathf.Abs(v+.85f)<.1f&&Mathf.Abs(u)<.7f;break;
+                case 19:case 20:body=u*u/.85f+(v-.25f)*(v-.25f)/.2f<1||Mathf.Abs(u)<.4f&&v>-.5f&&v<-.28f||u<-.6f&&Mathf.Abs(v)<.4f;break;
+                case 21:body=Mathf.Abs(u)<.85f&&Mathf.Abs(v+.5f)<.14f||Mathf.Abs(Mathf.Abs(u)-.65f)<.1f&&v>-.5f&&v<.8f;break;
                 case 4:body=Mathf.Abs(u)<.85f&&Mathf.Abs(v)<.25f||Mathf.Abs(v)<.65f&&Mathf.Abs(Mathf.Abs(u)-.7f)<.12f;break;
                 default:body=Mathf.Abs(v)<.13f&&Mathf.Abs(u)<.95f||Mathf.Abs(u)>.6f&&Mathf.Abs(u)<.75f&&Mathf.Abs(v)<.4f;break;
             }return body||badge;
@@ -59,7 +60,7 @@ namespace MeltAntarctica
             foreach(var f in session.snapshot.volume.fragments){var p=mapView.WorldToGui(f.position,mapViewport);Box(new Rect(p.x-3,p.y-3,6,6),new Color(.3f,.65f,.85f));}
             GUI.matrix=saved;GUI.EndGroup();
             Box(new Rect(952,86,308,584),new Color(.035f,.085f,.115f));var robot=data.Find(mapRobot);
-            if(robot==null||!robot.UsesArea){MapText(new Rect(972,110,265,85),"Selecione um robô, drone ou canhão avançado no mapa para definir e acompanhar sua área.",true);}else{
+            if(robot==null||!robot.UsesArea){MapText(new Rect(972,110,265,85),"Selecione um robô ou drone no mapa para definir e acompanhar sua área. Dirigíveis são pilotados manualmente.",true);}else{
                 var spec=data.rules.specs[(int)robot.kind];MapText(new Rect(972,105,268,55),spec.title+" #"+robot.id,true);MapText(new Rect(972,163,268,48),robot.message);MapText(new Rect(972,218,268,145),(robot.IsCannon?"MODO  "+(robot.autoMode?"AUTOMÁTICO":"MANUAL")+"\nUSINA  #"+robot.plant+"\nALCANCE  "+spec.range.ToString("F0")+" m":"BATERIA  "+(robot.battery/Mathf.Max(.001f,spec.battery)*100).ToString("F0")+"%\n"+(robot.IsDrone?"ESTAÇÃO  #"+robot.plant+"\nFEIXE  "+spec.beamRadius.ToString("F1")+" m":"CARGA  "+robot.cargo.ToString("F1")+" / "+spec.cargo.ToString("F1")+" m³\nUSINA  #"+robot.plant+"  / DESCARGA #"+robot.belt))+"\nÁREA  "+(robot.hasArea?"raio "+robot.areaRadius.ToString("F1")+" m":"não definida")+"\nLIMPEZA  "+(robot.taskInitial>0?Mathf.Clamp01((float)(1-robot.taskRemaining/robot.taskInitial))*100:0).ToString("F0")+"%"+(robot.taskComplete?" · CONCLUÍDA":""));
                 bool own=robot.owner==Me.id||Me.id==0;GUI.enabled=own;
                 if(MapButton(new Rect(972,365,268,35),mapEditing?"Posicione o círculo no mapa":"Editar área")){mapEditing=true;mapDraft=robot.hasArea?robot.area:robot.position;mapRadius=Mathf.Min(robot.areaRadius,AutomationRules.MaxAreaRadius(robot.kind));}
