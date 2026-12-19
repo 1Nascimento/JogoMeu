@@ -4,11 +4,13 @@ namespace MeltAntarctica
     public sealed partial class AutomationEngine
     {
         float nextTaskProgress;int taskCursor,taskScanFrame=-1;System.Collections.Generic.IEnumerator<double> taskScan;MachineState taskMachine;Vector3 scanArea;float scanRadius;double scanSum;
+        // True when another active robot is already working this spot, so robots spread out.
+        bool Claimed(MachineState self,Vector3 target){foreach(var m in State.machines)if(m.id!=self.id&&!m.packed&&m.on&&m.hasArea&&(m.mode==MachineMode.Travel||m.mode==MachineMode.Working)&&m.target!=Vector3.zero&&Vector3.Distance(m.target,target)<Spec(self).radius+Spec(m).radius+.4f)return true;return false;}
         System.Func<Vector3,bool> WorkMask(MachineState m){var r=Cache(m);if(r.mask==null)r.mask=p=>FlatDistance(p,m.area)<=m.areaRadius;return r.mask;}
         public double TaskMass(MachineState m){
             var v=game.state.volume;double sum=0;int x0=Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),0,191),x1=Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),0,191),z0=Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),0,191),z1=Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),0,191);
-            for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){var p=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(p,m.area)>m.areaRadius||!game.state.secondRegion&&p.z>=IceLandscape.Border-7)continue;for(int y=0;y<VolumeWorld.NY;y++){var mass=v.Get(x,y,z);sum+=m.IsVacuum?mass.snow:m.IsBreaker?mass.ice:mass.Total;}}
-            foreach(var f in v.fragments.ToArray())foreach(var pair in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int,FrozenMass>>(f.cells)){if(FlatDistance(f.ToWorld(VolumeWorld.Center(pair.Key)),m.area)>m.areaRadius)continue;sum+=m.IsVacuum?pair.Value.snow:m.IsBreaker?pair.Value.ice:pair.Value.Total;}return sum;
+            for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){var p=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(p,m.area)>m.areaRadius||!game.state.secondRegion&&p.z>=IceLandscape.Border-7)continue;for(int y=0;y<VolumeWorld.NY;y++){var mass=v.Get(x,y,z);sum+=m.IsBreaker?mass.ice:mass.Total;}}
+            foreach(var f in v.fragments.ToArray())foreach(var pair in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int,FrozenMass>>(f.cells)){if(FlatDistance(f.ToWorld(VolumeWorld.Center(pair.Key)),m.area)>m.areaRadius)continue;sum+=m.IsBreaker?pair.Value.ice:pair.Value.Total;}return sum;
         }
         void UpdateTaskProgress(){
             if(State.machines.Count==0||clock<nextTaskProgress)return;if(navigation.incremental&&taskScanFrame==Time.frameCount)return;taskScanFrame=Time.frameCount;
@@ -19,8 +21,8 @@ namespace MeltAntarctica
         System.Collections.Generic.IEnumerable<double> ScanTask(MachineState m){
             double sum=0;int columns=0;var area=scanArea;float radius=scanRadius;var v=game.state.volume;
             int x0=Mathf.Clamp(Mathf.FloorToInt(area.x-radius-IceLandscape.MinX),0,191),x1=Mathf.Clamp(Mathf.CeilToInt(area.x+radius-IceLandscape.MinX),0,191),z0=Mathf.Clamp(Mathf.FloorToInt(area.z-radius-IceLandscape.Front),0,191),z1=Mathf.Clamp(Mathf.CeilToInt(area.z+radius-IceLandscape.Front),0,191);
-            for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){var p=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(p,area)>radius||!game.state.secondRegion&&p.z>=IceLandscape.Border-7)continue;for(int y=0;y<VolumeWorld.NY;y++){var mass=v.Get(x,y,z);sum+=m.IsVacuum?mass.snow:m.IsBreaker?mass.ice:mass.Total;}if(++columns%16==0)yield return sum;}
-            foreach(var f in v.fragments.ToArray())foreach(var pair in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int,FrozenMass>>(f.cells)){if(FlatDistance(f.ToWorld(VolumeWorld.Center(pair.Key)),area)<=radius)sum+=m.IsVacuum?pair.Value.snow:m.IsBreaker?pair.Value.ice:pair.Value.Total;if(++columns%64==0)yield return sum;}yield return sum;
+            for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){var p=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(p,area)>radius||!game.state.secondRegion&&p.z>=IceLandscape.Border-7)continue;for(int y=0;y<VolumeWorld.NY;y++){var mass=v.Get(x,y,z);sum+=m.IsBreaker?mass.ice:mass.Total;}if(++columns%16==0)yield return sum;}
+            foreach(var f in v.fragments.ToArray())foreach(var pair in new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int,FrozenMass>>(f.cells)){if(FlatDistance(f.ToWorld(VolumeWorld.Center(pair.Key)),area)<=radius)sum+=m.IsBreaker?pair.Value.ice:pair.Value.Total;if(++columns%64==0)yield return sum;}yield return sum;
         }
     }
 }

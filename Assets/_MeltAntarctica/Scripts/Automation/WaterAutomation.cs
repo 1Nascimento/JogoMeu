@@ -13,7 +13,7 @@ namespace MeltAntarctica
             for(int z=Mathf.Max(1,grid.z-24);z<=Mathf.Min(190,grid.z+24);z+=4)
             for(int x=Mathf.Max(1,grid.x-24);x<=Mathf.Min(190,grid.x+24);x+=4)
             for(int y=Mathf.Max(0,Mathf.FloorToInt(m.position.y-.5f));y<=Mathf.Min(VolumeWorld.NY-1,Mathf.CeilToInt(m.position.y+3));y++){
-                int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if(mass.Total<=.001f||m.IsVacuum&&mass.snow<=.001f||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;
+                int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if(mass.Total<=.001f||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;
                 var p=VolumeWorld.Center(id);if(FlatDistance(m.position,p)>26)continue;candidates.Add(p);break;
             }
             candidates.Sort((a,b)=>FlatDistance(m.position,a).CompareTo(FlatDistance(m.position,b)));
@@ -86,7 +86,7 @@ namespace MeltAntarctica
         double SendIce(MachineState m,MachineState t,double requested)
         {
             if(t==null||!t.AcceptsIce||t.kind==MachineKind.Splitter)return 0;
-            double amount=Math.Min(m.stock,Math.Min(requested,Math.Max(0,Spec(t).stock-t.stock-(t.kind==MachineKind.WaterMelter?t.snowStock:0))));
+            double amount=Math.Min(m.stock,Math.Min(requested,Math.Max(0,Spec(t).stock-t.stock)));
             m.stock-=amount;t.stock+=amount;return amount;
         }
         void WaterTick(float dt)
@@ -96,12 +96,11 @@ namespace MeltAntarctica
                 var s=Spec(m);var target=WaterTarget(m,m.output);
                 if(m.output!=0&&target==null){m.message="Saída desconectada ou tubulação obstruída";m.mode=MachineMode.Blocked;}
                 switch(m.kind){
-                    case MachineKind.SnowStation:
-                        if(target!=null&&target.kind==MachineKind.WaterMelter){double n=Math.Min(m.snowStock,Math.Min(s.processRate*dt,Math.Max(0,Spec(target).stock-target.snowStock-target.stock)));if(n>0&&WaterPower(m,dt,s.workKW)){m.snowStock-=n;target.snowStock+=n;Active(m,"Descarregando neve",dt);}}break;
                     case MachineKind.WaterMelter:
-                        bool snow=m.snowStock>0;double rate=snow?State.rules.snowLitres:State.rules.iceLitres;
-                        double volume=Math.Min(snow?m.snowStock:m.stock,Math.Min(s.processRate*dt*(snow?1:.45),Math.Max(0,WaterCapacity(m)-m.rawWater)/rate));
-                        if(volume>0&&WaterPower(m,dt,s.workKW)){if(snow)m.snowStock-=volume;else m.stock-=volume;double litres=volume*rate;m.rawWater+=litres;State.waterProduced+=litres;Active(m,"Derretendo material",dt);}SendWater(m,target,false,dt);break;
+                        // Only solid ice from the breakers feeds water; snow is never an industrial resource.
+                        double rate=State.rules.iceLitres;
+                        double volume=Math.Min(m.stock,Math.Min(s.processRate*dt*.45,Math.Max(0,WaterCapacity(m)-m.rawWater)/rate));
+                        if(volume>0&&WaterPower(m,dt,s.workKW)){m.stock-=volume;double litres=volume*rate;m.rawWater+=litres;State.waterProduced+=litres;Active(m,"Derretendo gelo",dt);}SendWater(m,target,false,dt);break;
                     case MachineKind.Purifier:
                         double input=Math.Min(m.rawWater,Math.Min(s.processRate*dt,Math.Max(0,s.stock-m.pureWater)/State.rules.purificationYield));
                         if(input>0&&WaterPower(m,dt,s.workKW)){m.rawWater-=input;double purified=input*State.rules.purificationYield;m.pureWater+=purified;m.processedLitres+=purified;State.waterPurified+=purified;State.waterWaste+=input-purified;Active(m,"Purificando",dt);}SendWater(m,target,true,dt);break;

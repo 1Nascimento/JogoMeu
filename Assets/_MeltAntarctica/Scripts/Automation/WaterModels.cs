@@ -4,14 +4,6 @@ namespace MeltAntarctica
 {
     public static partial class AutomationModels
     {
-        static void VacuumCollector(Transform root,bool advanced)
-        {
-            float r=advanced?.57f:.44f;
-            Lathe("Sealed porous snow collection canister",root,new Vector3(0,0,-.38f),new[]{new Vector2(0,.73f),new Vector2(r*.75f,.73f),new Vector2(r,.85f),new Vector2(r,1.48f),new Vector2(r*.8f,1.61f),new Vector2(0,1.61f)},Finish("White"));
-            for(int i=0;i<3;i++)Lathe("Vacuum cartridge band",root,new Vector3(0,0,-.38f),new[]{new Vector2(r,.89f+i*.25f),new Vector2(r+.025f,.89f+i*.25f),new Vector2(r+.025f,.94f+i*.25f),new Vector2(r,.94f+i*.25f)},Finish("Teal"));
-            Panel("Snow load sight window",root,new Vector3(0,1.13f,-.38f-r),new Vector3(.27f,.5f,.025f),Finish("Glass"));
-            for(int i=0;i<6;i++)Panel("Load snow "+i,root,new Vector3(0,.94f+i*.068f,-.4f-r),new Vector3(.2f,.047f,.02f),Finish("White")).SetActive(false);
-        }
         static void Flange(Transform parent,string name,Vector3 point,Vector3 outward,float radius=.115f)
         {
             var pivot=new GameObject(name).transform;pivot.SetParent(parent,false);pivot.localPosition=point;pivot.localRotation=Quaternion.FromToRotation(Vector3.up,outward.normalized);
@@ -78,15 +70,6 @@ namespace MeltAntarctica
             Tube("Steam stack",root,new[]{new Vector3(-.38f,1.7f,-.36f),new Vector3(-.38f,2.32f,-.36f),new Vector3(-.18f,2.45f,-.36f)},.075f,Finish("Steel"));
             PanelInstrument(root,new Vector3(.46f,1.1f,-.94f),.5f);
         }
-        static void SnowStation(Transform root)
-        {
-            root.name="Snow collection hopper";Skid(root,2.05f,1.9f);
-            Hull("Tapered bulk snow receiving hopper",root,new Vector3(0,.92f,-.18f),new[]{new Vector4(-.77f,1.8f,.8f,0),new Vector4(-.62f,2.02f,1.03f,0),new Vector4(.45f,1.75f,.8f,-.09f),new Vector4(.75f,.73f,.45f,-.27f)},Finish("Teal"));
-            Panel("Open receiving mouth",root,new Vector3(0,1.43f,-.3f),new Vector3(1.7f,.02f,1.14f),Finish("Dark"));
-            for(int i=0;i<6;i++)Panel("Reinforced receiving grate",root,new Vector3(-.7f+i*.28f,1.45f,-.3f),new Vector3(.03f,.025f,1.14f),Finish("Steel"));
-            Tube("Snow auger discharge neck",root,new[]{new Vector3(0,.72f,.42f),new Vector3(0,.72f,1.15f)},.2f,Finish("Steel"));
-            Body("Screw feeder motor",root,new Vector3(-.82f,.61f,.49f),.34f,.36f,.65f,Finish("Yellow"));
-        }
         static void Seller(Transform root)
         {
             root.name="Metered water dispatch terminal";Skid(root,1.6f,1.35f);
@@ -108,13 +91,13 @@ namespace MeltAntarctica
         }
         static void WaterModel(Transform root,MachineKind kind)
         {
-            switch(kind){case MachineKind.Tank:Tank(root);break;case MachineKind.Purifier:Purifier(root);break;case MachineKind.WaterMelter:WaterMelter(root);break;case MachineKind.SnowStation:SnowStation(root);break;case MachineKind.Seller:Seller(root);break;case MachineKind.Splitter:Splitter(root);break;
+            switch(kind){case MachineKind.Tank:Tank(root);break;case MachineKind.Purifier:Purifier(root);break;case MachineKind.WaterMelter:WaterMelter(root);break;case MachineKind.Seller:Seller(root);break;case MachineKind.Splitter:Splitter(root);break;
                 case MachineKind.Pipe:
                     Tube("Five metre insulated pipeline",root,new[]{new Vector3(0,.62f,-2.5f),new Vector3(0,.62f,2.5f)},.115f,Finish("Steel"));
                     foreach(float z in new[]{-1.8f,0,1.8f}){Panel("Pipe support stanchion",root,new Vector3(0,.29f,z),new Vector3(.08f,.5f,.08f),Finish("Steel"));Body("Pipe pedestal foot",root,new Vector3(0,.06f,z),.48f,.1f,.24f,Finish("Dark"));}
                     Flange(root,"Water input socket",new Vector3(0,.62f,-2.5f),Vector3.back);Flange(root,"Water output socket",new Vector3(0,.62f,2.5f),Vector3.forward);return;
             }
-            if(kind==MachineKind.SnowStation||kind==MachineKind.Splitter){for(int i=0;i<(kind==MachineKind.Splitter?2:1);i++){var p=AutomationPlumbing.OutletLocal(kind,i);Flange(root,"Material output socket "+i,p,p.x!=0?Vector3.right*Mathf.Sign(p.x):Vector3.forward,.18f);}}
+            if(kind==MachineKind.Splitter){for(int i=0;i<2;i++){var p=AutomationPlumbing.OutletLocal(kind,i);Flange(root,"Material output socket "+i,p,p.x!=0?Vector3.right*Mathf.Sign(p.x):Vector3.forward,.18f);}}
             else{
                 var input=new Vector3(kind==MachineKind.Tank?-1.03f:kind==MachineKind.Purifier?-.96f:-.85f,.62f,0);Flange(root,"Water input socket",input,Vector3.left);
                 if(kind!=MachineKind.Seller)Flange(root,"Water output socket",AutomationPlumbing.OutletLocal(kind),Vector3.right);

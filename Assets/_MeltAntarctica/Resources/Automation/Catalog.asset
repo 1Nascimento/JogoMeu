@@ -122,7 +122,7 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    - title: Aspirador basico
+    - title: Aspirador basico (descontinuado)
       price: 3500
       radius: 0.65
       battery: 0.45
@@ -139,7 +139,7 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    - title: Aspirador avancado
+    - title: Aspirador avancado (descontinuado)
       price: 8500
       radius: 0.85
       battery: 1
@@ -156,7 +156,7 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    - title: Estacao de neve
+    - title: Estacao de neve (descontinuada)
       price: 1000
       radius: 1.1
       battery: 0
@@ -292,7 +292,6 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    snowLitres: 300
     iceLitres: 900
     rawPrice: 0.2
     purePrice: 0.55

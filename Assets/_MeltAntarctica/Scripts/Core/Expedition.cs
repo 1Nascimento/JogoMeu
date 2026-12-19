@@ -224,7 +224,7 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Read(string path)
         {
-            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); Validate(s);s=Migrate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
+            foreach(string p in new[]{path,path+".bak"}) try { var s=JsonUtility.FromJson<ExpeditionState>(File.ReadAllText(p)); s?.automation?.RetireDiscontinued(s.players); Validate(s);s=Migrate(s); foreach(var w in s.players) {w.heating=false;w.reload=false;} return s; } catch(Exception e) when(e is IOException||e is ArgumentException||e is NullReferenceException) { }
             return null;
         }
         public static ExpeditionState Migrate(ExpeditionState old)

@@ -11,16 +11,14 @@ namespace MeltAntarctica
         public static bool Liquid(MachineState m)=>m.kind==MachineKind.WaterMelter||m.kind==MachineKind.Tank||m.kind==MachineKind.Purifier||m.kind==MachineKind.Pipe;
         public static bool Compatible(MachineState from,MachineState to){
             if(from==null||to==null||from.id==to.id)return false;
-            if(from.kind==MachineKind.SnowStation)return to.kind==MachineKind.WaterMelter;
             if(from.kind==MachineKind.Splitter)return to.IsPlant||to.kind==MachineKind.WaterMelter;
             return Liquid(from)&&(to.kind==MachineKind.Pipe||to.kind==MachineKind.Tank||to.kind==MachineKind.Purifier||to.kind==MachineKind.Seller);
         }
         public static Vector3 OutletLocal(MachineKind kind,int slot=0){
-            switch(kind){case MachineKind.Pipe:return new Vector3(0,.62f,2.5f);case MachineKind.SnowStation:return new Vector3(0,.72f,1.15f);case MachineKind.Splitter:return new Vector3(slot==0?1.05f:-1.05f,.72f,.35f);case MachineKind.Tank:return new Vector3(1.03f,.62f,0);case MachineKind.Purifier:return new Vector3(.96f,.62f,0);default:return new Vector3(1.05f,.62f,0);}
+            switch(kind){case MachineKind.Pipe:return new Vector3(0,.62f,2.5f);case MachineKind.Splitter:return new Vector3(slot==0?1.05f:-1.05f,.72f,.35f);case MachineKind.Tank:return new Vector3(1.03f,.62f,0);case MachineKind.Purifier:return new Vector3(.96f,.62f,0);default:return new Vector3(1.05f,.62f,0);}
         }
         public static Vector3 InputLocal(MachineState to,MachineState from){
             if(from.kind==MachineKind.Splitter)return to.IsPlant?new Vector3(0,.72f,to.kind==MachineKind.AdvancedPlant?-2.45f:-1.95f):new Vector3(0,.72f,-1.15f);
-            if(from.kind==MachineKind.SnowStation)return new Vector3(0,.72f,1.15f);
             if(to.kind==MachineKind.Pipe)return new Vector3(0,.62f,-2.5f);
             return new Vector3(to.kind==MachineKind.Tank?-1.03f:to.kind==MachineKind.Purifier?-.96f:-.85f,.62f,0);
         }

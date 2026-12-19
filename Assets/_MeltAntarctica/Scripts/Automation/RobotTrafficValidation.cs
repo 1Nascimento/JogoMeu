@@ -15,12 +15,12 @@ namespace MeltAntarctica
                 g.Tick(.1f);world.automation.Sync(g.state);
                 foreach(var m in robots){if(m.battery>=g.Automation.Spec(m).battery*.97f)charged.Add(m.id);if(charged.Contains(m.id)&&!m.leavingDock&&AutomationEngine.FlatDistance(m.position,AutomationPorts.Dock(g.state.automation.Find(m.plant),0))>4)departed.Add(m.id);if(departed.Contains(m.id)&&m.mode==MachineMode.Working)worked.Add(m.id);}
                 if(i%4==0){world.landscape.Sync(g.state);yield return null;}
-                if(i>2000&&charged.Count==6&&departed.Count==6&&worked.Count==6)break;
+                if(i>2000&&charged.Count==robots.Count&&departed.Count==robots.Count&&worked.Count==robots.Count)break;
             }
             foreach(var m in robots)Debug.Log("TRAFFIC_ROBOT #"+m.id+" charged="+charged.Contains(m.id)+" departed="+departed.Contains(m.id)+" worked="+worked.Contains(m.id)+" battery="+m.battery+" pos="+m.position+" status="+m.message);
             Debug.Log("TRAFFIC_RESULT charged="+charged.Count+" departed="+departed.Count+" worked="+worked.Count);
-            if(charged.Count!=6||departed.Count!=6)throw new Exception("Robots did not complete charging and leave the dock");
-            if(worked.Count!=6)throw new Exception("Robots did not resume accessible work");
+            if(robots.Count==0||charged.Count!=robots.Count||departed.Count!=robots.Count)throw new Exception("Robots did not complete charging and leave the dock");
+            if(worked.Count!=robots.Count)throw new Exception("Robots did not resume accessible work");
         }
     }
 }

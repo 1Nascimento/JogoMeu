@@ -18,12 +18,8 @@ namespace MeltAntarctica.Tests
         [Test] public void MapZoomPanAndCoordinateRoundTripRemainConsistent(){
             var map=new AutomationMapView();var rect=new Rect(20,86,916,584);var world=new Vector3(14,0,52);var pixel=map.WorldToGui(world,rect);Assert.Less(Vector3.Distance(world,map.GuiToWorld(pixel,rect)),.0001f);map.Scroll(-8);map.Animate(1);Assert.Greater(map.zoom,2);var before=map.centre;map.Pan(new Vector2(50,20),rect);Assert.AreNotEqual(before,map.centre);Assert.Less(Vector3.Distance(world,map.GuiToWorld(map.WorldToGui(world,rect),rect)),.0001f);
         }
-        [Test] public void SurfacePathClimbsIceWithoutChangingAnyMaterial(){
-            var v=Mountain();var crawler=new SurfaceCrawler(v);var from=new Vector3(1,.16f,42);var to=crawler.Top(9,42);List<SurfacePose> path=null;foreach(var result in crawler.Plan(from,to,.65f,1))if(result!=null)path=result;
-            Assert.IsNotNull(path);Assert.Greater(to.y,5);bool vertical=false,boost=false;for(int i=0;i<path.Count;i++){vertical|=Vector3.Dot(path[i].normal,Vector3.up)<.5f;boost|=path[i].boost;if(i>0)Assert.IsTrue(crawler.Sweep(path[i-1].centre,path[i].centre,.65f,1));}Assert.IsTrue(vertical);Assert.IsTrue(boost);Assert.AreEqual(1,v.Get(100,0,45).ice);Assert.AreEqual(1,v.Get(100,6,45).snow);
-        }
-        [Test] public void HorizontalAreaIncludesSnowAtEveryHeightAndSurvivesSnapshot(){
-            var g=new Expedition();g.AddPlayer(0);g.state.volume=Mountain();var m=new MachineState{id=1,kind=MachineKind.Vacuum,packed=false,position=new Vector3(1,.16f,42)};g.Automation.State.machines.Add(m);g.state.automation.nextId=2;
+        [Test] public void HorizontalAreaIncludesMaterialAtEveryHeightAndSurvivesSnapshot(){
+            var g=new Expedition();g.AddPlayer(0);g.state.volume=Mountain();var m=new MachineState{id=1,kind=MachineKind.Melter,packed=false,position=new Vector3(1,.16f,42)};g.Automation.State.machines.Add(m);g.state.automation.nextId=2;
             Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=1,position=new Vector3(8,0,42),radius=6}));Assert.Greater(m.taskInitial,20);Assert.AreEqual(g.Automation.TaskMass(m),m.taskRemaining);
             var client=JsonUtility.FromJson<NetSnapshot>(JsonUtility.ToJson(NetSnapshot.From(g.state))).Apply(null);Assert.AreEqual(m.area,client.automation.Find(1).area);Assert.AreEqual(m.taskInitial,client.automation.Find(1).taskInitial);
         }

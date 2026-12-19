@@ -67,30 +67,27 @@ namespace MeltAntarctica
             var splitter=Water(MachineKind.Splitter,0,10.2f,advanced,180);splitter.stock=1.5;
             var direct=Belt(basic);var divided=Belt(splitter);
 
-            // Purified-water line. Every stock is finite, and normal simulation spends power.
-            var station=Water(MachineKind.SnowStation,5.5f,16,advanced,180);station.snowStock=12;
-            var melter=Water(MachineKind.WaterMelter,5.5f,10.2f,advanced);melter.snowStock=4;melter.rawWater=160;
+            // Purified-water line, fed only with solid ice from the splitter. Every stock is finite.
+            var melter=Water(MachineKind.WaterMelter,5.5f,10.2f,advanced);melter.stock=4;melter.rawWater=160;
             var pipe=Water(MachineKind.Pipe,11,10.2f,advanced,90);
             var tank=Water(MachineKind.Tank,16.5f,10.2f,advanced);tank.rawWater=180;
             var purifier=Water(MachineKind.Purifier,22,10.2f,advanced);purifier.rawWater=200;purifier.pureWater=80;
             var cleanPipe=Water(MachineKind.Pipe,27.5f,10.2f,advanced,90);
             var cleanTank=Water(MachineKind.Tank,33,10.2f,advanced);cleanTank.pureWater=240;
             var seller=Water(MachineKind.Seller,38.5f,10.2f,advanced);seller.pureWater=320;
-            Connect(station,melter,advanced);Connect(melter,pipe,advanced);Connect(pipe,tank,advanced);
+            Connect(melter,pipe,advanced);Connect(pipe,tank,advanced);
             Connect(tank,purifier,advanced);Connect(purifier,cleanPipe,advanced);Connect(cleanPipe,cleanTank,advanced);Connect(cleanTank,seller,advanced);
             Connect(splitter,advanced,advanced);splitter.alternate=melter.id;splitter.splitPercent=50;
 
             // A second line sells raw water so the player can compare the two revenues.
-            var rawStation=Water(MachineKind.SnowStation,16.5f,20,advanced,180);rawStation.snowStock=10;
-            var rawMelter=Water(MachineKind.WaterMelter,22,20,advanced);rawMelter.snowStock=3;rawMelter.rawWater=160;
+            // Its melter starts with a full, finite ice stock; there is no snow-only feed any more.
+            var rawMelter=Water(MachineKind.WaterMelter,22,20,advanced);rawMelter.stock=game.Automation.Spec(rawMelter).stock;rawMelter.rawWater=160;
             var rawPipe=Water(MachineKind.Pipe,27.5f,20,advanced,90);
             var rawSeller=Water(MachineKind.Seller,33,20,advanced);rawSeller.rawWater=320;
-            Connect(rawStation,rawMelter,advanced);Connect(rawMelter,rawPipe,advanced);Connect(rawPipe,rawSeller,advanced);
+            Connect(rawMelter,rawPipe,advanced);Connect(rawPipe,rawSeller,advanced);
 
             var breaker=Robot(MachineKind.Breaker,AutomationPorts.Dump(direct),basic,direct,-19);Loaded(breaker);
             var heavy=Robot(MachineKind.AdvancedBreaker,AutomationPorts.Dump(divided),advanced,divided,-4);Loaded(heavy);
-            var vacuum=Robot(MachineKind.Vacuum,station.position-station.Forward*(game.Automation.Spec(station).radius+state.rules.specs[(int)MachineKind.Vacuum].radius+.4f),advanced,station,7);Loaded(vacuum);
-            Robot(MachineKind.AdvancedVacuum,Floor(16.5f,24),advanced,rawStation,18);
             Robot(MachineKind.Melter,Floor(-31,23),basic,null,-32);
             Robot(MachineKind.AdvancedMelter,Floor(37,23),advanced,null,36);
 

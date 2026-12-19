@@ -30,7 +30,7 @@ namespace MeltAntarctica
         public bool ConnectionClear(Vector3[] points,int from,int to)
         {
             GamePerformance.HydraulicQueries++;
-            bool Obstacle(Collider c,Vector3 p){var actor=c.GetComponentInParent<AutomationActor>();if(actor!=null){var k=actor.kind;if(k==MachineKind.Breaker||k==MachineKind.AdvancedBreaker||k==MachineKind.Vacuum||k==MachineKind.AdvancedVacuum||k==MachineKind.Melter||k==MachineKind.AdvancedMelter)return false;if(actor.id==from&&Vector3.Distance(p,points[0])<.5f||actor.id==to&&Vector3.Distance(p,points[points.Length-1])<.5f)return false;}if(c.GetComponentInParent<CharacterController>()!=null)return false;var link=c.GetComponentInParent<AutomationConnectionActor>();return link==null||link.from!=from||link.to!=to;}
+            bool Obstacle(Collider c,Vector3 p){var actor=c.GetComponentInParent<AutomationActor>();if(actor!=null){var k=actor.kind;if(k==MachineKind.Breaker||k==MachineKind.AdvancedBreaker||k==MachineKind.Melter||k==MachineKind.AdvancedMelter)return false;if(actor.id==from&&Vector3.Distance(p,points[0])<.5f||actor.id==to&&Vector3.Distance(p,points[points.Length-1])<.5f)return false;}if(c.GetComponentInParent<CharacterController>()!=null)return false;var link=c.GetComponentInParent<AutomationConnectionActor>();return link==null||link.from!=from||link.to!=to;}
             for(int i=0;i<points.Length;i++){
                 int overlaps=Physics.OverlapSphereNonAlloc(points[i],.105f,pipeOverlaps,~0,QueryTriggerInteraction.Ignore);
                 if(overlaps==pipeOverlaps.Length){foreach(var c in Physics.OverlapSphere(points[i],.105f,~0,QueryTriggerInteraction.Ignore))if(Obstacle(c,points[i]))return false;}

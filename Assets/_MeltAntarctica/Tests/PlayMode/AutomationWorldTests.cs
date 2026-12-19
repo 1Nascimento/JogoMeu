@@ -10,7 +10,7 @@ namespace MeltAntarctica.Tests
         [UnityTest] public IEnumerator DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload()
         {
             var game=new GameObject("Grounded water automation integration").AddComponent<BetaGame>();yield return game.RefinementScenario(false);Assert.IsTrue(game.RefinementPassed);
-            Assert.AreEqual(12,game.world.automation.PhysicalConnectionCount);
+            Assert.AreEqual(10,game.world.automation.PhysicalConnectionCount,"Demo links after the two snow station feeds were removed");
             foreach(var actor in game.world.GetComponentsInChildren<AutomationActor>())foreach(var t in actor.GetComponentsInChildren<Transform>(true))Assert.AreNotEqual("Fan propulsion rotor",t.name);
             foreach(var link in game.world.automation.GetComponentsInChildren<AutomationConnectionActor>()){Assert.IsNotNull(link.GetComponentInChildren<MeshFilter>());Assert.IsNotNull(link.GetComponentInChildren<CapsuleCollider>());}
         }

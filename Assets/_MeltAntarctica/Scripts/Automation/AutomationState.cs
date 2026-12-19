@@ -5,7 +5,9 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,Melter,Vacuum,AdvancedVacuum,SnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,AdvancedMelter }
+    // Values are stored as integers in saves and snapshots, and index AutomationRules.specs.
+    // Never reorder or delete: retired kinds keep their number and are converted on load.
+    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,Melter,RetiredVacuum,RetiredAdvancedVacuum,RetiredSnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,AdvancedMelter }
     public enum MachineMode { Idle,Travel,Working,Unloading,Returning,Charging,Waiting,Blocked,Empty,NoEnergy }
     [Serializable] public sealed class MachineSpec
     {
@@ -22,14 +24,15 @@ namespace MeltAntarctica
             new MachineSpec{title="Esteira modular · 5 m",price=200,radius=.48f},
             new MachineSpec{title="Derretedor polar",price=15000,radius=.65f,battery=.5f,speed=2,workPower=15,driveKW=3,workKW=12}
         };
-        public float snowLitres=300,iceLitres=900,rawPrice=.2f,purePrice=.55f,purificationYield=.9f,pipeFlow=120;
+        public float iceLitres=900,rawPrice=.2f,purePrice=.55f,purificationYield=.9f,pipeFlow=120;
         public AutomationRules(){ExpandCatalog();} public void ExpandCatalog(){
             if(specs==null||specs.Length!=6)return;
-            specs[5].price=15000;snowLitres=300;iceLitres=900;rawPrice=.2f;purePrice=.55f;purificationYield=.9f;pipeFlow=120;
+            specs[5].price=15000;iceLitres=900;rawPrice=.2f;purePrice=.55f;purificationYield=.9f;pipeFlow=120;
             var extra=new[]{
-                new MachineSpec{title="Aspirador basico",price=3500,radius=.65f,battery=.45f,cargo=5,speed=2.6f,workPower=9,driveKW=3,workKW=8},
-                new MachineSpec{title="Aspirador avancado",price=8500,radius=.85f,battery=1,cargo=12,speed=3.5f,workPower=18,driveKW=4,workKW=12},
-                new MachineSpec{title="Estacao de neve",price=1000,radius=1.1f,stock=25,processRate=.8f,workKW=2},
+                // Retired snow-only machines: kept only so old saves can be refunded at their price.
+                new MachineSpec{title="Aspirador basico (descontinuado)",price=3500,radius=.65f},
+                new MachineSpec{title="Aspirador avancado (descontinuado)",price=8500,radius=.85f},
+                new MachineSpec{title="Estacao de neve (descontinuada)",price=1000,radius=1.1f},
                 new MachineSpec{title="Derretedor industrial",price=2000,radius=1.3f,stock=30,energy=0,processRate=.15f,workKW=12},
                 new MachineSpec{title="Reservatorio",price=750,radius=1.15f,stock=3000,processRate=120,workKW=1},
                 new MachineSpec{title="Purificador",price=2500,radius=1.1f,stock=2000,processRate=70,workKW=8},
@@ -40,32 +43,50 @@ namespace MeltAntarctica
             };
             Array.Resize(ref specs,16);Array.Copy(extra,0,specs,6,extra.Length);
         }
-        public void Validate(){ExpandCatalog();if(specs==null||specs.Length!=16)throw new InvalidDataException("Automation catalog");if(!Good(snowLitres,1,1000)||!Good(iceLitres,1,1000)||!Good(rawPrice,.001f,100)||!Good(purePrice,rawPrice,100)||!Good(purificationYield,.01f,1)||!Good(pipeFlow,1,10000))throw new InvalidDataException("Water parameters");foreach(var s in specs){if(s==null||string.IsNullOrEmpty(s.title)||s.title.Length>80||s.price<0||s.price>1000000||s.docks<1||s.docks>4)throw new InvalidDataException("Machine specification");foreach(float f in new[]{s.radius,s.battery,s.cargo,s.speed,s.workPower,s.driveKW,s.workKW,s.stock,s.energy,s.processRate,s.yieldKWh,s.outputKW,s.chargeKW,s.seed})if(!Good(f,0,10000))throw new InvalidDataException("Machine parameter");}if(!Good(beltSpeed,.1f,10)||!Good(beltCapacity,.1f,20)||!Good(lotSize,.05f,2)||lotSize>beltCapacity||!Good(beltKW,.01f,20)||!Good(manualCargo,1,64)||!Good(manualEffort,.1f,40))throw new InvalidDataException("Logistics parameters");for(int i=0;i<specs.Length;i++){var s=specs[i];if(s.radius<.2f)throw new InvalidDataException("Footprint");if(i<2&&(s.stock<1||s.energy<.1f||s.processRate<=0||s.yieldKWh<=0||s.outputKW<=0||s.chargeKW<=0||s.seed>s.energy))throw new InvalidDataException("Plant parameters");if((i==2||i==3||i==5||i==6||i==7||i==15)&&(s.battery<.05f||s.speed<.1f||s.driveKW<=0||s.workKW<=0||s.workPower<=0))throw new InvalidDataException("Robot parameters");}}
+        public void Validate(){ExpandCatalog();if(specs==null||specs.Length!=16)throw new InvalidDataException("Automation catalog");if(!Good(iceLitres,1,1000)||!Good(rawPrice,.001f,100)||!Good(purePrice,rawPrice,100)||!Good(purificationYield,.01f,1)||!Good(pipeFlow,1,10000))throw new InvalidDataException("Water parameters");foreach(var s in specs){if(s==null||string.IsNullOrEmpty(s.title)||s.title.Length>80||s.price<0||s.price>1000000||s.docks<1||s.docks>4)throw new InvalidDataException("Machine specification");foreach(float f in new[]{s.radius,s.battery,s.cargo,s.speed,s.workPower,s.driveKW,s.workKW,s.stock,s.energy,s.processRate,s.yieldKWh,s.outputKW,s.chargeKW,s.seed})if(!Good(f,0,10000))throw new InvalidDataException("Machine parameter");}if(!Good(beltSpeed,.1f,10)||!Good(beltCapacity,.1f,20)||!Good(lotSize,.05f,2)||lotSize>beltCapacity||!Good(beltKW,.01f,20)||!Good(manualCargo,1,64)||!Good(manualEffort,.1f,40))throw new InvalidDataException("Logistics parameters");for(int i=0;i<specs.Length;i++){var s=specs[i];if(s.radius<.2f)throw new InvalidDataException("Footprint");if(i<2&&(s.stock<1||s.energy<.1f||s.processRate<=0||s.yieldKWh<=0||s.outputKW<=0||s.chargeKW<=0||s.seed>s.energy))throw new InvalidDataException("Plant parameters");if((i==2||i==3||i==5||i==15)&&(s.battery<.05f||s.speed<.1f||s.driveKW<=0||s.workKW<=0||s.workPower<=0))throw new InvalidDataException("Robot parameters");}}
         public static bool Good(float f,float low,float high)=>Expedition.Finite(f)&&f>=low&&f<=high;
         public static bool Good(double f,double low,double high)=>!double.IsNaN(f)&&!double.IsInfinity(f)&&f>=low&&f<=high;
     }
     [Serializable] public sealed class MachineState
     {
-        public int id,owner,plant,belt,next,bend,transferTerminal;public MachineKind kind;public Vector3 position,area,goal,target;public Vector3 surfaceForward;public Vector3 surfaceNormal=Vector3.up;public bool climbing,taskComplete,chargeRequested;public float boost;public double taskInitial,taskRemaining;public float yaw,areaRadius=4,battery,energy,generatedKW,consumedKW,animation,fallSpeed;public double cargo,stock,processedLitres,waterReserve,pendingSaleLitres,transferRemaining,snowStock,rawWater,pureWater,soldLitres,revenue,saleRemainder;public int output,alternate;public int splitPercent=50;public bool transferPure;public bool autoSell,splitFallback=true;public bool packed=true,on=true,hasArea,seedGranted,returning,leavingDock,automaticArea,airborne;public MachineMode mode;public string message="No inventário";
+        public int id,owner,plant,belt,next,bend,transferTerminal;public MachineKind kind;public Vector3 position,area,goal,target;public bool taskComplete,chargeRequested;public double taskInitial,taskRemaining;public float yaw,areaRadius=4,battery,energy,generatedKW,consumedKW,animation,fallSpeed;public double cargo,stock,processedLitres,waterReserve,pendingSaleLitres,transferRemaining,rawWater,pureWater,soldLitres,revenue,saleRemainder;public int output,alternate;public int splitPercent=50;public bool transferPure;public bool autoSell,splitFallback=true;public bool packed=true,on=true,hasArea,seedGranted,returning,leavingDock,automaticArea,airborne;public MachineMode mode;public string message="No inventário";
         public bool IsPlant=>kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant;
         public bool IsBreaker=>kind==MachineKind.Breaker||kind==MachineKind.AdvancedBreaker;
-        public bool IsVacuum=>kind==MachineKind.Vacuum||kind==MachineKind.AdvancedVacuum; public bool IsRobot=>IsBreaker||IsVacuum||kind==MachineKind.Melter||kind==MachineKind.AdvancedMelter; public bool IsWater=>(int)kind>=(int)MachineKind.SnowStation&&(int)kind<=(int)MachineKind.Pipe; public bool AcceptsIce=>IsPlant||kind==MachineKind.WaterMelter||kind==MachineKind.Splitter;
+        public static bool Retired(MachineKind k)=>k==MachineKind.RetiredVacuum||k==MachineKind.RetiredAdvancedVacuum||k==MachineKind.RetiredSnowStation;
+        public bool IsRobot=>IsBreaker||kind==MachineKind.Melter||kind==MachineKind.AdvancedMelter; public bool IsWater=>(int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe; public bool AcceptsIce=>IsPlant||kind==MachineKind.WaterMelter||kind==MachineKind.Splitter;
         public Vector3 Forward=>Quaternion.Euler(0,yaw,0)*Vector3.forward;
         public Vector3 Point(Vector3 local)=>position+Quaternion.Euler(0,yaw,0)*local;
     }
     [Serializable] public sealed class IceLot {public int id,belt;public double ice;public float progress;}
     [Serializable] public sealed class AutomationState
     {
-        public int nextId=1,nextLot=1;public AutomationRules rules=AutomationCatalog.Load();public List<MachineState> machines=new List<MachineState>();public List<IceLot> lots=new List<IceLot>();public double extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,collectedSnow,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste;
+        public int nextId=1,nextLot=1;public AutomationRules rules=AutomationCatalog.Load();public List<MachineState> machines=new List<MachineState>();public List<IceLot> lots=new List<IceLot>();public double extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,retiredRefund,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste;
         public double SaleAvailable(MachineState terminal){double total=terminal.rawWater+terminal.pureWater;foreach(var m in machines)if(!m.packed&&m.transferTerminal==terminal.id)total+=m.transferRemaining;return total;}
         public MachineState Find(int id)=>machines.Find(m=>m.id==id);
+        // Converts saves made before the snow-only machines were retired: removes them,
+        // refunds their catalogue price to the owner once, discards stored snow without
+        // payment and clears every link that pointed at them. Safe to run repeatedly.
+        public int RetireDiscontinued(Worker[] players)
+        {
+            if(machines==null)return 0;var removed=new HashSet<int>();
+            for(int i=machines.Count-1;i>=0;i--){
+                var m=machines[i];if(m==null||!MachineState.Retired(m.kind))continue;removed.Add(m.id);machines.RemoveAt(i);
+                int index=(int)m.kind;int price=rules?.specs!=null&&index<rules.specs.Length&&rules.specs[index]!=null?Mathf.Clamp(rules.specs[index].price,0,1000000):0;
+                Worker owner=null;if(players!=null)foreach(var w in players)if(w!=null&&w.id==m.owner)owner=w;if(owner==null&&players!=null)foreach(var w in players)if(w!=null&&w.id==0)owner=w;
+                if(owner!=null&&price>0){owner.money=(int)Math.Min(100000000L,(long)owner.money+price);retiredRefund+=price;}
+            }
+            if(removed.Count==0)return 0;
+            foreach(var m in machines){if(m==null)continue;if(removed.Contains(m.belt))m.belt=0;if(removed.Contains(m.next))m.next=0;if(removed.Contains(m.output))m.output=0;if(removed.Contains(m.alternate))m.alternate=0;if(removed.Contains(m.plant))m.plant=0;}
+            if(lots!=null)lots.RemoveAll(l=>l==null||removed.Contains(l.belt));
+            Debug.Log("Retired "+removed.Count+" snow-only machine(s) from an older save; price refunded to owners.");return removed.Count;
+        }
         public void Validate()
         {
             if(rules==null||machines==null||machines.Count>64||lots==null||lots.Count>256||nextId<1||nextLot<1)throw new InvalidDataException("Automation state");rules.Validate();var ids=new HashSet<int>();
-            foreach(var m in machines){if(m==null||m.id<=0||m.id>=nextId||!ids.Add(m.id)||m.owner<0||m.owner>3||(int)m.kind<0||(int)m.kind>15||(int)m.mode<0||(int)m.mode>9||!Point(m.position)||!Point(m.area)||!Point(m.goal)||!Point(m.target)||!AutomationRules.Good(m.yaw,-360,360)||!AutomationRules.Good(m.areaRadius,1,40)||m.bend<-1||m.bend>1||m.message==null||m.message.Length>120)throw new InvalidDataException("Machine state");var s=rules.specs[(int)m.kind];if(!Expedition.Finite(m.surfaceForward.x)||!Expedition.Finite(m.surfaceForward.y)||!Expedition.Finite(m.surfaceForward.z)||m.surfaceForward.sqrMagnitude>1.1f||!Expedition.Finite(m.surfaceNormal.x)||!Expedition.Finite(m.surfaceNormal.y)||!Expedition.Finite(m.surfaceNormal.z)||m.surfaceNormal.sqrMagnitude>1.1f||!AutomationRules.Good(m.boost,0,1))throw new InvalidDataException("Crawler pose");if(!AutomationRules.Good(m.energy,0,s.energy+.001f)||!AutomationRules.Good(m.stock,0,s.stock+.001f)||!AutomationRules.Good(m.battery,0,s.battery+.001f)||!AutomationRules.Good(m.cargo,0,s.cargo+.001f)||!AutomationRules.Good(m.generatedKW,0,100000)||!AutomationRules.Good(m.consumedKW,0,100000)||!AutomationRules.Good(m.animation,0,100000)||!AutomationRules.Good(m.fallSpeed,0,30)||(m.IsPlant&&!m.seedGranted))throw new InvalidDataException("Machine resources");}
-            foreach(var m in machines){if(m.plant!=0&&!(Find(m.plant)?.IsPlant??false)||m.belt!=0&&Find(m.belt)?.kind!=(m.IsVacuum?MachineKind.SnowStation:MachineKind.Belt)||m.next!=0&&(Find(m.next)==null||(!Find(m.next).AcceptsIce&&Find(m.next).kind!=MachineKind.Belt)))throw new InvalidDataException("Machine connection");}
-            foreach(var m in machines){foreach(double d in new[]{m.taskInitial,m.taskRemaining,m.waterReserve,m.processedLitres,m.pendingSaleLitres,m.transferRemaining,m.snowStock,m.rawWater,m.pureWater,m.soldLitres,m.revenue,m.saleRemainder})if(!AutomationRules.Good(d,0,100000000))throw new InvalidDataException("Water resources");var cap=m.kind==MachineKind.WaterMelter?3000:rules.specs[(int)m.kind].stock;if(!AutomationRules.Good(m.rawWater,0,cap+.001)||!AutomationRules.Good(m.pureWater,0,cap+.001)||!AutomationRules.Good(m.snowStock,0,rules.specs[(int)m.kind].stock+.001)||m.kind!=MachineKind.Purifier&&m.rawWater>0&&m.pureWater>0)throw new InvalidDataException("Water capacity");if(m.transferTerminal!=0&&Find(m.transferTerminal)?.kind!=MachineKind.Seller||m.output!=0&&Find(m.output)==null||m.alternate!=0&&Find(m.alternate)==null||m.splitPercent<0||m.splitPercent>100)throw new InvalidDataException("Water connection");} var lotIds=new HashSet<int>();foreach(var lot in lots)if(lot==null||lot.id<=0||lot.id>=nextLot||!lotIds.Add(lot.id)||Find(lot.belt)?.kind!=MachineKind.Belt||!AutomationRules.Good(lot.ice,.000001f,rules.lotSize+.001f)||!AutomationRules.Good(lot.progress,0,1.00001f))throw new InvalidDataException("Conveyor cargo");
-            var accounting=new[]{extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,collectedSnow,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste};
+            foreach(var m in machines){if(m==null||m.id<=0||m.id>=nextId||!ids.Add(m.id)||m.owner<0||m.owner>3||(int)m.kind<0||(int)m.kind>15||MachineState.Retired(m.kind)||(int)m.mode<0||(int)m.mode>9||!Point(m.position)||!Point(m.area)||!Point(m.goal)||!Point(m.target)||!AutomationRules.Good(m.yaw,-360,360)||!AutomationRules.Good(m.areaRadius,1,40)||m.bend<-1||m.bend>1||m.message==null||m.message.Length>120)throw new InvalidDataException("Machine state");var s=rules.specs[(int)m.kind];if(!AutomationRules.Good(m.energy,0,s.energy+.001f)||!AutomationRules.Good(m.stock,0,s.stock+.001f)||!AutomationRules.Good(m.battery,0,s.battery+.001f)||!AutomationRules.Good(m.cargo,0,s.cargo+.001f)||!AutomationRules.Good(m.generatedKW,0,100000)||!AutomationRules.Good(m.consumedKW,0,100000)||!AutomationRules.Good(m.animation,0,100000)||!AutomationRules.Good(m.fallSpeed,0,30)||(m.IsPlant&&!m.seedGranted))throw new InvalidDataException("Machine resources");}
+            foreach(var m in machines){if(m.plant!=0&&!(Find(m.plant)?.IsPlant??false)||m.belt!=0&&Find(m.belt)?.kind!=MachineKind.Belt||m.next!=0&&(Find(m.next)==null||(!Find(m.next).AcceptsIce&&Find(m.next).kind!=MachineKind.Belt)))throw new InvalidDataException("Machine connection");}
+            foreach(var m in machines){foreach(double d in new[]{m.taskInitial,m.taskRemaining,m.waterReserve,m.processedLitres,m.pendingSaleLitres,m.transferRemaining,m.rawWater,m.pureWater,m.soldLitres,m.revenue,m.saleRemainder})if(!AutomationRules.Good(d,0,100000000))throw new InvalidDataException("Water resources");var cap=m.kind==MachineKind.WaterMelter?3000:rules.specs[(int)m.kind].stock;if(!AutomationRules.Good(m.rawWater,0,cap+.001)||!AutomationRules.Good(m.pureWater,0,cap+.001)||m.kind!=MachineKind.Purifier&&m.rawWater>0&&m.pureWater>0)throw new InvalidDataException("Water capacity");if(m.transferTerminal!=0&&Find(m.transferTerminal)?.kind!=MachineKind.Seller||m.output!=0&&Find(m.output)==null||m.alternate!=0&&Find(m.alternate)==null||m.splitPercent<0||m.splitPercent>100)throw new InvalidDataException("Water connection");} var lotIds=new HashSet<int>();foreach(var lot in lots)if(lot==null||lot.id<=0||lot.id>=nextLot||!lotIds.Add(lot.id)||Find(lot.belt)?.kind!=MachineKind.Belt||!AutomationRules.Good(lot.ice,.000001f,rules.lotSize+.001f)||!AutomationRules.Good(lot.progress,0,1.00001f))throw new InvalidDataException("Conveyor cargo");
+            var accounting=new[]{extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,retiredRefund,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste};
             for(int i=0;i<accounting.Length;i++){double d=accounting[i];if(double.IsNaN(d)||double.IsInfinity(d)||d<0||d>100000000)throw new InvalidDataException("Automation accounting["+i+"]="+d.ToString("R"));}
         }
         static bool Point(Vector3 p)=>Expedition.Finite(p.x)&&Expedition.Finite(p.y)&&Expedition.Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<300&&p.y>=-1&&p.y<150;
