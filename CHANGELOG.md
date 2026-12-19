@@ -1,5 +1,11 @@
 # Histórico
 
+## Física da neve
+
+A neve agora é granular e simulada na própria grade de voxels, sem corpos rígidos. Quando o gelo abaixo some, ela cai, em vez de desaparecer ou ficar flutuando. A neve que já se moveu escorrega pelas encostas com mais de 45° e se acumula nas superfícies de baixo, formando montes. A neve compactada que nunca se moveu fica presa nas bordas e só cai quando perde o apoio. Só as células afetadas por uma mudança são processadas, em passadas de até 3000 células (20 por segundo); um mundo parado não custa nada. A neve caída continua removível e o deslocamento não conta como remoção, então não há recompensa duplicada. Ao carregar um save, a neve volta a se mover de onde parou.
+
+O mundo de demonstração ganhou um laboratório de neve (F5 leva até ele, F6 reconstrói) com pilar, beiral, escada de gelo e neve encostada numa parede, para derreter o gelo e ver a neve cair e deslizar.
+
 ## Desempenho em sessões longas
 
 Corrigida a queda de FPS depois de alguns minutos de jogo. O derretimento à distância, de canhões e drones, verificava a linha de visão de cada célula desde o emissor, então ficava mais caro à medida que o alvo se afastava: num teste de 6 minutos a simulação ia de 8 ms para 63 ms por quadro. Agora a verificação parte de um ponto do próprio feixe, perto da zona de trabalho, e a busca de alvo do canhão só traça as melhores colunas, mantendo a simulação estável em 5 a 6 ms. Blocos de gelo soltos voltam ao terreno quando param, em vez de seguirem como corpos físicos para sempre, e a verificação de sustentação não repete o mesmo trabalho a cada quadro quando o limite de blocos soltos é atingido. Há um teste de desempenho longo, sob demanda, na categoria Performance.

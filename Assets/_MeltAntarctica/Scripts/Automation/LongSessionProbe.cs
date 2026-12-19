@@ -20,7 +20,7 @@ namespace MeltAntarctica
                 sw.Restart();world.landscape.Sync(g.state);land+=sw.Elapsed.TotalMilliseconds;
                 physics+=Time.unscaledDeltaTime*1000;frames++;
                 yield return null;
-                if((i+1)%600==0){var v=g.state.volume;UnityEngine.Debug.Log("PERF_MINUTE m="+((i+1)/600)+" tick="+(tick/frames).ToString("F2")+" automation="+(auto/frames).ToString("F2")+" landscape="+(land/frames).ToString("F2")+" frame="+(physics/frames).ToString("F2")+" fragments="+v.fragments.Count+" edits="+v.Encode().Length+" bodies="+Object.FindObjectsByType<Rigidbody>().Length+" colliders="+Object.FindObjectsByType<Collider>().Length+" melted="+w.meltedVolume.ToString("F0")+" seeds="+v.PendingSupport);tick=auto=land=physics=0;frames=0;}
+                if((i+1)%600==0){var v=g.state.volume;UnityEngine.Debug.Log("PERF_MINUTE m="+((i+1)/600)+" tick="+(tick/frames).ToString("F2")+" automation="+(auto/frames).ToString("F2")+" landscape="+(land/frames).ToString("F2")+" frame="+(physics/frames).ToString("F2")+" fragments="+v.fragments.Count+" edits="+v.Encode().Length+" bodies="+Object.FindObjectsByType<Rigidbody>().Length+" colliders="+Object.FindObjectsByType<Collider>().Length+" melted="+w.meltedVolume.ToString("F0")+" seeds="+v.PendingSupport+" snowAwake="+v.SnowAwake+" snowMoved="+v.snowMovedVolume.ToString("F0"));tick=auto=land=physics=0;frames=0;}
             }
         }
     }

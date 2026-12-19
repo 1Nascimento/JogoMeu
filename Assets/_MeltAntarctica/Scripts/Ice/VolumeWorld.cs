@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace MeltAntarctica
 {
-    public sealed class VolumeWorld
+    public sealed partial class VolumeWorld
     {
         public const int NX=192,NZ=192,NY=72,Count=NX*NZ*NY,Chunk=8;
         public readonly ThermalRules rules;public readonly Dictionary<int,FrozenMass> edits=new Dictionary<int,FrozenMass>();
@@ -59,7 +59,7 @@ namespace MeltAntarctica
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
-            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);SnowChanged(id,before,value);
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)))foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);
         }
         public event Action<int> Changed;
@@ -180,7 +180,9 @@ namespace MeltAntarctica
             if(supportStack==null&&fragments.Count>=rules.maxFragments)return;
             while(nodeBudget>0&&seedBudget-->0){
                 if(supportStack==null){
-                    if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;checkingSnow=mass.ice<=0;
+                    if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;
+                    // Loose snow is granular: it falls and slides cell by cell instead of breaking off as a body.
+                    if(mass.ice<=0){WakeSnow(supportSeed);continue;}checkingSnow=false;
                     supportVisited=new HashSet<int>{supportSeed};supportStack=new Stack<int>();supportStack.Push(supportSeed);
                 }
                 bool anchored=false;
@@ -237,7 +239,7 @@ namespace MeltAntarctica
         public float Progress(int region)=>initialByRegion[region]<=0?0:Mathf.Clamp01((float)(removedByRegion[region]/initialByRegion[region]));
         public float CellRemaining(int cell)=>initialByCell[cell]<=0?0:Mathf.Clamp01(1-(float)(removedByCell[cell]/initialByCell[cell]));
         public string Encode(){if(cacheRevision!=revision){cache=VolumeCodec.Encode(edits);cacheRevision=revision;}return cache??VolumeCodec.Encode(edits);}
-        public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
+        public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.snow>MinSnow)snowAwake.Add(change.Key);foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
         public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key))Mark(p.Key);foreach(var p in incoming)if(!edits.TryGetValue(p.Key,out var old)||old.ice!=p.Value.ice||old.snow!=p.Value.snow)Mark(p.Key);edits.Clear();foreach(var p in incoming)edits[p.Key]=p.Value;revision=incomingRevision;}
         public IEnumerable<Vector3Int> InitialChunks(){if(emptyFixture){foreach(var c in dirty)yield return c;yield break;}for(int z=0;z<NZ;z+=Chunk)for(int x=0;x<NX;x+=Chunk){float lo=100,hi=0;for(int dz=0;dz<=Chunk;dz++)for(int dx=0;dx<=Chunk;dx++){int gx=Mathf.Min(NX-1,x+dx),gz=Mathf.Min(NZ-1,z+dz);float h=tops[gz*NX+gx];lo=Mathf.Min(lo,h);hi=Mathf.Max(hi,h);}int bottom=x==0||z==0||x==NX-Chunk||z==NZ-Chunk?0:Mathf.Max(0,Mathf.FloorToInt(lo/Chunk)-1);for(int y=bottom;y<=Mathf.Min(NY/Chunk-1,Mathf.CeilToInt(hi/Chunk));y++)yield return new Vector3Int(x/Chunk,y,z/Chunk);}}
     }
