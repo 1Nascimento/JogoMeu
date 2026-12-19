@@ -144,6 +144,9 @@ Shader "Melt Antarctica/Volumetric Ice"
                 float wrap=saturate(dot(n,sun.direction)*.5+.5);
                 float3 scatter=_IceShallow.rgb*iceEmit*(1-snow)*(.35+.65*wrap*lit)*sun.color;
                 float heat=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.2,_HeatSpot.w))*_HeatAmount;
+                // Melting surface: wet, darker and glossier around the working beam.
+                float wet=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.3,_HeatSpot.w*1.7))*_HeatAmount;
+                surface.albedo*=1-.14*wet*snow;surface.smoothness=saturate(surface.smoothness+wet*(.45*snow+.12));
                 surface.emission=scatter+sun.color*glint*lit*.8+float3(.65,.25,.06)*heat*.18*(.8+.2*sin(_Time.y*22+broad*8));
                 half4 result=UniversalFragmentPBR(lighting,surface,false,true,false,false,true,false,true);result.rgb=MixFog(result.rgb,i.fog);result.a=1;return result;
             }

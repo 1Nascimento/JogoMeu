@@ -11,6 +11,7 @@ namespace MeltAntarctica
         // Real-time check of melting on flat ground and on a mountain face: a beam held and swept along a short line
         // must carve a smooth trough, expose the ice under the snow layer, leave no floating specks and keep the
         // collider on the drawn surface. Frames go to TestResults/MeltCavity for review.
+        static float Median(List<float> values){if(values.Count==0)return 0;var copy=new List<float>(values);copy.Sort();return copy[copy.Count/2];}
         public IEnumerator MeltCavityScenario(bool record=false){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
             var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
@@ -40,11 +41,11 @@ namespace MeltAntarctica
                 float Deepest(){float d=0;for(int k=0;k<=8;k++)d=Mathf.Max(d,baseline[k]-Surface(Vector3.Lerp(centre-side*2,centre+side*2,k/8f)));return d;}
                 Aim();for(int i=0;i<10;i++){yield return null;Shot();}CaptureWorldFrame(Path.Combine(directory,name+"-before.png"));
                 // Sweep the beam back and forth along a 4 m line, like a player working a trench.
-                float elapsed=0,depthEarly=0,worstTick=0;var start=centre-side*2;var end=centre+side*2;
+                float elapsed=0,depthEarly=0,worstTick=0;var ticks=new List<float>();var start=centre-side*2;var end=centre+side*2;
                 while(elapsed<9){
                     float dt=Mathf.Min(.1f,Time.deltaTime);elapsed+=dt;float s=Mathf.PingPong(elapsed*.5f,1);var target=Vector3.Lerp(start,end,s);
                     var origin=target-approach*2.5f+Vector3.up*5;var dir=(target-origin).normalized;
-                    var clock=System.Diagnostics.Stopwatch.StartNew();v.Heat(origin,dir,16,1.3f,dt*45,true);g.Tick(dt);world.landscape.Sync(g.state);worstTick=Mathf.Max(worstTick,(float)clock.Elapsed.TotalMilliseconds);
+                    var clock=System.Diagnostics.Stopwatch.StartNew();v.Heat(origin,dir,16,1.3f,dt*45,true);g.Tick(dt);world.landscape.Sync(g.state);float spent=(float)clock.Elapsed.TotalMilliseconds;if(elapsed>.5f)worstTick=Mathf.Max(worstTick,spent);ticks.Add(spent);
                     beam.enabled=true;beam.SetPosition(0,origin);beam.SetPosition(1,v.Trace(origin,dir,16,out var hit,out _)?hit:target);
                     if(depthEarly==0&&elapsed>=3)depthEarly=Deepest();
                     Aim();yield return null;Shot();
@@ -64,7 +65,7 @@ namespace MeltAntarctica
                 var aside=centre+approach.normalized*-6;v.Trace(aside+Vector3.up*20,Vector3.down,40,out var outside,out _);float outsideSnow=Mathf.Max(v.SurfaceSnowFraction(outside,Vector3.up),v.SurfaceSnowCoverage(outside,Vector3.up));
                 // The collider follows the mesh: a physics ray lands on the drawn floor.
                 float collider=Physics.Raycast(centre+Vector3.up*20,Vector3.down,out var physical,40)?physical.point.y:float.NaN;
-                string line=name+" site="+cx+","+cz+" depth3s="+depthEarly.ToString("F2")+" depth9s="+depth.ToString("F2")+" kink="+worstKink.ToString("F2")+" specks="+specks+" floorSnow="+floorSnow.ToString("F2")+" outsideSnow="+outsideSnow.ToString("F2")+" colliderGap="+Mathf.Abs(collider-(before-centreDepth)).ToString("F2")+" worstTickMs="+worstTick.ToString("F1");
+                string line=name+" site="+cx+","+cz+" depth3s="+depthEarly.ToString("F2")+" depth9s="+depth.ToString("F2")+" kink="+worstKink.ToString("F2")+" specks="+specks+" floorSnow="+floorSnow.ToString("F2")+" outsideSnow="+outsideSnow.ToString("F2")+" colliderGap="+Mathf.Abs(collider-(before-centreDepth)).ToString("F2")+" worstTickMs="+worstTick.ToString("F1")+" medianTickMs="+Median(ticks).ToString("F1");
                 report.Add(line);Debug.Log("MELT_CAVITY "+line);
                 if(!(depth>depthEarly+.2f))throw new Exception(name+": the cavity must deepen with time ("+line+")");
                 if(specks>0)throw new Exception(name+": isolated specks left ("+line+")");

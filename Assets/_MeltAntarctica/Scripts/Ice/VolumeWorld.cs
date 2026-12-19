@@ -176,6 +176,8 @@ namespace MeltAntarctica
                 foreach(var f in fragments)if(f.Contains(p)){int cell=At(f.ToOriginal(p));if(cell>=0&&f.Get(cell).Total>0){if(f==targetFragment&&cell==targetCell)return true;return false;}}
             }return true;
         }
+        // Where heat was last applied to the terrain, so the mesh there is refreshed together, not chunk by chunk.
+        public Vector3 LastHeat;public float LastHeatRadius;public int HeatRevision;
         public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,Func<Vector3,bool> workMask=null)
         {
             if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
@@ -184,12 +186,17 @@ namespace MeltAntarctica
             var candidates=heatCandidates;candidates.Clear();float weights=0;
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
-                // A smooth spherical brush around the hit: every cell inside loses mass by a soft falloff, so the
-                // material becomes a rounded bowl that deepens with time and power. Picking only exposed cells
-                // with line of sight melted them unevenly and left ridges and loose specks.
+                // Heat melts the surface it reaches, layer by layer: only cells that touch visible air take heat,
+                // with a soft falloff around the hit, so the face recedes evenly as each cell shrinks. Heating the
+                // whole sphere at once emptied the inside unseen and then whole parts vanished when it opened.
                 Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));if(workMask!=null&&!workMask(point))continue;float distance=Vector3.Distance(point,hit);float reach=radius+.75f;if(distance>=reach)continue;
-                float s=distance/reach;float weight=(1-s*s)*(1-s*s);if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
+                int open=0;foreach(int n in Neighbors(id))if(fragment==null?NodeDensity(n)<.5f:fragment.Get(n).Total<=0)open++;if(open==0&&!(x==0||z==0||x==NX-1||z==NZ-1||y==NY-1))continue;
+                float s=distance/reach;float weight=(1-s*s)*(1-s*s)*(.6f+.4f*Mathf.Min(open,3)/3f);
+                // Faces turned towards the beam take more of it than faces seen edge-on.
+                float along=Vector3.Dot(point-hit,dir);weight*=Mathf.Clamp01(1-Mathf.Max(0,along-.35f)/1.4f);
+                if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
             }
+            if(fragment==null){LastHeat=hit;LastHeatRadius=radius;HeatRevision++;}
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
         }
         bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}

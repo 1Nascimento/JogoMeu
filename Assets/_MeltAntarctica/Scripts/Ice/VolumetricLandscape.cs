@@ -20,6 +20,7 @@ namespace MeltAntarctica
         // chunks under it have been rebuilt through the normal budget (those chunks go first). Rebuilding them all
         // at once used to cost a visible hitch every time a block came to rest.
         sealed class Lingering{public Body body;public readonly HashSet<Vector3Int> chunks=new HashSet<Vector3Int>();public float since;}
+        readonly List<Vector3Int> heatChunks=new List<Vector3Int>();int heatRevision;float nextHeatRefresh;
         readonly List<Lingering> lingering=new List<Lingering>();readonly List<Vector3Int> priorityChunks=new List<Vector3Int>();
         readonly Queue<Vector3Int> rebuildQueue=new Queue<Vector3Int>();readonly HashSet<Vector3Int> queuedChunks=new HashSet<Vector3Int>();
         public Mesh FirstMesh {get{foreach(var tile in tiles.Values)if(tile.mesh!=null&&tile.mesh.vertexCount>0)return tile.mesh;return null;}}
@@ -82,6 +83,14 @@ namespace MeltAntarctica
             volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
+            // The area being melted is rebuilt as one piece, ten times a second, so a cavity deepens smoothly instead
+            // of neighbouring chunks catching up one after another (which looked like parts of the ice vanishing).
+            if(!force&&volume.HeatRevision!=heatRevision&&Time.unscaledTime>=nextHeatRefresh){
+                heatRevision=volume.HeatRevision;nextHeatRefresh=Time.unscaledTime+.1f;float reach=volume.LastHeatRadius+5;
+                var lo=new Vector3(volume.LastHeat.x-reach,volume.LastHeat.y-reach,volume.LastHeat.z-reach);var hi=new Vector3(volume.LastHeat.x+reach,volume.LastHeat.y+reach,volume.LastHeat.z+reach);
+                int rebuilt=0;var nearScratch=heatChunks;nearScratch.Clear();foreach(var c in volume.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);if(min.x>hi.x||min.x+8<lo.x||min.y>hi.y||min.y+8<lo.y||min.z>hi.z||min.z+8<lo.z)continue;nearScratch.Add(c);}
+                foreach(var c in nearScratch){if(rebuilt>=8||(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=10)break;volume.dirty.Remove(c);queuedChunks.Remove(c);Rebuild(c);rebuilt++;}
+            }
             for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
             while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
             var alive=aliveScratch;alive.Clear();var empty=emptyScratch;empty.Clear();

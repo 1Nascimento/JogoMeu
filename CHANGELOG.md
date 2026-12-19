@@ -6,6 +6,8 @@ O derretimento agora escava cavidades lisas e arredondadas. A causa das ondulaç
 
 A neve virou uma camada clara sobre o gelo: na parede da cavidade aparece a faixa de neve com borda cristalina e o gelo azul abaixo, separados por uma linha curva calculada por pixel a partir da base original da camada. O shader novo dá à neve grãos finos, cristais que brilham ao sol, ondulações de vento, variações de branco, cinza-claro e azul frio, e acabamento fosco. O gelo glacial tem azul profundo e ciano, rachaduras irregulares, estrias, bolhas de ar em camadas internas, brilho controlado e uma translucidez aparente barata.
 
+Ajuste: o calor de cada equipamento (ferramenta do jogador, drones, canhões, exoesqueleto) agora derrete de fora para dentro: só a superfície que o feixe alcança perde massa, com mais força nas faces voltadas para ele, e cada célula encolhe aos poucos. Antes o interior escondido era esvaziado junto e depois partes inteiras sumiam de uma vez. A malha em volta do ponto aquecido é refeita inteira, dez vezes por segundo, em vez de pedaço por pedaço, e a superfície fica molhada e brilhante em volta do feixe.
+
 O deslizamento granular da neve e os desabamentos estruturais do gelo ficaram desligados por padrão (o código continua, atrás das opções `snowSliding` e `structuralCollapse`). A neve sem nada embaixo ainda cai reto, para nunca flutuar. Um teste novo derrete terreno plano e encosta de montanha e confere a profundidade ao longo do tempo, a ausência de migalhas, a colisão e o material mostrado.
 
 ## Física do gelo
