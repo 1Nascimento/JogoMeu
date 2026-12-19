@@ -80,7 +80,8 @@ namespace MeltAntarctica.Tests
             Vector3 near=new Vector3(0,1.25f,-15),far=new Vector3(0,1.25f,-25);float until=Time.realtimeSinceStartup+.7f;
             while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(near);yield return null;}
             Assert.AreEqual(1,world.central.DoorAudioStarts);for(int i=0;i<5;i++){world.central.AnimateDoor(near);yield return null;}Assert.AreEqual(1,world.central.DoorAudioStarts);
-            world.central.AnimateDoor(far);yield return null;int starts=world.central.DoorAudioStarts;world.central.AnimateDoor(near);Assert.AreEqual(starts,world.central.DoorAudioStarts);Assert.GreaterOrEqual(world.central.DoorReversals,1);
+            // Close for a moment (not a single frame: at a high frame rate one frame barely moves the door), then reverse.
+            until=Time.realtimeSinceStartup+.15f;while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(far);yield return null;}int starts=world.central.DoorAudioStarts;world.central.AnimateDoor(near);Assert.AreEqual(starts,world.central.DoorAudioStarts);Assert.GreaterOrEqual(world.central.DoorReversals,1);
         }
         [UnityTest] public IEnumerator FootstepsFollowFloorCollisionAndPreserveOutsideSnow()
         {

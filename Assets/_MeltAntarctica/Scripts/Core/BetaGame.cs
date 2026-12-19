@@ -47,6 +47,7 @@ namespace MeltAntarctica
             if(Array.IndexOf(args,"-captureAutomation")>=0){smoke=true;StartCoroutine(CaptureAutomationGuard());}
             if(Array.IndexOf(args,"-captureAutomationRefinement")>=0){smoke=true;StartCoroutine(CaptureRefinementGuard());}
             if(Array.IndexOf(args,"-benchmarkPerformance")>=0){smoke=true;StartCoroutine(PerformanceBenchmarkGuard());}
+            if(Array.IndexOf(args,"-frameProfile")>=0){smoke=true;StartCoroutine(FrameProfileGuard());}
             if(Array.IndexOf(args,"-captureBeta")>=0) {smoke=true;StartCoroutine(CaptureBeta());}
         }
         System.Collections.IEnumerator CaptureBeta()
