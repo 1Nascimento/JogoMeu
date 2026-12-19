@@ -64,20 +64,24 @@ namespace MeltAntarctica
             var eye=Cell(41,f+10,7);var look=Cell(51,f+3,18);void Aim(){view.transform.position=eye;view.transform.LookAt(look);}
             Aim();for(float t=0;t<1.5f;t+=Time.deltaTime){yield return null;}CaptureWorldFrame(Path.Combine(directory,"bridge-before.png"));
             double gridBefore=0;foreach(var e in v.edits)gridBefore+=e.Value.ice;
-            float worst=0,sum=0,worstSync=0;int frames=0;void Frame(){float dt=Time.unscaledDeltaTime;if(frames++<3)return;worst=Mathf.Max(worst,dt);sum+=dt;}
+            float worst=0,sum=0,worstSync=0;int frames=0;string phase="melt",worstAt="";bool skipNext=false;string[] samplers={"FixedUpdate.PhysicsFixedUpdate","PostLateUpdate.FinishFrameRendering","Update.ScriptRunBehaviourUpdate","PreLateUpdate.ScriptRunBehaviourLateUpdate","Physics.Simulate","Physics.Processing","Physics.UpdateBodies","PostLateUpdate.UpdateAllRenderers","Shader.CreateGPUProgram","Mesh.Bake PhysX CollisionData"};var recorders=new UnityEngine.Profiling.Recorder[samplers.Length];for(int r=0;r<samplers.Length;r++){recorders[r]=UnityEngine.Profiling.Recorder.Get(samplers[r]);recorders[r].enabled=true;}
+            int gcSeen=System.GC.CollectionCount(0);int gcLast=System.GC.CollectionCount(1);void Frame(){float dt=Time.unscaledDeltaTime;int gc=System.GC.CollectionCount(0),gc1=System.GC.CollectionCount(1);bool collected=gc!=gcSeen;bool big=gc1!=gcLast;gcSeen=gc;gcLast=gc1;if(frames++<3||skipNext){skipNext=false;return;}if(dt>worst){var rs="";for(int r=0;r<samplers.Length;r++)if(recorders[r].isValid&&recorders[r].elapsedNanoseconds>5000000)rs+=" "+samplers[r]+"="+(recorders[r].elapsedNanoseconds/1000000)+"ms";worst=dt;worstAt=phase+"#"+frames+rs+(collected?" gc0":"")+(big?" gc1":"")+" bodies="+v.fragments.Count+" t="+Time.time.ToString("F2");}sum+=dt;}
+            float worstTick=0;void Tick(float dt){var sw=System.Diagnostics.Stopwatch.StartNew();g.Tick(dt);worstTick=Mathf.Max(worstTick,(float)sw.Elapsed.TotalMilliseconds);}
             void Sync(){var sw=System.Diagnostics.Stopwatch.StartNew();world.landscape.Sync(g.state);worstSync=Mathf.Max(worstSync,(float)sw.Elapsed.TotalMilliseconds);}
+            // Baseline: the same scene with nothing breaking, to tell engine hitches from fracture cost.
+            phase="idle";for(float t=0;t<5;t+=Time.deltaTime){Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}float idleWorst=worst;string idleAt=worstAt;worst=0;sum=0;frames=3;phase="melt";
             // Melt the far pillar from the bottom up over about three seconds.
             var pillar=new System.Collections.Generic.List<int>();for(int y=f;y<f+5;y++)for(int z=23;z<=24;z++)for(int x=50;x<=52;x++)pillar.Add(VolumeWorld.Id(x,y,z));
             int next=0;float clock=0;
-            while(next<pillar.Count){clock+=Time.deltaTime;while(next<pillar.Count&&next<clock*10)v.MeltCell(pillar[next++],1000);g.Tick(.1f);Sync();Aim();yield return null;Frame();}
+            while(next<pillar.Count){clock+=Time.deltaTime;while(next<pillar.Count&&next<clock*10)v.MeltCell(pillar[next++],1000);Tick(.1f);Sync();Aim();yield return null;Frame();}
             int collapsedFragments=v.fragments.Count;
-            for(float t=0;t<7;t+=Time.deltaTime){g.Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();if(t>1.2f&&t<1.3f)CaptureWorldFrame(Path.Combine(directory,"bridge-falling.png"));yield return null;Frame();}
-            CaptureWorldFrame(Path.Combine(directory,"bridge-landed.png"));
+            for(float t=0;t<7;t+=Time.deltaTime){Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();phase="fall";if(t>1.2f&&t<1.3f){CaptureWorldFrame(Path.Combine(directory,"bridge-falling.png"));skipNext=true;}yield return null;Frame();}
+            CaptureWorldFrame(Path.Combine(directory,"bridge-landed.png"));skipNext=true;phase="clean";
             // Clean the fallen ice where it landed.
             double removedBefore=v.removedByRegion[0];var above=Cell(51,f+9,21);
-            for(float t=0;t<3;t+=Time.deltaTime){v.Heat(above,Vector3.down,12,1.6f,30,false);g.Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}
+            for(float t=0;t<3;t+=Time.deltaTime){v.Heat(above,Vector3.down,12,1.6f,30,false);Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}
             world.landscape.Sync(g.state,true);for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;CaptureWorldFrame(Path.Combine(directory,"bridge-cleaned.png"));
-            Debug.Log("ICE_BRIDGE structureWorstMs="+v.structureWorstMs.ToString("F2")+" worstSyncMs="+worstSync.ToString("F1")+" checks="+v.structureChecks+" pending="+v.PendingStructure+" liveFragments="+v.fragments.Count+" slab="+v.Get(51,f+5,23).ice+" f="+f+" fragments="+collapsedFragments+" collapses="+v.structureCollapses+" embedded="+world.landscape.volumetric.EmbeddedFragments+" cleaned="+(v.removedByRegion[0]-removedBefore).ToString("F1")+" avgFrameMs="+(sum/Mathf.Max(1,frames)*1000).ToString("F1")+" worstFrameMs="+(worst*1000).ToString("F1"));
+            Debug.Log("ICE_BRIDGE worstTickMs="+worstTick.ToString("F1")+" idleWorstMs="+(idleWorst*1000).ToString("F1")+" ("+idleAt+") structureWorstMs="+v.structureWorstMs.ToString("F2")+" worstSyncMs="+worstSync.ToString("F1")+" checks="+v.structureChecks+" pending="+v.PendingStructure+" liveFragments="+v.fragments.Count+" slab="+v.Get(51,f+5,23).ice+" f="+f+" fragments="+collapsedFragments+" collapses="+v.structureCollapses+" embedded="+world.landscape.volumetric.EmbeddedFragments+" cleaned="+(v.removedByRegion[0]-removedBefore).ToString("F1")+" avgFrameMs="+(sum/Mathf.Max(1,frames)*1000).ToString("F1")+" worstFrameMs="+(worst*1000).ToString("F1")+" at "+worstAt);
             if(v.structureCollapses==0)throw new Exception("The bridge did not break");if(v.removedByRegion[0]-removedBefore<1)throw new Exception("Fallen ice could not be cleaned");
         }
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.

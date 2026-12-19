@@ -16,6 +16,11 @@ namespace MeltAntarctica
         [Header("Orçamento de reconstrução durante a partida")]
         [Range(1,8)] public int maxChunksPerFrame=2;
         [Range(1,12)] public float meshBudgetMilliseconds=4;
+        // Debris that has just been written back to the grid stays on screen, frozen in place, until the terrain
+        // chunks under it have been rebuilt through the normal budget (those chunks go first). Rebuilding them all
+        // at once used to cost a visible hitch every time a block came to rest.
+        sealed class Lingering{public Body body;public readonly HashSet<Vector3Int> chunks=new HashSet<Vector3Int>();public float since;}
+        readonly List<Lingering> lingering=new List<Lingering>();readonly List<Vector3Int> priorityChunks=new List<Vector3Int>();
         readonly Queue<Vector3Int> rebuildQueue=new Queue<Vector3Int>();readonly HashSet<Vector3Int> queuedChunks=new HashSet<Vector3Int>();
         public Mesh FirstMesh {get{foreach(var tile in tiles.Values)if(tile.mesh!=null&&tile.mesh.vertexCount>0)return tile.mesh;return null;}}
         public Material FrozenMaterial=>frozen;
@@ -77,6 +82,7 @@ namespace MeltAntarctica
             volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
+            for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
             while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
             var alive=aliveScratch;alive.Clear();var empty=emptyScratch;empty.Clear();
             foreach(var f in volume.fragments){if(f.cells.Count==0){empty.Add(f);continue;}alive.Add(f.id);if(!bodies.TryGetValue(f.id,out var b)){
@@ -90,9 +96,12 @@ namespace MeltAntarctica
                     if(resting&&Time.time-b.restedAt>=restSeconds||f.position.y<-20)settled.Add(f);
                 }else{b.rb.isKinematic=true;b.go.transform.position=force?f.position:Vector3.Lerp(b.go.transform.position,f.position,1-Mathf.Exp(-Time.deltaTime*15));b.go.transform.rotation=Quaternion.Slerp(b.go.transform.rotation,f.rotation,1-Mathf.Exp(-Time.deltaTime*15));}
             }
-            if(authority){foreach(var f in empty)volume.fragments.Remove(f);if(settled.Count>0){foreach(var f in settled){volume.Embed(f);alive.Remove(f.id);EmbeddedFragments++;}
-                    // Rebuild the touched terrain now so the debris never blinks out between its body and the grid.
-                    foreach(var c in new List<Vector3Int>(volume.dirty)){volume.dirty.Remove(c);queuedChunks.Remove(c);Rebuild(c);}}}settled.Clear();
+            if(authority){foreach(var f in empty)volume.fragments.Remove(f);foreach(var f in settled){volume.Embed(f);alive.Remove(f.id);EmbeddedFragments++;
+                    if(!bodies.TryGetValue(f.id,out var b))continue;bodies.Remove(f.id);b.rb.isKinematic=true;var l=new Lingering{body=b,since=Time.time};
+                    var r=b.go.GetComponent<MeshRenderer>();var lo=r.bounds.min-Vector3.one*1.5f;var hi=r.bounds.max+Vector3.one*1.5f;int a=VolumeWorld.At(Vector3.Max(lo,new Vector3(IceLandscape.MinX,0,IceLandscape.Front))),z=VolumeWorld.At(Vector3.Min(hi,new Vector3(IceLandscape.MinX+VolumeWorld.NX-.01f,VolumeWorld.NY-.01f,IceLandscape.Front+VolumeWorld.NZ-.01f)));
+                    if(a>=0&&z>=0){var p=VolumeWorld.Grid(a);var q=VolumeWorld.Grid(z);for(int cz=p.z/8;cz<=q.z/8;cz++)for(int cy=p.y/8;cy<=q.y/8;cy++)for(int cx=p.x/8;cx<=q.x/8;cx++){var c=new Vector3Int(cx,cy,cz);if(!volume.dirty.Contains(c))continue;l.chunks.Add(c);if(!priorityChunks.Contains(c))priorityChunks.Add(c);}}
+                    lingering.Add(l);}}settled.Clear();
+            for(int i=lingering.Count-1;i>=0;i--){var l=lingering[i];l.chunks.RemoveWhere(c=>!volume.dirty.Contains(c));if(l.chunks.Count>0&&Time.time-l.since<3&&!force)continue;Destroy(l.body.go);if(l.body.mesh!=null)Destroy(l.body.mesh);lingering.RemoveAt(i);}
             var gone=goneScratch;gone.Clear();foreach(var pair in bodies)if(!alive.Contains(pair.Key)){Destroy(pair.Value.go);if(pair.Value.mesh!=null)Destroy(pair.Value.mesh);gone.Add(pair.Key);}foreach(int id in gone)bodies.Remove(id);
         }
         void RememberLocalCollisions(Body body,FrozenFragment fragment)
