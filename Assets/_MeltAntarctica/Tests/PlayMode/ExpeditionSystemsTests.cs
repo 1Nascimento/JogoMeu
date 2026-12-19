@@ -10,6 +10,7 @@ namespace MeltAntarctica.Tests
         [UnityTest] public IEnumerator DemoSnowLabCollapsesWhenUndercut(){var game=new GameObject("Snow lab regression").AddComponent<BetaGame>();yield return game.SnowLabScenario();Object.Destroy(game.gameObject);yield return null;}
         [UnityTest] public IEnumerator SnowOnAnUndercutMountainFaceComesDown(){var game=new GameObject("Snow slope regression").AddComponent<BetaGame>();yield return game.SnowSlopeScenario();Object.Destroy(game.gameObject);yield return null;}
         [UnityTest,Explicit] public IEnumerator RecordSnowSlope(){var game=new GameObject("Snow slope recording").AddComponent<BetaGame>();yield return game.SnowSlopeRecording();Object.Destroy(game.gameObject);yield return null;}
+        [UnityTest] public IEnumerator LabIceBridgeBreaksFallsAndCanBeCleaned(){var game=new GameObject("Ice bridge regression").AddComponent<BetaGame>();yield return game.IceBridgeScenario();Object.Destroy(game.gameObject);yield return null;}
         [UnityTearDown] public IEnumerator Cleanup(){foreach(var game in Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))Object.Destroy(game.gameObject);foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);yield return null;}
     }
 }

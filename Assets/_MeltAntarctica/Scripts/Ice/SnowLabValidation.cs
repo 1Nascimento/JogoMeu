@@ -54,6 +54,32 @@ namespace MeltAntarctica
             world.landscape.Sync(g.state,true);for(int i=0;i<8;i++){yield return null;Shot();}
             Destroy(beamGo);Debug.Log("SNOW_REC frames="+frame+" moved="+v.snowMovedVolume.ToString("F1"));
         }
+        // Melts one pillar of the lab's ice bridge in real time: the unsupported end breaks off, falls, lands and is
+        // then melted on the ground. Meant to be watched in a visible editor window.
+        public IEnumerator IceBridgeScenario(){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/IcePhysics");Directory.CreateDirectory(directory);
+            int f=Mathf.CeilToInt(v.GroundHeight(38,17));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
+            var eye=Cell(41,f+10,7);var look=Cell(51,f+3,18);void Aim(){view.transform.position=eye;view.transform.LookAt(look);}
+            Aim();for(float t=0;t<1.5f;t+=Time.deltaTime){yield return null;}CaptureWorldFrame(Path.Combine(directory,"bridge-before.png"));
+            double gridBefore=0;foreach(var e in v.edits)gridBefore+=e.Value.ice;
+            float worst=0,sum=0,worstSync=0;int frames=0;void Frame(){float dt=Time.unscaledDeltaTime;if(frames++<3)return;worst=Mathf.Max(worst,dt);sum+=dt;}
+            void Sync(){var sw=System.Diagnostics.Stopwatch.StartNew();world.landscape.Sync(g.state);worstSync=Mathf.Max(worstSync,(float)sw.Elapsed.TotalMilliseconds);}
+            // Melt the far pillar from the bottom up over about three seconds.
+            var pillar=new System.Collections.Generic.List<int>();for(int y=f;y<f+5;y++)for(int z=23;z<=24;z++)for(int x=50;x<=52;x++)pillar.Add(VolumeWorld.Id(x,y,z));
+            int next=0;float clock=0;
+            while(next<pillar.Count){clock+=Time.deltaTime;while(next<pillar.Count&&next<clock*10)v.MeltCell(pillar[next++],1000);g.Tick(.1f);Sync();Aim();yield return null;Frame();}
+            int collapsedFragments=v.fragments.Count;
+            for(float t=0;t<7;t+=Time.deltaTime){g.Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();if(t>1.2f&&t<1.3f)CaptureWorldFrame(Path.Combine(directory,"bridge-falling.png"));yield return null;Frame();}
+            CaptureWorldFrame(Path.Combine(directory,"bridge-landed.png"));
+            // Clean the fallen ice where it landed.
+            double removedBefore=v.removedByRegion[0];var above=Cell(51,f+9,21);
+            for(float t=0;t<3;t+=Time.deltaTime){v.Heat(above,Vector3.down,12,1.6f,30,false);g.Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}
+            world.landscape.Sync(g.state,true);for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;CaptureWorldFrame(Path.Combine(directory,"bridge-cleaned.png"));
+            Debug.Log("ICE_BRIDGE structureWorstMs="+v.structureWorstMs.ToString("F2")+" worstSyncMs="+worstSync.ToString("F1")+" checks="+v.structureChecks+" pending="+v.PendingStructure+" liveFragments="+v.fragments.Count+" slab="+v.Get(51,f+5,23).ice+" f="+f+" fragments="+collapsedFragments+" collapses="+v.structureCollapses+" embedded="+world.landscape.volumetric.EmbeddedFragments+" cleaned="+(v.removedByRegion[0]-removedBefore).ToString("F1")+" avgFrameMs="+(sum/Mathf.Max(1,frames)*1000).ToString("F1")+" worstFrameMs="+(worst*1000).ToString("F1"));
+            if(v.structureCollapses==0)throw new Exception("The bridge did not break");if(v.removedByRegion[0]-removedBefore<1)throw new Exception("Fallen ice could not be cleaned");
+        }
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
         public IEnumerator SnowLabScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;

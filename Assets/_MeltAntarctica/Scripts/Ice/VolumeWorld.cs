@@ -59,8 +59,8 @@ namespace MeltAntarctica
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
-            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);SnowChanged(id,before,value);
-            if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)))foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
+            if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
         public void Mark(int id){Changed?.Invoke(id);var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(23,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
@@ -172,7 +172,7 @@ namespace MeltAntarctica
             }
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
         }
-        bool Anchored(int id){var g=Grid(id);if(g.y==0)return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
+        bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
         HashSet<int> supportVisited;Stack<int> supportStack;int supportSeed;bool checkingSnow;
         public void ProcessSupport(int nodeBudget=25000,int seedBudget=16)
         {
@@ -208,7 +208,7 @@ namespace MeltAntarctica
         bool Settle(HashSet<int> cells)
         {
             int drop=int.MaxValue;
-            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return false;}
+            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;if(Capacity(g.x,y,g.z)<.5f)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return false;}
             if(drop==int.MaxValue)return false;
             var ordered=new List<int>(cells);ordered.Sort((a,b)=>Grid(a).y.CompareTo(Grid(b).y));
             var moved=new List<KeyValuePair<int,FrozenMass>>(ordered.Count);foreach(int id in ordered){var v=Get(id);if(v.Total<=0)continue;moved.Add(new KeyValuePair<int,FrozenMass>(id,v));Set(id,default,true);}

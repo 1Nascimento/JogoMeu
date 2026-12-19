@@ -159,7 +159,7 @@ namespace MeltAntarctica
                 float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);
                 if(melted>0){w.meltedVolume+=melted;w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
             }
-            Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessSnow(elapsed);RefreshVolumeProgress();
+            Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);RefreshVolumeProgress();
         }
         public void RefreshVolumeProgress()
         {

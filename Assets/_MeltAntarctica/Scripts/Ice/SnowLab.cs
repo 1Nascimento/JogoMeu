@@ -6,10 +6,11 @@ namespace MeltAntarctica
     //  pillar  - an ice pillar under a thick snow cap: melt the ice and the cap falls and spreads;
     //  ledge   - an ice overhang carrying snow: melt the ledge and the snow drops to the floor;
     //  steps   - an ice staircase under snow: undercut the top and loose snow slides down the steps;
-    //  wall    - snow packed against an ice wall: remove the wall and the snow slumps into a pile.
+    //  wall    - snow packed against an ice wall: remove the wall and the snow slumps into a pile;
+    //  bridge  - a 12 m ice bridge on two pillars: melt one pillar and the end beyond 8 m breaks off and falls.
     public static class SnowLab
     {
-        public const int MinX=28,MaxX=48,MinZ=8,MaxZ=26;
+        public const int MinX=28,MaxX=55,MinZ=8,MaxZ=26;
         public static Vector3 Centre=>VolumeWorld.Center(VolumeWorld.Id((MinX+MaxX)/2,0,(MinZ+MaxZ)/2));
         public static Vector3 Viewpoint{get{var c=Centre;return new Vector3(c.x,IceLandscape.Bedrock(c.x,MinZ+IceLandscape.Front-3)+1.02f,MinZ+IceLandscape.Front-3);}}
         static int Floor(VolumeWorld v,int x,int z)=>Mathf.Max(0,Mathf.CeilToInt(v.GroundHeight(x,z)));
@@ -30,6 +31,8 @@ namespace MeltAntarctica
             for(int z=19;z<=22;z++)for(int s=0;s<7;s++){int x=30+s,h=7-s;for(int y=f;y<f+h;y++)Fill(v,x,y,z,ice);Fill(v,x,f+h,z,snow);}
             // Snow banked against an ice wall.
             for(int z=19;z<=23;z++){for(int y=f;y<f+6;y++)Fill(v,46,y,z,ice);for(int y=f;y<f+5;y++)Fill(v,45,y,z,snow);}
+            // Ice bridge with a snow deck.
+            for(int x=50;x<=52;x++){for(int z=9;z<=10;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=23;z<=24;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=9;z<=24;z++){Fill(v,x,f+5,z,ice);Fill(v,x,f+6,z,ice);Fill(v,x,f+7,z,snow);}}
             v.RestAllSnow();
         }
     }

@@ -1,5 +1,9 @@
 # Histórico
 
+## Física do gelo
+
+O gelo agora tem resistência estrutural. Perto de cada remoção, o jogo mede a distância de cada bloco de gelo até um apoio real (chão ou rocha). Subir por uma coluna não conta; cada passo para o lado ou pendurado conta 1. O gelo a mais de 8 m de um apoio se solta e cai como bloco. Isso vale para a ponta de uma ponte que perdeu um pilar e para o meio do teto de um túnel largo. Túneis estreitos continuam de pé. O bloco que cai pode ser derretido no ar e, quando para, volta para o terreno para ser limpo normalmente. A checagem olha só uma caixa em volta de cada remoção, uma por tick, e custou no máximo 2 ms nos testes. O gelo apoiado na rocha também conta como sustentado, e massas que assentam não atravessam mais a rocha. O laboratório de neve ganhou uma ponte de gelo de 12 m para testar isso.
+
 ## Física da neve
 
 A neve agora é granular e simulada na própria grade de voxels, sem corpos rígidos. Quando o gelo abaixo some, ela cai, em vez de desaparecer ou ficar flutuando. A neve que já se moveu escorrega pelas encostas com mais de 45° e se acumula nas superfícies de baixo, formando montes. A neve compactada que nunca se moveu fica presa nas bordas e só cai quando perde o apoio. Só as células afetadas por uma mudança são processadas, em passadas de até 3000 células (20 por segundo); um mundo parado não custa nada. A neve caída continua removível e o deslocamento não conta como remoção, então não há recompensa duplicada. Ao carregar um save, a neve volta a se mover de onde parou.
