@@ -1,5 +1,11 @@
 # Histórico
 
+## Visual novo dos equipamentos e robôs
+
+Máquinas, robôs, drones, carros térmicos, máquinas de água e ferramentas de mão trocaram as formas arredondadas por peças de acabamento industrial: chapas com chanfro e faces retas, carcaças facetadas, perfis quadrados em trilhos, alças e estruturas, e parafusos sextavados. Rodas, mangueiras, canos e cabos continuam redondos. As ferramentas de mão foram remodeladas (carcaça fundida, grade de entrada com aletas, aletas de refrigeração, gaiola quadrada no cano, empunhadura emborrachada com ressaltos, bateria e luzes de status), e os robôs ganharam barra de faróis, para-lamas, degraus, antena e placas de aviso.
+
+As texturas novas (1024 px cobrindo 2 m) têm painéis com emendas e rebites, tampas de inspeção, tinta lascada mostrando o aço, primer nas bordas, riscos, sujeira escorrendo das emendas e pintura com textura de casca de laranja. O aço é escovado e a borracha é fosca. A cor fica gravada na textura e oclusão, metal e brilho vêm de um mapa só. Para desempenho, as chapas usam malhas compartilhadas por tamanho, as texturas são comprimidas e o número de materiais não mudou. Os 20 modelos passaram de 220 mil para 89 mil triângulos.
+
 ## Neve e gelo reformulados
 
 O derretimento agora escava cavidades lisas e arredondadas. A causa das ondulações, manchas e fragmentos era dupla: uma célula com qualquer resto de massa continuava desenhada como cheia e sumia de uma vez, e o feixe escolhia só células expostas e visíveis, o que derretia de forma salteada. Agora a superfície desce de forma contínua conforme a massa sai, o feixe derrete uma esfera suave em volta do ponto atingido (mais fundo com mais tempo e potência), restos que já seriam invisíveis são limpos e migalhas soltas de menos de 1,5 m³ derretem em vez de virar blocos flutuantes. As normais vêm do campo de densidade suavizado, sem dobras na luz, e a colisão continua acompanhando a malha.
