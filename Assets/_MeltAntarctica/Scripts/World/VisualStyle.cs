@@ -52,12 +52,12 @@ namespace MeltAntarctica
             if(kind==2){m.EnableKeyword("_EMISSION");m.SetTexture("_EmissionMap",Texture(2));m.SetColor("_EmissionColor",m.color*.55f);}
             if(kind==1){m.SetFloat("_Metallic",.65f);m.SetTextureScale("_BaseMap",new Vector2(24,18));}
         }
-        // Faceted housing along z: an octagonal section that narrows at both ends, every face flat.
+        // Smooth housing along z that narrows at both ends.
         public static GameObject Shell(BetaWorld w,string name,Vector3 pos,float length,float radius,Material material,Transform parent)
         {
             float[] z={-.5f,-.44f,-.3f,.28f,.42f,.5f},r={.66f,.92f,1,1,.88f,.7f};
-            var rings=new List<Vector3[]>();for(int j=0;j<z.Length;j++)rings.Add(HardSurface.Polygon(8,radius*r[j]*1.08f,z[j]*length));
-            var g=HardSurface.Part(name,parent,pos,HardSurface.Loft(name+" faceted housing",rings,2),material,true);return g;
+            var zz=new float[z.Length];var rr=new float[r.Length];for(int j=0;j<z.Length;j++){zz[j]=z[j]*length;rr[j]=radius*r[j];}
+            return HardSurface.Part(name,parent,pos,HardSurface.RoundLoft(name+" smooth housing",zz,rr,40,2),material,true);
         }
     }
     public sealed class OwnedVisualMesh:MonoBehaviour {void OnDestroy(){var f=GetComponent<MeshFilter>();if(f!=null&&f.sharedMesh!=null)Destroy(f.sharedMesh);}}

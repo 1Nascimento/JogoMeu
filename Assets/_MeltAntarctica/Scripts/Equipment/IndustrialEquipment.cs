@@ -14,8 +14,8 @@ namespace MeltAntarctica
             const float uv=2;
             GameObject B(string name,Vector3 pos,Vector3 scale,Material m,float rx=0,float ry=0,float rz=0){var g=HardSurface.Part(name,parent,pos,HardSurface.ChamferBox(scale,uv),m,false);if(rx!=0||ry!=0||rz!=0)g.transform.localRotation=Quaternion.Euler(rx,ry,rz);return g;}
             // Cast housing along z: chamfered sections (z, width, height, y offset).
-            GameObject Housing(string name,Vector3 pos,Vector4[] s,float chamfer,Material m){var rings=new List<Vector3[]>();foreach(var q in s)rings.Add(HardSurface.Section(q.y,q.z,q.x,q.w,chamfer));return HardSurface.Part(name,parent,pos,HardSurface.Loft(name,rings,uv),m,true);}
-            GameObject Faceted(string name,Vector3 pos,float[] z,float[] r,int sides,Material m){var rings=new List<Vector3[]>();for(int i=0;i<z.Length;i++)rings.Add(HardSurface.Polygon(sides,r[i],z[i]));return HardSurface.Part(name,parent,pos,HardSurface.Loft(name,rings,uv),m,true);}
+            GameObject Housing(string name,Vector3 pos,Vector4[] s,float chamfer,Material m){var rings=new List<Vector3[]>();foreach(var q in s)rings.Add(HardSurface.RoundedSection(q.y,q.z,q.x,q.w,.32f+chamfer*.5f,6));return HardSurface.Part(name,parent,pos,HardSurface.SmoothLoft(name,rings,uv),m,true);}
+            GameObject Faceted(string name,Vector3 pos,float[] z,float[] r,int sides,Material m)=>HardSurface.Part(name,parent,pos,HardSurface.RoundLoft(name,z,r,36,uv),m,true);
             void Fastener(Vector3 pos,float d){IndustrialArt.Bolt(w,parent,pos,d);}
 
             var socket=new GameObject("Emitter socket").transform;socket.SetParent(parent,false);socket.localPosition=new Vector3(0,0,tip);

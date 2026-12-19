@@ -7,19 +7,19 @@ namespace MeltAntarctica
     {
         public static Material Finish(string name)=>Resources.Load<Material>("Automation/"+name)??IndustrialArt.Mat(name=="Steel"?2:name=="Rubber"?3:name=="White"?4:name=="Teal"?5:0);
         static GameObject MeshObject(string name,Transform parent,Mesh mesh,Material material){var g=new GameObject(name);g.transform.SetParent(parent,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=material;g.AddComponent<OwnedVisualMesh>();return g;}
-        // Hard-surface hull: each section is a chamfered rectangle (x = depth, y = width, z = height, w = height
+        // Pressed hull: each section is a rounded rectangle (x = depth, y = width, z = height, w = height
         // offset) and the faces between sections stay flat, so bodies read as pressed and welded panels.
         public static GameObject Hull(string name,Transform parent,Vector3 pos,Vector4[] sections,Material material)
         {
-            var rings=new List<Vector3[]>();foreach(var s in sections)rings.Add(HardSurface.Section(s.y,s.z,s.x,s.w,.2f));
-            var result=MeshObject(name,parent,HardSurface.Loft(name,rings),material);result.transform.localPosition=pos;return result;
+            var rings=new List<Vector3[]>();foreach(var s in sections)rings.Add(HardSurface.RoundedSection(s.y,s.z,s.x,s.w,.3f));
+            var result=MeshObject(name,parent,HardSurface.SmoothLoft(name,rings),material);result.transform.localPosition=pos;return result;
         }
         // Turned part. Every band of the profile keeps its own normals, so shoulders and lips stay crisp;
         // facets=true also cuts the circumference into flat faces (hex nuts, machined housings).
         public static GameObject Lathe(string name,Transform parent,Vector3 pos,Vector2[] profile,Material material,int sides=32,bool facets=false)
         {
             float circumference=0;foreach(var p in profile)circumference=Mathf.Max(circumference,p.x*Mathf.PI*2);
-            Mesh mesh;
+            Mesh mesh;if(facets&&sides>6)sides=Mathf.Max(sides,32);facets&=sides<=6;
             if(facets){
                 var b=new HardSurface.Builder(HardSurface.UV);
                 for(int j=1;j<profile.Length;j++){Vector2 a=profile[j-1],c=profile[j],d=c-a;if(d.sqrMagnitude<1e-10f)continue;Vector2 n2=new Vector2(d.y,-d.x).normalized;
@@ -31,10 +31,10 @@ namespace MeltAntarctica
                 mesh=b.Build(name);
             }else{
                 var v=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();
-                for(int j=1;j<profile.Length;j++){Vector2 a=profile[j-1],c=profile[j],d=c-a;if(d.sqrMagnitude<1e-10f)continue;Vector2 n2=new Vector2(d.y,-d.x).normalized;int start=v.Count;
+                for(int j=1;j<profile.Length;j++){Vector2 a=profile[j-1],c=profile[j],d=c-a;if(d.sqrMagnitude<1e-10f)continue;Vector2 n2=new Vector2(d.y,-d.x).normalized;int start=v.Count;bool disc=Mathf.Abs(d.x)>Mathf.Abs(d.y);
                     for(int i=0;i<=sides;i++){float ang=i*Mathf.PI*2/sides,cos=Mathf.Cos(ang),sin=Mathf.Sin(ang);var normal=new Vector3(cos*n2.x,n2.y,sin*n2.x);
-                        v.Add(new Vector3(cos*a.x,a.y,sin*a.x));n.Add(normal);uv.Add(new Vector2(i/(float)sides*circumference*HardSurface.UV,a.y*HardSurface.UV));
-                        v.Add(new Vector3(cos*c.x,c.y,sin*c.x));n.Add(normal);uv.Add(new Vector2(i/(float)sides*circumference*HardSurface.UV,c.y*HardSurface.UV));
+                        v.Add(new Vector3(cos*a.x,a.y,sin*a.x));n.Add(normal);uv.Add(disc?new Vector2(cos*a.x,sin*a.x)*HardSurface.UV:new Vector2(i/(float)sides*circumference*HardSurface.UV,a.y*HardSurface.UV));
+                        v.Add(new Vector3(cos*c.x,c.y,sin*c.x));n.Add(normal);uv.Add(disc?new Vector2(cos*c.x,sin*c.x)*HardSurface.UV:new Vector2(i/(float)sides*circumference*HardSurface.UV,c.y*HardSurface.UV));
                         if(i<sides){int k=start+i*2;t.AddRange(new[]{k,k+1,k+2,k+2,k+1,k+3});}}}
                 mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetUVs(0,uv);mesh.SetTriangles(t,0);mesh.RecalculateTangents();mesh.RecalculateBounds();
             }

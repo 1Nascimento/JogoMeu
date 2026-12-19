@@ -31,6 +31,7 @@ namespace MeltAntarctica
                 foreach(var q in p){v.Add(q);n.Add(normal);uv.Add(new Vector2(Vector3.Dot(q,axisU)*scale+offset,Vector3.Dot(q,axisV)*scale+offset));}
                 for(int i=1;i+1<p.Length;i++)t.AddRange(new[]{start,start+i,start+i+1});
             }
+            public void AppendTo(List<Vector3> verts,List<Vector3> norms,List<Vector2> uvs,List<int> tris){int o=verts.Count;verts.AddRange(v);norms.AddRange(n);uvs.AddRange(uv);foreach(int i in t)tris.Add(i+o);}
             public Mesh Build(string name)
             {
                 var mesh=new Mesh{name=name};if(v.Count>65000)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
@@ -90,6 +91,39 @@ namespace MeltAntarctica
                 var copy=(Vector3[])s.Clone();b.Poly(oc,copy);}
             return b.Build(name);
         }
+        // Rounded rectangle section (corner radius as a fraction of the smaller side), centred on x at depth z.
+        public static Vector3[] RoundedSection(float width,float height,float z,float yOffset,float roundness=.3f,int corner=5)
+        {
+            float w=Mathf.Max(.002f,width*.5f),hh=Mathf.Max(.002f,height*.5f),r=Mathf.Min(w,hh)*roundness*2;var p=new Vector3[corner*4];int k=0;
+            Vector2[] centres={new Vector2(w-r,hh-r),new Vector2(-w+r,hh-r),new Vector2(-w+r,-hh+r),new Vector2(w-r,-hh+r)};
+            for(int c=0;c<4;c++)for(int i=0;i<corner;i++){float a=(c+i/(float)(corner-1))*Mathf.PI*.5f;p[k++]=new Vector3(centres[c].x+Mathf.Cos(a)*r,yOffset+centres[c].y+Mathf.Sin(a)*r,z);}
+            return p;
+        }
+        public static Vector3[] Circle(int sides,float radius,float z){var p=new Vector3[sides];for(int i=0;i<sides;i++){float a=i*Mathf.PI*2/sides;p[i]=new Vector3(Mathf.Cos(a)*radius,Mathf.Sin(a)*radius,z);}return p;}
+        // Smooth loft along z: normals are shared around each ring and along the length, so curved shells read as one
+        // continuous pressed surface. Where the profile turns sharply (a shoulder) the surface keeps a crisp edge.
+        public static Mesh SmoothLoft(string name,IList<Vector3[]> sections,float uvPerMeter=UV,bool caps=true)
+        {
+            int count=sections[0].Length;var rings=new List<Vector3[]>();
+            Vector2 Profile(Vector3[] s){Vector3 c=Vector3.zero;foreach(var p in s)c+=p;c/=s.Length;float r=0;foreach(var p in s)r+=Vector3.Distance(p,c);return new Vector2(r/s.Length,c.z);}
+            for(int j=0;j<sections.Count;j++){rings.Add(sections[j]);
+                if(j>0&&j<sections.Count-1){Vector2 a=Profile(sections[j])-Profile(sections[j-1]),b=Profile(sections[j+1])-Profile(sections[j]);if(a.sqrMagnitude>1e-10f&&b.sqrMagnitude>1e-10f&&Vector2.Angle(a,b)>38)rings.Add(sections[j]);}}
+            var v=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();
+            for(int j=0;j<rings.Count;j++){float along=0;for(int i=0;i<=count;i++){var p=rings[j][i%count];if(i>0)along+=Vector3.Distance(p,rings[j][i-1]);v.Add(p);uv.Add(new Vector2(along*uvPerMeter,p.z*uvPerMeter));}}
+            // Winding from the first non-degenerate quad against the outward direction.
+            bool flip=false;
+            for(int j=1;j<rings.Count;j++){Vector3 c=Vector3.zero;foreach(var p in rings[j])c+=p;c/=count;var p0=rings[j-1][0];var p1=rings[j-1][1];var p2=rings[j][0];var n=Vector3.Cross(p1-p0,p2-p0);if(n.sqrMagnitude<1e-14f)continue;var outward=p0-new Vector3(c.x,c.y,p0.z);flip=Vector3.Dot(n,outward)<0;break;}
+            for(int j=1;j<rings.Count;j++)for(int i=0;i<count;i++){int a=(j-1)*(count+1)+i,b=a+1,c2=j*(count+1)+i,d=c2+1;if(flip)t.AddRange(new[]{a,c2,b,b,c2,d});else t.AddRange(new[]{a,b,c2,b,d,c2});}
+            var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(t,0);mesh.RecalculateNormals();
+            // Seam: the first and last column are separate vertices; give both the averaged normal.
+            var normals=mesh.normals;for(int j=0;j<rings.Count;j++){int a=j*(count+1),b=a+count;var n=(normals[a]+normals[b]).normalized;normals[a]=n;normals[b]=n;}
+            var b2=new Builder(uvPerMeter);
+            if(caps)for(int end=0;end<2;end++){var s=rings[end==0?0:rings.Count-1];var o=sections[end==0?1:sections.Count-2];Vector3 oc=Vector3.zero;foreach(var p in o)oc+=p;oc/=o.Length;b2.Poly(oc,(Vector3[])s.Clone());}
+            var all=new List<Vector3>(v);var allN=new List<Vector3>(normals);var allUV=new List<Vector2>(uv);b2.AppendTo(all,allN,allUV,t);
+            mesh.SetVertices(all);mesh.SetNormals(allN);mesh.SetUVs(0,allUV);mesh.SetTriangles(t,0);mesh.RecalculateTangents();mesh.RecalculateBounds();return mesh;
+        }
+        // Round body of revolution along z from radius/depth pairs.
+        public static Mesh RoundLoft(string name,float[] z,float[] r,int sides=32,float uvPerMeter=UV){var rings=new List<Vector3[]>();for(int i=0;i<z.Length;i++)rings.Add(Circle(sides,r[i],z[i]));return SmoothLoft(name,rings,uvPerMeter);}
         public static GameObject Part(string name,Transform parent,Vector3 pos,Mesh mesh,Material material,bool owned)
         {
             var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=pos;
