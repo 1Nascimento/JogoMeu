@@ -55,11 +55,10 @@ namespace MeltAntarctica
                 placementGhost.SetActive(true);placementGhost.transform.SetPositionAndRotation(previewPosition,Quaternion.Euler(0,previewYaw,0));ghostMaterial.color=previewValid?new Color(.12f,.85f,.58f,.3f):new Color(1,.22f,.08f,.3f);
                 if(controls&&mouse.leftButton.wasPressedThisFrame){if(previewValid){session.Send(new Command{kind="auto/place",value=m.id,position=previewPosition,yaw=previewYaw,mode=previewBend,target=previewConnection});if(!m.packed)CancelAutomationPlacement();}else Notify(placementReason);}
             }else{
-                previewValid=AimGround(30,out previewPosition)&&previewPosition.x>-95&&previewPosition.x<95&&previewPosition.z>-6&&previewPosition.z<185;markRadius=Mathf.Clamp(markRadius+(controls?Mathf.Sign(mouse.scroll.ReadValue().y)*.5f:0),1,12);
-                var machine=data.Find(areaMachineId);if(machine==null){CancelAutomationPlacement();return;}
+                previewValid=AimGround(30,out previewPosition)&&previewPosition.x>-95&&previewPosition.x<95&&previewPosition.z>-6&&previewPosition.z<185;var machine=data.Find(areaMachineId);if(machine==null){CancelAutomationPlacement();return;}float maxRadius=AutomationRules.MaxAreaRadius(machine.kind);markRadius=Mathf.Clamp(markRadius+(controls?Mathf.Sign(mouse.scroll.ReadValue().y)*.5f:0),1,maxRadius);
                 if(markRing==null){var go=new GameObject("Task area preview");go.transform.SetParent(world.transform,false);markRing=go.AddComponent<LineRenderer>();markRing.positionCount=64;markRing.loop=true;markRing.widthMultiplier=.045f;markRing.sharedMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));markRing.sharedMaterial.color=machine.IsBreaker?new Color(1,.55f,.12f):new Color(.12f,.8f,.94f);}
                 markRing.gameObject.SetActive(previewValid);for(int i=0;i<64;i++){float angle=i*Mathf.PI/32;Vector3 p=previewPosition+new Vector3(Mathf.Cos(angle)*markRadius,0,Mathf.Sin(angle)*markRadius);if(world.automation.Ground(p,out var floor,out _))p.y=floor.y;markRing.SetPosition(i,p+Vector3.up*.06f);}
-                placementReason=(machine.IsBreaker?"EXTRAÇÃO · só gelo vai para a usina":"LIMPEZA · calor e relatório normal")+" · raio "+markRadius.ToString("F1")+" m";
+                placementReason=(machine.IsBreaker?"EXTRAÇÃO · só gelo vai para a usina":"LIMPEZA · calor e relatório normal")+" · raio "+markRadius.ToString("F1")+" / "+maxRadius.ToString("F0")+" m";
                 if(controls&&previewValid&&mouse.leftButton.wasPressedThisFrame){session.Send(new Command{kind="auto/area",value=areaMachineId,position=previewPosition,radius=markRadius});CancelAutomationPlacement();Notify("Área enviada à autoridade da partida");}
             }
         }

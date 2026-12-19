@@ -26,6 +26,8 @@ namespace MeltAntarctica
         };
         public float iceLitres=900,rawPrice=.2f,purePrice=.55f,purificationYield=.9f,pipeFlow=120;
         public const int KindCount=21;
+        // Largest work circle each machine may be given: basic models cover smaller sectors.
+        public static float MaxAreaRadius(MachineKind k)=>k==MachineKind.Breaker?8:k==MachineKind.AdvancedBreaker?14:k==MachineKind.ThermalDrone?10:k==MachineKind.AdvancedThermalDrone?18:k==MachineKind.AdvancedThermalCannon?16:0;
         public AutomationRules(){ExpandCatalog();} public void ExpandCatalog(){
             ExpandOriginal();if(specs==null||specs.Length<16||specs.Length>=KindCount)return;
             // Thermal drones replace the ground melters (5 and 15, refunded on load).

@@ -1,5 +1,9 @@
 # Histórico
 
+## Mapa de seleção
+
+Cada máquina tem um raio máximo de área: quebrador básico 8 m, avançado 14 m, drone básico 10 m, avançado 18 m e canhão avançado 16 m. A autoridade da partida valida esse limite. O mapa mostra o setor bloqueado enquanto a Estação 02 não é liberada, tem legenda de neve, gelo e rocha limpa, e o controle de raio respeita o limite da máquina selecionada.
+
 ## Canhões térmicos
 
 Novos canhões térmicos básico (somente manual) e avançado (manual ou automático). Qualquer jogador da equipe pode operar um canhão com G: o cano segue a mira da câmera e o clique dispara um feixe que consome energia da usina ligada. Afastar-se libera o controle. O modelo avançado em modo automático limpa sozinho uma área marcada dentro do alcance (70 m), mirando sempre o ponto mais alto visível, e só usa o excedente acima de 25% da usina. O derretimento rende dinheiro e progresso, nunca gelo ou água. O mundo de demonstração tem um canhão de cada tipo.

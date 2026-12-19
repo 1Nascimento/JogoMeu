@@ -141,6 +141,15 @@ namespace MeltAntarctica.Tests
             Assert.Greater(g.Player(0).meltedVolume,0,f.drone.message);Assert.IsTrue(bottomIntactAtFirstMelt,"Melting must start at the top");
             Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(0,f.plant.stock,1e-6,"Drones never produce ice");Assert.Greater(g.state.automation.spentEnergy,0);
         }
+        [Test] public void AreaRadiusRespectsEachMachineCapacityAndLockedSectors()
+        {
+            var g=Fixture();var basic=DroneFleet(g).drone;var advanced=Buy(g,MachineKind.AdvancedThermalDrone);Place(g,advanced,new Vector3(-6,.16f,17));g.Player(0).position=new Vector3(0,1,24);
+            Assert.IsFalse(g.Apply(0,new Command{kind="auto/area",value=basic.id,position=new Vector3(0,1,40),radius=14}),"Basic drone covers smaller sectors");
+            Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=advanced.id,position=new Vector3(0,1,40),radius=14}));
+            Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=basic.id,position=new Vector3(0,1,40),radius=AutomationRules.MaxAreaRadius(MachineKind.ThermalDrone)}));
+            Assert.Less(AutomationRules.MaxAreaRadius(MachineKind.Breaker),AutomationRules.MaxAreaRadius(MachineKind.AdvancedBreaker));
+            g.state.secondRegion=false;Assert.IsFalse(g.Apply(0,new Command{kind="auto/area",value=advanced.id,position=new Vector3(0,1,IceLandscape.Border),radius=4}),"Locked sector");
+        }
         [Test] public void DroneFinishesAreaAndParksOnItsPad()
         {
             var g=Fixture();var f=DroneFleet(g,MachineKind.AdvancedThermalDrone);var v=g.state.volume;
