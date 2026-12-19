@@ -30,19 +30,9 @@ namespace MeltAntarctica
             m.SetTexture("_BaseMap",albedo);m.SetTexture("_BumpMap",normal);m.SetFloat("_BumpScale",.3f);m.EnableKeyword("_NORMALMAP");m.SetTexture("_MetallicGlossMap",mask);m.EnableKeyword("_METALLICSPECGLOSSMAP");
             materials[id]=m;return m;
         }
-        public static GameObject Box(string name,Transform parent,Vector3 pos,Vector3 size,Material mat)
-        {
-            if(!boxes.TryGetValue(size,out var mesh)||mesh==null){
-                var v=new List<Vector3>();var normals=new List<Vector3>();var uv=new List<Vector2>();var tri=new List<int>();Vector3 h=size*.5f;float r=Mathf.Min(.12f,Mathf.Min(h.x,Mathf.Min(h.y,h.z))*.35f);
-                foreach(var n in new[]{Vector3.right,Vector3.left,Vector3.up,Vector3.down,Vector3.forward,Vector3.back}){
-                    Vector3 u=Mathf.Abs(n.y)>.5?Vector3.right:Vector3.Cross(Vector3.up,n),w=Vector3.Cross(n,u);float hu=Vector3.Dot(h,new Vector3(Mathf.Abs(u.x),Mathf.Abs(u.y),Mathf.Abs(u.z))),hw=Vector3.Dot(h,new Vector3(Mathf.Abs(w.x),Mathf.Abs(w.y),Mathf.Abs(w.z)));float[] q={-1,-1+r/hu,0,1-r/hu,1};float[] z={-1,-1+r/hw,0,1-r/hw,1};int start=v.Count;
-                    for(int j=0;j<5;j++)for(int i=0;i<5;i++){Vector3 p=Vector3.Scale(n,h)+u*q[i]*hu+w*z[j]*hw,inside=new Vector3(Mathf.Clamp(p.x,-h.x+r,h.x-r),Mathf.Clamp(p.y,-h.y+r,h.y-r),Mathf.Clamp(p.z,-h.z+r,h.z-r));Vector3 normal=(p-inside).normalized;v.Add(inside+normal*r);normals.Add(normal);uv.Add(new Vector2(q[i]*hu*4,z[j]*hw*4));}
-                    for(int j=0;j<4;j++)for(int i=0;i<4;i++){int k=start+j*5+i;tri.AddRange(new[]{k,k+1,k+5,k+1,k+6,k+5});}
-                }
-                mesh=new Mesh{name="Precision bevel "+size};mesh.SetVertices(v);mesh.SetNormals(normals);mesh.SetUVs(0,uv);mesh.SetTriangles(tri,0);mesh.RecalculateBounds();boxes[size]=mesh;
-            }
-            var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=mat;return g;
-        }
+        // Chamfered, flat-shaded plate; the shared mesh is cached per size. Station parts keep 4 texture repeats a metre.
+        public static GameObject Box(string name,Transform parent,Vector3 pos,Vector3 size,Material mat,float uvPerMeter=4)
+            =>HardSurface.Part(name,parent,pos,HardSurface.ChamferBox(size,uvPerMeter),mat,false);
         public static GameObject Tube(string name,Transform parent,Vector3[] path,float radius,Material mat)
         {
             const int sides=10;var v=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();float length=0;
@@ -64,10 +54,10 @@ namespace MeltAntarctica
             }
             foreach(var pair in groups){if(pair.Value.Count==0)continue;var mesh=new Mesh{name="Batched expedition parts",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);var g=new GameObject("Shared finish batch "+pair.Key.name);g.transform.SetParent(root,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;g.AddComponent<OwnedVisualMesh>();}
         }
+        // Hex-headed fastener facing +z.
         public static void Bolt(BetaWorld w,Transform parent,Vector3 pos,float size=.012f)
         {
-            var g=w.Shape(PrimitiveType.Cylinder,"Captive fastener",pos,new Vector3(size,size*.15f,size),Mat(2),false,parent);g.transform.localRotation=Quaternion.Euler(90,0,0);
-            Box("Fastener slot",g.transform,new Vector3(0,.95f,0),new Vector3(.5f,.08f,.08f),Mat(3));
+            var g=HardSurface.Part("Captive fastener",parent,pos,HardSurface.Bolt(),Mat(2),false);g.transform.localScale=new Vector3(size,size,size*.35f);
         }
     }
 }

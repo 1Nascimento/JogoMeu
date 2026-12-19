@@ -7,24 +7,51 @@ namespace MeltAntarctica
     {
         public static Material Finish(string name)=>Resources.Load<Material>("Automation/"+name)??IndustrialArt.Mat(name=="Steel"?2:name=="Rubber"?3:name=="White"?4:name=="Teal"?5:0);
         static GameObject MeshObject(string name,Transform parent,Mesh mesh,Material material){var g=new GameObject(name);g.transform.SetParent(parent,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=material;g.AddComponent<OwnedVisualMesh>();return g;}
+        // Hard-surface hull: each section is a chamfered rectangle (x = depth, y = width, z = height, w = height
+        // offset) and the faces between sections stay flat, so bodies read as pressed and welded panels.
         public static GameObject Hull(string name,Transform parent,Vector3 pos,Vector4[] sections,Material material)
         {
-            const int sides=16;var points=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
-            for(int j=0;j<sections.Length;j++){var s=sections[j];for(int i=0;i<=sides;i++){float a=i*Mathf.PI*2/sides,c=Mathf.Cos(a),n=Mathf.Sin(a);points.Add(new Vector3(Mathf.Sign(c)*Mathf.Sqrt(Mathf.Abs(c))*s.y*.5f,s.w+Mathf.Sign(n)*Mathf.Sqrt(Mathf.Abs(n))*s.z*.5f,s.x));uv.Add(new Vector2(i/(float)sides*Mathf.PI*(s.y+s.z)*.5f,s.x));}
-                if(j==0)continue;for(int i=0;i<sides;i++){int a=(j-1)*(sides+1)+i;triangles.AddRange(new[]{a,a+1,a+sides+1,a+1,a+sides+2,a+sides+1});}}
-            for(int end=0;end<2;end++){int ring=end==0?0:(sections.Length-1)*(sides+1),center=points.Count;var s=sections[end==0?0:sections.Length-1];points.Add(new Vector3(0,s.w,s.x));uv.Add(Vector2.one*.5f);for(int i=0;i<sides;i++)triangles.AddRange(end==0?new[]{center,ring+i+1,ring+i}:new[]{center,ring+i,ring+i+1});}
-            var mesh=new Mesh{name=name};mesh.SetVertices(points);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();var result=MeshObject(name,parent,mesh,material);result.transform.localPosition=pos;return result;
+            var rings=new List<Vector3[]>();foreach(var s in sections)rings.Add(HardSurface.Section(s.y,s.z,s.x,s.w,.2f));
+            var result=MeshObject(name,parent,HardSurface.Loft(name,rings),material);result.transform.localPosition=pos;return result;
         }
-        public static GameObject Lathe(string name,Transform parent,Vector3 pos,Vector2[] profile,Material material,int sides=32)
+        // Turned part. Every band of the profile keeps its own normals, so shoulders and lips stay crisp;
+        // facets=true also cuts the circumference into flat faces (hex nuts, machined housings).
+        public static GameObject Lathe(string name,Transform parent,Vector3 pos,Vector2[] profile,Material material,int sides=32,bool facets=false)
         {
-            var v=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();float circumference=0;foreach(var p in profile)circumference=Mathf.Max(circumference,p.x*Mathf.PI*2);
-            for(int j=0;j<profile.Length;j++){for(int i=0;i<=sides;i++){float a=i*Mathf.PI*2/sides;v.Add(new Vector3(Mathf.Cos(a)*profile[j].x,profile[j].y,Mathf.Sin(a)*profile[j].x));uv.Add(new Vector2(i/(float)sides*circumference,profile[j].y));}if(j>0)for(int i=0;i<sides;i++){int k=(j-1)*(sides+1)+i;t.AddRange(new[]{k,k+sides+1,k+1,k+1,k+sides+1,k+sides+2});}}
-            var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();var g=MeshObject(name,parent,mesh,material);g.transform.localPosition=pos;return g;
+            float circumference=0;foreach(var p in profile)circumference=Mathf.Max(circumference,p.x*Mathf.PI*2);
+            Mesh mesh;
+            if(facets){
+                var b=new HardSurface.Builder(HardSurface.UV);
+                for(int j=1;j<profile.Length;j++){Vector2 a=profile[j-1],c=profile[j],d=c-a;if(d.sqrMagnitude<1e-10f)continue;Vector2 n2=new Vector2(d.y,-d.x).normalized;
+                    for(int i=0;i<sides;i++){float a0=i*Mathf.PI*2/sides,a1=(i+1)*Mathf.PI*2/sides,am=(a0+a1)*.5f;
+                        var q=new[]{new Vector3(Mathf.Cos(a0)*a.x,a.y,Mathf.Sin(a0)*a.x),new Vector3(Mathf.Cos(a1)*a.x,a.y,Mathf.Sin(a1)*a.x),new Vector3(Mathf.Cos(a1)*c.x,c.y,Mathf.Sin(a1)*c.x),new Vector3(Mathf.Cos(a0)*c.x,c.y,Mathf.Sin(a0)*c.x)};
+                        if((q[0]-q[1]).sqrMagnitude<1e-12f)q=new[]{q[0],q[2],q[3]};else if((q[2]-q[3]).sqrMagnitude<1e-12f)q=new[]{q[0],q[1],q[2]};
+                        Vector3 centre=Vector3.zero;foreach(var x in q)centre+=x;centre/=q.Length;
+                        b.Poly(centre-new Vector3(Mathf.Cos(am)*n2.x,n2.y,Mathf.Sin(am)*n2.x),q);}}
+                mesh=b.Build(name);
+            }else{
+                var v=new List<Vector3>();var n=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();
+                for(int j=1;j<profile.Length;j++){Vector2 a=profile[j-1],c=profile[j],d=c-a;if(d.sqrMagnitude<1e-10f)continue;Vector2 n2=new Vector2(d.y,-d.x).normalized;int start=v.Count;
+                    for(int i=0;i<=sides;i++){float ang=i*Mathf.PI*2/sides,cos=Mathf.Cos(ang),sin=Mathf.Sin(ang);var normal=new Vector3(cos*n2.x,n2.y,sin*n2.x);
+                        v.Add(new Vector3(cos*a.x,a.y,sin*a.x));n.Add(normal);uv.Add(new Vector2(i/(float)sides*circumference*HardSurface.UV,a.y*HardSurface.UV));
+                        v.Add(new Vector3(cos*c.x,c.y,sin*c.x));n.Add(normal);uv.Add(new Vector2(i/(float)sides*circumference*HardSurface.UV,c.y*HardSurface.UV));
+                        if(i<sides){int k=start+i*2;t.AddRange(new[]{k,k+1,k+2,k+2,k+1,k+3});}}}
+                mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetNormals(n);mesh.SetUVs(0,uv);mesh.SetTriangles(t,0);mesh.RecalculateTangents();mesh.RecalculateBounds();
+            }
+            var g=MeshObject(name,parent,mesh,material);g.transform.localPosition=pos;return g;
         }
         static GameObject Body(string name,Transform root,Vector3 position,float width,float height,float length,Material material)
             =>Hull(name,root,position,new[]{new Vector4(-length*.5f,width*.8f,height*.75f,0),new Vector4(-length*.44f,width,height,0),new Vector4(length*.3f,width,height,0),new Vector4(length*.5f,width*.68f,height*.68f,-height*.04f)},material);
         static void Tube(string name,Transform parent,Vector3[] path,float radius,Material mat){var g=IndustrialArt.Tube(name,parent,path,radius,mat);g.GetComponent<MeshFilter>().sharedMesh.RecalculateTangents();}
-        static GameObject Panel(string name,Transform root,Vector3 pos,Vector3 size,Material mat){var g=IndustrialArt.Box(name,root,pos,size,mat);var shared=g.GetComponent<MeshFilter>().sharedMesh;var mesh=UnityEngine.Object.Instantiate(shared);mesh.name=name+" tangent surface";mesh.RecalculateTangents();g.GetComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<OwnedVisualMesh>();return g;}
+        // Square structural section with chamfered edges following a path: rails, handles, frames, linkages.
+        static void Beam(string name,Transform parent,Vector3[] path,float radius,Material mat)
+        {
+            float side=radius*1.8f;
+            for(int i=1;i<path.Length;i++){Vector3 d=path[i]-path[i-1];float length=d.magnitude;if(length<1e-4f)continue;d/=length;
+                var g=HardSurface.Part(name,parent,(path[i]+path[i-1])*.5f,HardSurface.ChamferBox(new Vector3(side,side,length+side*.96f)),mat,false);
+                g.transform.localRotation=Quaternion.LookRotation(d,Mathf.Abs(d.y)>.95f?Vector3.forward:Vector3.up);}
+        }
+        static GameObject Panel(string name,Transform root,Vector3 pos,Vector3 size,Material mat)=>HardSurface.Box(name,root,pos,size,mat);
         static void Wheel(Transform root,Vector3 pos,float radius,float width)
         {
             var pivot=new GameObject("Fan wheel").transform;pivot.SetParent(root,false);pivot.localPosition=pos;pivot.localRotation=Quaternion.Euler(0,0,90);
@@ -39,7 +66,7 @@ namespace MeltAntarctica
             Body("Pressed steel bucket floor",hinge,new Vector3(0,.02f,-length*.28f),width,.11f,length,Finish("Steel"));
             foreach(float side in new[]{-1f,1f}){
                 var wall=Hull("Sloped bucket side",hinge,new Vector3(side*width*.48f,.25f,-length*.28f),new[]{new Vector4(-length*.5f,.05f,.35f,0),new Vector4(-length*.4f,.07f,.52f,.07f),new Vector4(length*.45f,.07f,.5f,.06f),new Vector4(length*.5f,.05f,.32f,0)},Finish("Yellow"));wall.transform.localRotation=Quaternion.Euler(0,0,-side*10);
-                Tube("Bucket structural lip",hinge,new[]{new Vector3(side*width*.48f,.47f,-length*.78f),new Vector3(side*width*.48f,.57f,-length*.3f),new Vector3(side*width*.48f,.48f,length*.18f)},.025f,Finish("Steel"));
+                Beam("Bucket structural lip",hinge,new[]{new Vector3(side*width*.48f,.47f,-length*.78f),new Vector3(side*width*.48f,.57f,-length*.3f),new Vector3(side*width*.48f,.48f,length*.18f)},.025f,Finish("Steel"));
             }
             Panel("Rear gated lip",hinge,new Vector3(0,.24f,-length*.78f),new Vector3(width,.38f,.045f),Finish("Yellow"));
             for(int i=0;i<6;i++){var chunk=Body("Load ice "+i,hinge,new Vector3((i%3-1)*width*.25f,.22f+(i/3)*.22f,-length*.3f+(i%2)*.19f),.33f,.32f,.4f,Finish("Ice"));chunk.transform.localRotation=Quaternion.Euler(i*13,i*37,0);chunk.SetActive(false);}
@@ -51,15 +78,26 @@ namespace MeltAntarctica
             Body("Recessed traction undertray",root,new Vector3(0,.34f,0),width*.82f,.22f,length*.88f,Finish("Dark"));
             int count=advanced?3:2;foreach(float side in new[]{-1f,1f})for(int i=0;i<count;i++)Wheel(root,new Vector3(side*width*.51f,.31f,Mathf.Lerp(-length*.34f,length*.34f,i/(float)(count-1))),advanced?.34f:.31f,.2f);
             Body("Sealed battery cartridge",root,new Vector3(0,.9f,.3f),width*.74f,.3f,.65f,Finish("White"));
-            foreach(float x in new[]{-.28f,.28f})Tube("Removable lifting handle",root,new[]{new Vector3(x,.98f,.12f),new Vector3(x,1.16f,.12f),new Vector3(x,1.16f,.48f),new Vector3(x,.98f,.48f)},.025f,Finish("Dark"));
+            // Working details: armoured light bar, mud flaps behind every axle, side step, whip antenna and
+            // chevron warning plates on the rear corners.
+            Panel("Light bar housing",root,new Vector3(0,.86f,length*.47f),new Vector3(width*.62f,.1f,.09f),Finish("Dark"));
+            foreach(float x in new[]{-.33f,-.11f,.11f,.33f})Panel("Work lamp",root,new Vector3(x*width*.9f,.86f,length*.47f+.05f),new Vector3(.12f,.055f,.02f),Finish("Signal"));
+            foreach(float side in new[]{-1f,1f}){
+                for(int i=0;i<count;i++)Panel("Moulded mud flap",root,new Vector3(side*width*.51f,.2f,Mathf.Lerp(-length*.34f,length*.34f,i/(float)(count-1))-.36f),new Vector3(.22f,.26f,.02f),Finish("Rubber"));
+                Panel("Side access step",root,new Vector3(side*width*.56f,.48f,.05f),new Vector3(.1f,.03f,.34f),Finish("Steel"));
+                for(int i=0;i<4;i++)Panel(i%2==0?"Chevron warning plate":"Chevron warning gap",root,new Vector3(side*(width*.5f-.03f-i*.07f),.5f,-length*.505f),new Vector3(.07f,.12f,.018f),Finish(i%2==0?"Yellow":"Dark"));
+            }
+            Beam("Whip antenna",root,new[]{new Vector3(-width*.36f,.98f,-.05f),new Vector3(-width*.36f,1.55f,-.08f)},.008f,Finish("Dark"));
+            Panel("Antenna tip",root,new Vector3(-width*.36f,1.57f,-.08f),new Vector3(.03f,.03f,.03f),Finish("Signal"));
+            foreach(float x in new[]{-.28f,.28f})Beam("Removable lifting handle",root,new[]{new Vector3(x,.98f,.12f),new Vector3(x,1.16f,.12f),new Vector3(x,1.16f,.48f),new Vector3(x,.98f,.48f)},.025f,Finish("Dark"));
             for(int i=0;i<5;i++)Panel("Battery heat sink",root,new Vector3(width*.38f,.78f,.15f+i*.08f),new Vector3(.075f,.3f,.022f),Finish("Steel"));
             Tube("Protected power loom",root,new[]{new Vector3(-width*.4f,.67f,-.1f),new Vector3(-width*.45f,.8f,.43f),new Vector3(-.32f,.95f,.74f),new Vector3(0,.95f,.93f)},.035f,Finish("Rubber"));
             var head=new GameObject("Valve working head").transform;head.SetParent(root,false);head.localPosition=new Vector3(0,.88f,length*.4f);
             {
                 Bucket(root,advanced);
-                foreach(float x in new[]{-.3f,.3f}){Tube("Forged hammer linkage",head,new[]{new Vector3(x,-.13f,-.25f),new Vector3(x,.23f,.15f),new Vector3(x,.03f,.58f)},.065f,Finish("Steel"));Tube("Hydraulic actuator",head,new[]{new Vector3(x,-.2f,-.2f),new Vector3(x,.16f,.24f)},.055f,Finish("Dark"));}
+                foreach(float x in new[]{-.3f,.3f}){Beam("Forged hammer linkage",head,new[]{new Vector3(x,-.13f,-.25f),new Vector3(x,.23f,.15f),new Vector3(x,.03f,.58f)},.065f,Finish("Steel"));Tube("Hydraulic actuator",head,new[]{new Vector3(x,-.2f,-.2f),new Vector3(x,.16f,.24f)},.055f,Finish("Dark"));}
                 var hammer=new GameObject("Fan breaker rotor").transform;hammer.SetParent(head,false);hammer.localPosition=new Vector3(0,-.05f,.64f);hammer.localRotation=Quaternion.Euler(0,0,90);
-                Lathe("Impact rotor housing",hammer,Vector3.zero,new[]{new Vector2(0,-.43f),new Vector2(.23f,-.43f),new Vector2(.29f,-.32f),new Vector2(.29f,.32f),new Vector2(.23f,.43f),new Vector2(0,.43f)},paint);
+                Lathe("Impact rotor housing",hammer,Vector3.zero,new[]{new Vector2(0,-.43f),new Vector2(.23f,-.43f),new Vector2(.29f,-.32f),new Vector2(.29f,.32f),new Vector2(.23f,.43f),new Vector2(0,.43f)},paint,12,true);
                 for(int i=0;i<10;i++)for(int j=0;j<(advanced?3:2);j++){float a=i*Mathf.PI/5;var tooth=Body("Carbide impact tooth",hammer,new Vector3(Mathf.Cos(a)*.29f,-.28f+j*.28f,Mathf.Sin(a)*.29f),.12f,.14f,.15f,Finish("Steel"));tooth.transform.localRotation=Quaternion.Euler(0,i*36,0);}
             }
             for(int i=0;i<3;i++)Panel("Status light cell",root,new Vector3(-.18f+i*.18f,1.08f,.49f),new Vector3(.09f,.025f,.06f),Finish("Signal"));
@@ -68,16 +106,16 @@ namespace MeltAntarctica
         {
             var paint=Finish(advanced?"Teal":"White");float width=advanced?4.6f:3.6f,depth=advanced?4.7f:3.7f;
             Body("Chamfered insulated plant skid",root,new Vector3(0,.24f,0),width,.4f,depth,Finish("Dark"));
-            foreach(float x in new[]{-width*.38f,width*.38f}){Body("Skid rail foot",root,new Vector3(x,.1f,0),.38f,.18f,depth,Finish("Steel"));Tube("Protective perimeter rail",root,new[]{new Vector3(x,.42f,-depth*.43f),new Vector3(x,.7f,-depth*.32f),new Vector3(x,.7f,depth*.4f)},.045f,Finish("Yellow"));}
+            foreach(float x in new[]{-width*.38f,width*.38f}){Body("Skid rail foot",root,new Vector3(x,.1f,0),.38f,.18f,depth,Finish("Steel"));Beam("Protective perimeter rail",root,new[]{new Vector3(x,.42f,-depth*.43f),new Vector3(x,.7f,-depth*.32f),new Vector3(x,.7f,depth*.4f)},.045f,Finish("Yellow"));}
             int reactors=advanced?2:1;
             for(int j=0;j<reactors;j++){
                 float x=advanced?(j==0?-.87f:.87f):-.35f;Vector3 p=new Vector3(x,0,.3f);
-                Lathe("Glacial crystal processing vessel",root,p,new[]{new Vector2(0,.4f),new Vector2(.62f,.4f),new Vector2(.76f,.64f),new Vector2(.76f,2.65f),new Vector2(.68f,2.95f),new Vector2(.44f,3.12f),new Vector2(0,3.12f)},paint);
-                for(int ring=0;ring<4;ring++)Lathe("Pressure flange and joint",root,p,new[]{new Vector2(.76f,.68f+ring*.67f),new Vector2(.8f,.7f+ring*.67f),new Vector2(.8f,.76f+ring*.67f),new Vector2(.76f,.78f+ring*.67f)},Finish("Steel"));
+                Lathe("Glacial crystal processing vessel",root,p,new[]{new Vector2(0,.4f),new Vector2(.62f,.4f),new Vector2(.76f,.64f),new Vector2(.76f,2.65f),new Vector2(.68f,2.95f),new Vector2(.44f,3.12f),new Vector2(0,3.12f)},paint,12,true);
+                for(int ring=0;ring<4;ring++)Lathe("Pressure flange and joint",root,p,new[]{new Vector2(.76f,.68f+ring*.67f),new Vector2(.8f,.7f+ring*.67f),new Vector2(.8f,.76f+ring*.67f),new Vector2(.76f,.78f+ring*.67f)},Finish("Steel"),12,true);
                 Body("Inspection chamber glass",root,p+new Vector3(0,1.82f,-.75f),.69f,.9f,.13f,Finish("Glass"));
                 var core=new GameObject("Fan crystal rotor").transform;core.SetParent(root,false);core.localPosition=p+new Vector3(0,1.75f,-.84f);
                 for(int i=0;i<3;i++){var crystal=Body("Contained anomalous crystal",core,new Vector3((i-1)*.17f,(i%2)*.15f,0),.12f,.4f,.09f,Finish("Signal"));crystal.transform.localRotation=Quaternion.Euler(10,i*20-20,i*11-10);}
-                for(int i=0;i<6;i++){float a=i*Mathf.PI/3;Tube("Vessel tie rod",root,new[]{p+new Vector3(Mathf.Cos(a)*.77f,.8f,Mathf.Sin(a)*.77f),p+new Vector3(Mathf.Cos(a)*.77f,2.66f,Mathf.Sin(a)*.77f)},.018f,Finish("Dark"));}
+                for(int i=0;i<6;i++){float a=i*Mathf.PI/3;Beam("Vessel tie rod",root,new[]{p+new Vector3(Mathf.Cos(a)*.77f,.8f,Mathf.Sin(a)*.77f),p+new Vector3(Mathf.Cos(a)*.77f,2.66f,Mathf.Sin(a)*.77f)},.018f,Finish("Dark"));}
                 Tube("Crystal transfer conduit",root,new[]{new Vector3(0,.8f,-depth*.5f),new Vector3(0,1.05f,-1.23f),p+new Vector3(0,1.05f,-.72f)},.19f,Finish("Steel"));
             }
             Body("Insulated stock bunker",root,advanced?new Vector3(0,1.05f,1.58f):new Vector3(.95f,1.05f,.52f),advanced?3.5f:.82f,advanced?1:1.35f,advanced?.65f:2.1f,Finish("Teal"));
@@ -104,7 +142,7 @@ namespace MeltAntarctica
             }
             var mesh=new Mesh{name="Continuous conveyor ribbon"};mesh.SetVertices(positions);mesh.SetUVs(0,uv);mesh.SetTriangles(indices,0);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();MeshObject("Moving belt surface",root,mesh,Finish("Belt"));
             foreach(float side in new[]{-1f,1f}){
-                var rail=new Vector3[25];for(int i=0;i<25;i++){float t=i/24f;var p=AutomationPorts.BeltLocal(t,bend);var d=AutomationPorts.BeltLocal(Mathf.Min(1,t+.01f),bend)-AutomationPorts.BeltLocal(Mathf.Max(0,t-.01f),bend);rail[i]=p+Vector3.Cross(Vector3.up,d.normalized)*side*.54f+Vector3.up*.09f;}Tube("Formed conveyor side rail",root,rail,.075f,Finish("Yellow"));
+                var rail=new Vector3[25];for(int i=0;i<25;i++){float t=i/24f;var p=AutomationPorts.BeltLocal(t,bend);var d=AutomationPorts.BeltLocal(Mathf.Min(1,t+.01f),bend)-AutomationPorts.BeltLocal(Mathf.Max(0,t-.01f),bend);rail[i]=p+Vector3.Cross(Vector3.up,d.normalized)*side*.54f+Vector3.up*.09f;}Beam("Formed conveyor side rail",root,rail,.075f,Finish("Yellow"));
             }
             for(int i=0;i<=10;i++){
                 float t=i/10f;Vector3 p=AutomationPorts.BeltLocal(t,bend),d=AutomationPorts.BeltLocal(Mathf.Min(1,t+.01f),bend)-AutomationPorts.BeltLocal(Mathf.Max(0,t-.01f),bend);float yaw=Mathf.Atan2(d.x,d.z)*Mathf.Rad2Deg;

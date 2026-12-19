@@ -52,16 +52,12 @@ namespace MeltAntarctica
             if(kind==2){m.EnableKeyword("_EMISSION");m.SetTexture("_EmissionMap",Texture(2));m.SetColor("_EmissionColor",m.color*.55f);}
             if(kind==1){m.SetFloat("_Metallic",.65f);m.SetTextureScale("_BaseMap",new Vector2(24,18));}
         }
+        // Faceted housing along z: an octagonal section that narrows at both ends, every face flat.
         public static GameObject Shell(BetaWorld w,string name,Vector3 pos,float length,float radius,Material material,Transform parent)
         {
-            const int segments=40;float[] z={-.5f,-.47f,-.35f,.25f,.43f,.5f},r={.62f,.9f,1,1,.85f,.6f};
-            var v=new List<Vector3>();var uv=new List<Vector2>();var t=new List<int>();
-            for(int j=0;j<z.Length;j++)for(int i=0;i<=segments;i++){float a=i*Mathf.PI*2/segments;v.Add(new Vector3(Mathf.Cos(a)*radius*r[j],Mathf.Sin(a)*radius*r[j],z[j]*length));uv.Add(new Vector2(i/(float)segments,j/(float)(z.Length-1)));}
-            for(int j=0;j<z.Length-1;j++)for(int i=0;i<segments;i++){int a=j*(segments+1)+i;t.AddRange(new[]{a,a+1,a+segments+1,a+1,a+segments+2,a+segments+1});}
-            // End caps, separate flat normals.
-            for(int end=0;end<2;end++){int start=v.Count;float zz=z[end==0?0:z.Length-1]*length,rr=radius*r[end==0?0:r.Length-1];v.Add(new Vector3(0,0,zz));uv.Add(Vector2.one*.5f);for(int i=0;i<=segments;i++){float a=i*Mathf.PI*2/segments;v.Add(new Vector3(Mathf.Cos(a)*rr,Mathf.Sin(a)*rr,zz));uv.Add(new Vector2(.5f+Mathf.Cos(a)*.5f,.5f+Mathf.Sin(a)*.5f));}for(int i=0;i<segments;i++)t.AddRange(end==0?new[]{start,start+i+2,start+i+1}:new[]{start,start+i+1,start+i+2});}
-            var mesh=new Mesh{name=name+" sculpted mesh"};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
-            var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=pos;g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=material;g.AddComponent<OwnedVisualMesh>();return g;
+            float[] z={-.5f,-.44f,-.3f,.28f,.42f,.5f},r={.66f,.92f,1,1,.88f,.7f};
+            var rings=new List<Vector3[]>();for(int j=0;j<z.Length;j++)rings.Add(HardSurface.Polygon(8,radius*r[j]*1.08f,z[j]*length));
+            var g=HardSurface.Part(name,parent,pos,HardSurface.Loft(name+" faceted housing",rings,2),material,true);return g;
         }
     }
     public sealed class OwnedVisualMesh:MonoBehaviour {void OnDestroy(){var f=GetComponent<MeshFilter>();if(f!=null&&f.sharedMesh!=null)Destroy(f.sharedMesh);}}

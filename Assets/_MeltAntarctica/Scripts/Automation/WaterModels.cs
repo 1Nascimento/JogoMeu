@@ -7,14 +7,14 @@ namespace MeltAntarctica
         static void Flange(Transform parent,string name,Vector3 point,Vector3 outward,float radius=.115f)
         {
             var pivot=new GameObject(name).transform;pivot.SetParent(parent,false);pivot.localPosition=point;pivot.localRotation=Quaternion.FromToRotation(Vector3.up,outward.normalized);
-            Lathe("Machined socket neck",pivot,Vector3.zero,new[]{new Vector2(radius*.83f,-.13f),new Vector2(radius*.83f,.02f),new Vector2(radius*1.5f,.025f),new Vector2(radius*1.5f,.07f),new Vector2(radius,.075f)},Finish("Steel"));
+            Lathe("Machined socket neck",pivot,Vector3.zero,new[]{new Vector2(radius*.83f,-.13f),new Vector2(radius*.83f,.02f),new Vector2(radius*1.5f,.025f),new Vector2(radius*1.5f,.07f),new Vector2(radius,.075f)},Finish("Steel"),8,true);
             Lathe("Recessed black port opening",pivot,Vector3.zero,new[]{new Vector2(0,.076f),new Vector2(radius*.78f,.076f)},Finish("Dark"));
-            for(int i=0;i<6;i++){float a=i*Mathf.PI/3;Lathe("Captive flange screw",pivot,new Vector3(Mathf.Cos(a)*radius*1.2f,.072f,Mathf.Sin(a)*radius*1.2f),new[]{new Vector2(.018f,0),new Vector2(.018f,.018f)},Finish("Steel"),8);}
+            for(int i=0;i<6;i++){float a=i*Mathf.PI/3;Lathe("Captive flange screw",pivot,new Vector3(Mathf.Cos(a)*radius*1.2f,.072f,Mathf.Sin(a)*radius*1.2f),new[]{new Vector2(.018f,0),new Vector2(.018f,.018f)},Finish("Steel"),6,true);}
         }
         static void Handwheel(Transform root,Vector3 pos,float r=.14f)
         {
             Lathe("Valve handwheel rim",root,pos,new[]{new Vector2(r-.02f,0),new Vector2(r,0),new Vector2(r,.035f),new Vector2(r-.02f,.035f)},Finish("Yellow"));
-            for(int i=0;i<3;i++){float a=i*Mathf.PI*2/3;Tube("Valve wheel spoke",root,new[]{pos+Vector3.up*.016f,pos+new Vector3(Mathf.Cos(a)*r,.016f,Mathf.Sin(a)*r)},.012f,Finish("Steel"));}
+            for(int i=0;i<3;i++){float a=i*Mathf.PI*2/3;Beam("Valve wheel spoke",root,new[]{pos+Vector3.up*.016f,pos+new Vector3(Mathf.Cos(a)*r,.016f,Mathf.Sin(a)*r)},.012f,Finish("Steel"));}
         }
         static void Skid(Transform root,float width,float depth)
         {
@@ -24,17 +24,17 @@ namespace MeltAntarctica
         static void PanelInstrument(Transform root,Vector3 pos,float width=.45f)
         {
             Body("Hinged instrument enclosure",root,pos,width,.62f,.16f,Finish("White"));Panel("Recessed instrument bezel",root,pos+new Vector3(0,.06f,-.095f),new Vector3(width*.78f,.36f,.035f),Finish("Glass"));
-            foreach(float x in new[]{-.1f,.1f})Lathe("Tactile control switch",root,pos+new Vector3(x,-.2f,-.12f),new[]{new Vector2(.035f,0),new Vector2(.035f,.025f)},Finish(x<0?"Signal":"Yellow"),12).transform.localRotation=Quaternion.Euler(90,0,0);
+            foreach(float x in new[]{-.1f,.1f})Lathe("Tactile control switch",root,pos+new Vector3(x,-.2f,-.12f),new[]{new Vector2(.035f,0),new Vector2(.035f,.025f)},Finish(x<0?"Signal":"Yellow"),6,true).transform.localRotation=Quaternion.Euler(90,0,0);
         }
         static void Tank(Transform root)
         {
             root.name="Cylindrical storage reservoir";Skid(root,1.95f,1.75f);
-            Lathe("Domed 3000 litre storage shell",root,Vector3.zero,new[]{new Vector2(0,.28f),new Vector2(.48f,.28f),new Vector2(.78f,.43f),new Vector2(.9f,.64f),new Vector2(.9f,2.43f),new Vector2(.83f,2.64f),new Vector2(.5f,2.78f),new Vector2(0,2.8f)},Finish("White"),48);
-            foreach(float y in new[]{.68f,1.58f,2.4f})Lathe("Reservoir reinforcing band",root,Vector3.zero,new[]{new Vector2(.9f,y),new Vector2(.927f,y+.025f),new Vector2(.927f,y+.085f),new Vector2(.9f,y+.11f)},Finish(y==1.58f?"Teal":"Steel"));
+            Lathe("Domed 3000 litre storage shell",root,Vector3.zero,new[]{new Vector2(0,.28f),new Vector2(.48f,.28f),new Vector2(.78f,.43f),new Vector2(.9f,.64f),new Vector2(.9f,2.43f),new Vector2(.83f,2.64f),new Vector2(.5f,2.78f),new Vector2(0,2.8f)},Finish("White"),16,true);
+            foreach(float y in new[]{.68f,1.58f,2.4f})Lathe("Reservoir reinforcing band",root,Vector3.zero,new[]{new Vector2(.9f,y),new Vector2(.927f,y+.025f),new Vector2(.927f,y+.085f),new Vector2(.9f,y+.11f)},Finish(y==1.58f?"Teal":"Steel"),16,true);
             for(int i=0;i<3;i++){float a=i*Mathf.PI*2/3;Panel("Vessel mounting bracket",root,new Vector3(Mathf.Cos(a)*.64f,.34f,Mathf.Sin(a)*.64f),new Vector3(.16f,.5f,.16f),Finish("Steel"));}
-            Lathe("Top access manway",root,new Vector3(0,2.76f,0),new[]{new Vector2(0,0),new Vector2(.29f,0),new Vector2(.32f,.07f),new Vector2(.3f,.12f),new Vector2(0,.12f)},Finish("Steel"));Handwheel(root,new Vector3(0,2.91f,0),.2f);
-            foreach(float x in new[]{-.24f,.24f})Tube("Tank access ladder rail",root,new[]{new Vector3(x,.22f,.95f),new Vector3(x,2.82f,.95f),new Vector3(x,3.02f,.73f)},.025f,Finish("Steel"));
-            for(int i=0;i<8;i++)Tube("Ladder rung",root,new[]{new Vector3(-.24f,.4f+i*.3f,.95f),new Vector3(.24f,.4f+i*.3f,.95f)},.018f,Finish("Dark"));
+            Lathe("Top access manway",root,new Vector3(0,2.76f,0),new[]{new Vector2(0,0),new Vector2(.29f,0),new Vector2(.32f,.07f),new Vector2(.3f,.12f),new Vector2(0,.12f)},Finish("Steel"),8,true);Handwheel(root,new Vector3(0,2.91f,0),.2f);
+            foreach(float x in new[]{-.24f,.24f})Beam("Tank access ladder rail",root,new[]{new Vector3(x,.22f,.95f),new Vector3(x,2.82f,.95f),new Vector3(x,3.02f,.73f)},.025f,Finish("Steel"));
+            for(int i=0;i<8;i++)Beam("Ladder rung",root,new[]{new Vector3(-.24f,.4f+i*.3f,.95f),new Vector3(.24f,.4f+i*.3f,.95f)},.018f,Finish("Dark"));
             Panel("Level gauge backing",root,new Vector3(-.38f,1.5f,-.84f),new Vector3(.22f,1.6f,.08f),Finish("Dark"));
             Tube("Sight glass protection",root,new[]{new Vector3(-.38f,.77f,-.905f),new Vector3(-.38f,2.23f,-.905f)},.047f,Finish("Glass"));
             var level=Panel("Valve tank level",root,new Vector3(-.38f,.77f,-.958f),new Vector3(.055f,1.43f,.018f),Finish("Signal"));level.transform.localScale=new Vector3(1,.03f,1);
@@ -47,11 +47,11 @@ namespace MeltAntarctica
             foreach(float x in new[]{-.83f,.83f})foreach(float z in new[]{-.57f,.57f})Panel("Open stainless frame upright",root,new Vector3(x,1.13f,z),new Vector3(.065f,2.0f,.065f),Finish("Steel"));
             foreach(float y in new[]{.4f,1.5f,2.12f})foreach(float z in new[]{-.57f,.57f})Panel("Filter rack crossbrace",root,new Vector3(0,y,z),new Vector3(1.74f,.065f,.065f),Finish("Steel"));
             for(int i=0;i<3;i++){
-                float x=-.5f+i*.5f;Lathe("Replaceable prefilter cartridge",root,new Vector3(x,0,-.24f),new[]{new Vector2(0,.42f),new Vector2(.13f,.42f),new Vector2(.18f,.55f),new Vector2(.18f,1.32f),new Vector2(.2f,1.36f),new Vector2(.2f,1.46f),new Vector2(0,1.48f)},Finish(i==1?"White":"Teal"),24);
+                float x=-.5f+i*.5f;Lathe("Replaceable prefilter cartridge",root,new Vector3(x,0,-.24f),new[]{new Vector2(0,.42f),new Vector2(.13f,.42f),new Vector2(.18f,.55f),new Vector2(.18f,1.32f),new Vector2(.2f,1.36f),new Vector2(.2f,1.46f),new Vector2(0,1.48f)},Finish(i==1?"White":"Teal"),12,true);
                 Tube("Cartridge manifold branch",root,new[]{new Vector3(x,1.45f,-.24f),new Vector3(x,1.62f,-.24f),new Vector3(-.7f,1.62f,-.24f)},.035f,Finish("Steel"));
             }
             for(int i=0;i<2;i++){
-                var membrane=Lathe("Horizontal reverse osmosis membrane housing",root,new Vector3(-.73f,1.8f,i*.4f),new[]{new Vector2(0,0),new Vector2(.13f,0),new Vector2(.16f,.08f),new Vector2(.16f,1.38f),new Vector2(.13f,1.46f),new Vector2(0,1.46f)},Finish("White"),24);membrane.transform.localRotation=Quaternion.Euler(0,0,-90);
+                var membrane=Lathe("Horizontal reverse osmosis membrane housing",root,new Vector3(-.73f,1.8f,i*.4f),new[]{new Vector2(0,0),new Vector2(.13f,0),new Vector2(.16f,.08f),new Vector2(.16f,1.38f),new Vector2(.13f,1.46f),new Vector2(0,1.46f)},Finish("White"),12,true);membrane.transform.localRotation=Quaternion.Euler(0,0,-90);
             }
             Body("High pressure centrifugal pump",root,new Vector3(.36f,.42f,.36f),.62f,.35f,.45f,Finish("Teal"));
             Tube("Raw water feed manifold",root,new[]{new Vector3(-.96f,.62f,0),new Vector3(-.72f,.62f,0),new Vector3(-.72f,1.62f,-.24f)},.065f,Finish("Steel"));
@@ -62,8 +62,8 @@ namespace MeltAntarctica
         static void WaterMelter(Transform root)
         {
             root.name="Jacketed industrial thermal melter";Skid(root,2.05f,2.2f);
-            var drum=Lathe("Insulated thermal processing drum",root,new Vector3(0,1.12f,-.8f),new[]{new Vector2(0,0),new Vector2(.54f,0),new Vector2(.7f,.15f),new Vector2(.7f,1.58f),new Vector2(.52f,1.77f),new Vector2(0,1.77f)},Finish("Yellow"),40);drum.transform.localRotation=Quaternion.Euler(90,0,0);
-            for(int i=0;i<4;i++){var band=Lathe("Heating jacket seam",root,new Vector3(0,1.12f,-.63f+i*.44f),new[]{new Vector2(.7f,0),new Vector2(.72f,0),new Vector2(.72f,.07f),new Vector2(.7f,.07f)},Finish("Steel"));band.transform.localRotation=Quaternion.Euler(90,0,0);}
+            var drum=Lathe("Insulated thermal processing drum",root,new Vector3(0,1.12f,-.8f),new[]{new Vector2(0,0),new Vector2(.54f,0),new Vector2(.7f,.15f),new Vector2(.7f,1.58f),new Vector2(.52f,1.77f),new Vector2(0,1.77f)},Finish("Yellow"),14,true);drum.transform.localRotation=Quaternion.Euler(90,0,0);
+            for(int i=0;i<4;i++){var band=Lathe("Heating jacket seam",root,new Vector3(0,1.12f,-.63f+i*.44f),new[]{new Vector2(.7f,0),new Vector2(.72f,0),new Vector2(.72f,.07f),new Vector2(.7f,.07f)},Finish("Steel"),14,true);band.transform.localRotation=Quaternion.Euler(90,0,0);}
             foreach(float x in new[]{-.55f,.55f})Panel("Thermal chamber saddle",root,new Vector3(x,.44f,0),new Vector3(.16f,.56f,1.48f),Finish("Steel"));
             Body("Snow feed hood",root,new Vector3(0,1.15f,.9f),1.2f,.75f,.42f,Finish("Dark"));
             Body("Heat exchanger block",root,new Vector3(.83f,.7f,.26f),.4f,.8f,.7f,Finish("Teal"));for(int i=0;i<7;i++)Panel("Exchanger cooling fin",root,new Vector3(.83f,.4f+i*.1f,.26f),new Vector3(.52f,.035f,.72f),Finish("Steel"));
@@ -85,7 +85,7 @@ namespace MeltAntarctica
         {
             root.name="Two branch ice diverter";Skid(root,1.9f,1.9f);
             Body("Diverter receiving pan",root,new Vector3(0,.62f,-.38f),1.25f,.28f,1.48f,Finish("Steel"));
-            foreach(float side in new[]{-1f,1f}){var tray=Body("Branch delivery chute",root,new Vector3(side*.55f,.67f,.2f),.95f,.16f,.7f,Finish("Yellow"));tray.transform.localRotation=Quaternion.Euler(0,-side*35,0);Tube("Diverter guardrail",root,new[]{new Vector3(0,.95f,-.95f),new Vector3(side*.55f,.95f,.38f),new Vector3(side*1.05f,.95f,.35f)},.035f,Finish("Steel"));}
+            foreach(float side in new[]{-1f,1f}){var tray=Body("Branch delivery chute",root,new Vector3(side*.55f,.67f,.2f),.95f,.16f,.7f,Finish("Yellow"));tray.transform.localRotation=Quaternion.Euler(0,-side*35,0);Beam("Diverter guardrail",root,new[]{new Vector3(0,.95f,-.95f),new Vector3(side*.55f,.95f,.38f),new Vector3(side*1.05f,.95f,.35f)},.035f,Finish("Steel"));}
             var vane=Panel("Valve ice diverter vane",root,new Vector3(0,.87f,-.1f),new Vector3(.045f,.31f,.65f),Finish("Teal"));
             Body("Servo actuator",root,new Vector3(0,1.14f,-.1f),.35f,.24f,.4f,Finish("Dark"));
         }
