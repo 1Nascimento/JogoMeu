@@ -2,24 +2,32 @@ Shader "Melt Antarctica/Volumetric Ice"
 {
     Properties
     {
-        [Header(Neve branca fosca)]
-        _SnowColor("Cor da neve",Color)=(.9,.94,.96,1)
+        [Header(Neve granulada fosca)]
+        _SnowColor("Cor da neve",Color)=(.93,.95,.97,1)
+        _SnowShade("Sombra fria da neve",Color)=(.72,.79,.88,1)
         _SnowDetail("Graos e poros (R relevo G poros)",2D)="gray"{}
         _SnowScale("Repeticao da neve por metro",Range(.5,5))=2
-        _SnowRelief("Relevo suave da neve",Range(0,.5))=.12
-        _SnowSmoothness("Suavidade da neve",Range(0,.3))=.08
-        [Header(Gelo glacial opaco nao metalico)]
-        _IceColor("Cor do nucleo glacial",Color)=(.065,.43,.66,1)
-        _IceFrostColor("Cor das fissuras e ar aprisionado",Color)=(.57,.8,.91,1)
+        _SnowRelief("Relevo dos graos",Range(0,.5))=.16
+        _WindRipples("Ondulacoes de vento",Range(0,1))=.55
+        _Sparkle("Brilho dos cristais",Range(0,2))=.9
+        _SnowSmoothness("Suavidade da neve",Range(0,.3))=.1
+        [Header(Gelo glacial)]
+        _IceColor("Azul profundo",Color)=(.05,.36,.62,1)
+        _IceShallow("Ciano raso",Color)=(.30,.72,.86,1)
+        _IceFrostColor("Fissuras e bolhas",Color)=(.82,.93,.98,1)
         _IceDetail("R fissuras G ar B rugosidade A relevo",2D)="gray"{}
         _IceScale("Repeticao do gelo por metro",Range(.1,2))=.28
-        _IceRelief("Relevo das fissuras",Range(0,1))=.32
-        _IceSmoothness("Suavidade base do gelo",Range(.3,.85))=.68
-        _IceRoughnessVariation("Variacao de rugosidade",Range(0,.6))=.28
-        _FissureStrength("Visibilidade das fissuras",Range(0,1))=.55
-        [Header(Borda fisica neve gelo)]
-        _SnowThreshold("Limiar da cobertura de neve",Range(.005,.2))=.025
-        _LayerBlend("Largura da transicao de material",Range(.005,.08))=.012
+        _IceRelief("Relevo das fissuras",Range(0,1))=.3
+        _IceSmoothness("Suavidade base do gelo",Range(.3,.92))=.8
+        _IceRoughnessVariation("Variacao de rugosidade",Range(0,.6))=.22
+        _FissureStrength("Visibilidade das fissuras",Range(0,1))=.7
+        _BubbleAmount("Bolhas de ar",Range(0,1))=.6
+        _IceDepth("Profundidade aparente",Range(0,2))=.9
+        _Translucency("Translucidez aparente",Range(0,1))=.45
+        [Header(Camada de neve sobre o gelo)]
+        _SnowThreshold("Limiar da cobertura de neve",Range(.05,.9))=.45
+        _LayerBlend("Largura da transicao de material",Range(.005,.2))=.06
+        _RimFrost("Borda cristalina da camada",Range(0,1))=.7
         [HideInInspector] _HeatSpot("Heat spot",Vector)=(0,0,0,1)
         [HideInInspector] _HeatAmount("Heat",Float)=0
     }
@@ -38,19 +46,23 @@ Shader "Melt Antarctica/Volumetric Ice"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;float3 surface:TEXCOORD0;float2 layers:TEXCOORD1;};
-            struct V {float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float fog:TEXCOORD2;float3 surface:TEXCOORD3;float3 localNormal:TEXCOORD4;float coverage:TEXCOORD5;};
+            struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float4 color:COLOR;float3 surface:TEXCOORD0;float2 layers:TEXCOORD1;float2 snowLine:TEXCOORD2;};
+            struct V {float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float fog:TEXCOORD2;float3 surface:TEXCOORD3;float3 localNormal:TEXCOORD4;float coverage:TEXCOORD5;float2 snowLine:TEXCOORD6;};
             TEXTURE2D(_SnowDetail);SAMPLER(sampler_SnowDetail);
             TEXTURE2D(_IceDetail);SAMPLER(sampler_IceDetail);
             CBUFFER_START(UnityPerMaterial)
-            float4 _SnowColor,_IceColor,_IceFrostColor,_HeatSpot;
-            float _SnowScale,_SnowRelief,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_SnowThreshold,_LayerBlend,_HeatAmount;
+            float4 _SnowColor,_SnowShade,_IceColor,_IceShallow,_IceFrostColor,_HeatSpot;
+            float _SnowScale,_SnowRelief,_WindRipples,_Sparkle,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_BubbleAmount,_IceDepth,_Translucency,_SnowThreshold,_LayerBlend,_RimFrost,_HeatAmount;
             CBUFFER_END
             float hash(float3 p){p=frac(p*.1031);p+=dot(p,p.yzx+33.33);return frac((p.x+p.y)*p.z);}
+            float3 hash3(float3 p){p=float3(dot(p,float3(127.1,311.7,74.7)),dot(p,float3(269.5,183.3,246.1)),dot(p,float3(113.5,271.9,124.6)));return frac(sin(p)*43758.5453);}
             float noise(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(lerp(hash(i),hash(i+float3(1,0,0)),f.x),lerp(hash(i+float3(0,1,0)),hash(i+float3(1,1,0)),f.x),f.y),lerp(lerp(hash(i+float3(0,0,1)),hash(i+float3(1,0,1)),f.x),lerp(hash(i+float3(0,1,1)),hash(i+float3(1,1,1)),f.x),f.y),f.z);}
-            V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.positionCS=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.localNormal=a.normalOS;o.surface=a.surface;o.color=a.color;o.coverage=a.layers.y>.5?a.layers.x:a.color.g;o.fog=ComputeFogFactor(o.positionCS.z);return o;}
-            // Original mass coordinates follow a fragment through translation/rotation.
-            // Triplanar data works on roofs, vertical cuts and cave ceilings without UV seams.
+            float fbm(float3 p){return noise(p)*.55+noise(p*2.03+7.1)*.3+noise(p*4.07+3.7)*.15;}
+            // Cellular distances: F1 for round air bubbles, F2-F1 for thin crack lines between cells.
+            float2 cells(float3 p){float3 i=floor(p),f=frac(p);float f1=8,f2=8;
+                [unroll]for(int z=-1;z<=1;z++)[unroll]for(int y=-1;y<=1;y++)[unroll]for(int x=-1;x<=1;x++){float3 o=float3(x,y,z);float3 r=o+hash3(i+o)-f;float d=dot(r,r);if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d;}
+                return float2(sqrt(f1),sqrt(f2));}
+            V vert(A a){V o;o.world=TransformObjectToWorld(a.positionOS.xyz);o.positionCS=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(a.normalOS);o.localNormal=a.normalOS;o.surface=a.surface;o.color=a.color;o.coverage=a.layers.y>.5?a.layers.x:a.color.g;o.snowLine=a.snowLine;o.fog=ComputeFogFactor(o.positionCS.z);return o;}
             float4 SnowData(float3 p,float3 w){return SAMPLE_TEXTURE2D(_SnowDetail,sampler_SnowDetail,p.yz*_SnowScale)*w.x+SAMPLE_TEXTURE2D(_SnowDetail,sampler_SnowDetail,p.xz*_SnowScale)*w.y+SAMPLE_TEXTURE2D(_SnowDetail,sampler_SnowDetail,p.xy*_SnowScale)*w.z;}
             float4 IceData(float3 p,float3 w){return SAMPLE_TEXTURE2D(_IceDetail,sampler_IceDetail,p.yz*_IceScale)*w.x+SAMPLE_TEXTURE2D(_IceDetail,sampler_IceDetail,p.xz*_IceScale)*w.y+SAMPLE_TEXTURE2D(_IceDetail,sampler_IceDetail,p.xy*_IceScale)*w.z;}
             float3 ReliefNormal(float3 p,float3 normal,float height)
@@ -61,30 +73,78 @@ Shader "Melt Antarctica/Volumetric Ice"
             }
             half4 frag(V i):SV_Target
             {
-                float3 geometric=normalize(i.normal),p=i.surface;
+                float3 geometric=normalize(i.normal),p=i.surface,view=GetWorldSpaceNormalizeViewDir(i.world);
                 float3 weights=pow(abs(normalize(i.localNormal)),4);weights/=max(.0001,weights.x+weights.y+weights.z);
-                float4 powder=SnowData(p,weights),ice=IceData(p,weights);
-                // Coverage is sampled from the remaining snow caps; thin snow is not diluted by the ice volume.
-                float blend=max(_LayerBlend,clamp(fwidth(i.coverage)*.35,.002,.02));
-                float snow=smoothstep(_SnowThreshold-blend,_SnowThreshold+blend,i.coverage);
-                float broad=noise(p*.18),drift=powder.r;
-                float3 snowAlbedo=_SnowColor.rgb*(.86+.075*broad+.035*drift+.03*powder.r-.025*powder.g);
-                float compression=noise(p*float3(.23,1.2,.31));
-                float3 iceAlbedo=_IceColor.rgb*(.78+broad*.22+compression*.12)*(1-ice.r*_FissureStrength*.25);
-                float frost=min(.36,saturate(ice.r*_FissureStrength*.38+ice.g*.45));
-                iceAlbedo=lerp(iceAlbedo,_IceFrostColor.rgb,frost);
-                float3 nSnow=ReliefNormal(i.world,geometric,(powder.r-.35*powder.g)*_SnowRelief*.015);
-                float3 nIce=ReliefNormal(i.world,geometric,ice.a*_IceRelief*.19);
+                float4 powder=SnowData(p,weights);
+                float blend=max(_LayerBlend,fwidth(i.coverage));
+                // A ragged but continuous line between the snow band and the ice below it.
+                float edgeNoise=(noise(p*float3(2.1,.7,2.1))-.5)*.18;
+                float vertexSnow=smoothstep(_SnowThreshold-blend,_SnowThreshold+blend,i.coverage+edgeNoise);
+                // Where the original layering is known, split snow from ice by height, per pixel: a curved, slightly
+                // ragged line along the cavity wall. Vertex coverage still decides where snow is gone or was added.
+                float above=p.y-i.snowLine.x+edgeNoise*1.2+(noise(p*float3(5,1.5,5))-.5)*.08;
+                float layered=smoothstep(-.04,.04,above)*smoothstep(.12,.3,i.coverage);
+                float snow=i.snowLine.y>.5?max(layered,smoothstep(.8,.92,i.coverage)):vertexSnow;
+                float up=saturate(geometric.y),steep=1-up;
+                float broad=fbm(p*.16);
+
+                // ---- Snow: matte, granular, cool variation, wind-packed ripples on open ground.
+                // Fine grain fades out with distance so it never turns into shimmering noise.
+                float grainFade=saturate(1.5-length(fwidth(p))*14);
+                float grains=lerp(.5,noise(p*21),grainFade),fine=lerp(.5,noise(p*47),grainFade*grainFade);
+                float windPhase=dot(p.xz,float2(.83,.55))*3.1+fbm(p*.45)*5;
+                float ripple=pow(.5+.5*sin(windPhase),3)*up*up*_WindRipples;
+                float drift=smoothstep(.35,.75,fbm(p*float3(.35,.2,.6)));
+                float strata=steep*(.5+.5*sin(p.y*9+noise(p*1.7)*3));
+                float shade=saturate(broad*.45+(1-drift)*.2+strata*.25-ripple*.15);
+                float3 snowAlbedo=lerp(_SnowColor.rgb,_SnowShade.rgb,shade*.55)*(.95+.05*grains)*(1-.04*powder.g);
+                float snowHeight=(grains*.35+fine*.15+powder.r*.15*grainFade)*_SnowRelief*.012+ripple*.05+strata*.006;
+                // Frosty crystalline rim where the snow layer ends against the ice.
+                float rim=snow*(1-smoothstep(0,.28,i.snowLine.y>.5?above:i.coverage-_SnowThreshold-blend))*_RimFrost;
+                snowAlbedo=lerp(snowAlbedo,float3(.97,.99,1),rim*.6);
+
+                // ---- Ice: deep blue body with cracks, bubbles and striations that sit under the surface.
+                float3 iceAlbedo=0;float iceHeight=0,cracksAll=0,iceEmit=0;
+                if(snow<.995)
+                {
+                    float4 tex=IceData(p,weights);
+                    float3 into=-view*_IceDepth;
+                    float3 q1=p+into*.35,q2=p+into*1.1;
+                    // Sparse, irregular fractures: only some cell borders crack, and the deep layer is soft.
+                    float2 c0=cells(p*float3(.3,.45,.3)+fbm(p*.4)*.8),c1=cells(q1*.6),c2=cells(q2*9);
+                    float crackSurface=(1-smoothstep(0,.03,c0.y-c0.x))*smoothstep(.32,.5,noise(p*.55+4.2));
+                    float crackDeep=(1-smoothstep(0,.07,c1.y-c1.x))*smoothstep(.4,.65,noise(q1*.4+9.1))*.45;
+                    float micro=pow(1-abs(noise(float3(q1.x*7,q1.y*.8,q1.z*7))*2-1),14)*.35;
+                    float bubbles=(1-smoothstep(.035,.09,c2.x))*step(.5,hash(floor(q2*9)))*_BubbleAmount*(.6+.4*noise(p*.9));
+                    float stria=smoothstep(.55,1,.5+.5*sin(p.y*5.5+fbm(p*float3(.6,.15,.6))*6))*.35;
+                    cracksAll=saturate((crackSurface+crackDeep+micro)*_FissureStrength+tex.r*.1);
+                    float ndv=saturate(dot(geometric,view));
+                    float depthTone=saturate(.2+broad*.5+(1-ndv)*.2);
+                    iceAlbedo=lerp(_IceColor.rgb,_IceShallow.rgb,saturate(.25+depthTone*.45+stria*.35));
+                    iceAlbedo=lerp(iceAlbedo,_IceFrostColor.rgb,saturate(cracksAll*.7+bubbles*.65+tex.g*.08));
+                    iceHeight=-crackSurface*_IceRelief*.03+broad*.04;
+                    iceEmit=_Translucency*(.16+.4*pow(1-ndv,2))*(.7+.3*stria+.4*crackDeep);
+                }
+
+                float3 nSnow=ReliefNormal(i.world,geometric,snowHeight);
+                float3 nIce=ReliefNormal(i.world,geometric,iceHeight);
                 float3 n=normalize(lerp(nIce,nSnow,snow));
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=lerp(iceAlbedo,snowAlbedo,snow);
-                surface.metallic=0; // Dielectric opaque ice, never metal, water or clear coat.
-                surface.smoothness=lerp(clamp(_IceSmoothness-ice.b*_IceRoughnessVariation,.3,.8),_SnowSmoothness,snow);
-                surface.normalTS=float3(0,0,1);surface.occlusion=lerp(1,.96-.05*powder.g,snow);surface.alpha=1;
-                float heat=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.2,_HeatSpot.w))*_HeatAmount;
-                surface.emission=float3(.65,.25,.06)*heat*.18*(.8+.2*sin(_Time.y*22+broad*8));
-                InputData lighting=(InputData)0;lighting.positionWS=i.world;lighting.positionCS=i.positionCS;lighting.normalWS=n;lighting.viewDirectionWS=GetWorldSpaceNormalizeViewDir(i.world);
+                surface.metallic=0;
+                surface.smoothness=lerp(clamp(_IceSmoothness-cracksAll*.3-noise(p*.8)*_IceRoughnessVariation,.35,.9),_SnowSmoothness+rim*.12,snow);
+                surface.normalTS=float3(0,0,1);surface.occlusion=lerp(1,.94-.06*powder.g,snow);surface.alpha=1;
+                InputData lighting=(InputData)0;lighting.positionWS=i.world;lighting.positionCS=i.positionCS;lighting.normalWS=n;lighting.viewDirectionWS=view;
                 lighting.shadowCoord=TransformWorldToShadowCoord(i.world);lighting.bakedGI=SampleSH(n);lighting.shadowMask=half4(1,1,1,1);lighting.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);lighting.preExposureMultiplier=1;
+                Light sun=GetMainLight(lighting.shadowCoord);float lit=sun.shadowAttenuation*sun.distanceAttenuation;
+                // Glints: a few crystals per square metre catch the sun at the right angle.
+                float3 cellId=floor(p*38);float3 facet=normalize(hash3(cellId)*2-1+n*1.5);float3 h=normalize(sun.direction+view);
+                float glint=step(.93,hash(cellId+3.1))*pow(saturate(dot(facet,h)),60)*_Sparkle*(snow+rim);
+                // Light scattered inside the ice reads as depth instead of a flat plastic colour.
+                float wrap=saturate(dot(n,sun.direction)*.5+.5);
+                float3 scatter=_IceShallow.rgb*iceEmit*(1-snow)*(.35+.65*wrap*lit)*sun.color;
+                float heat=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.2,_HeatSpot.w))*_HeatAmount;
+                surface.emission=scatter+sun.color*glint*lit*.8+float3(.65,.25,.06)*heat*.18*(.8+.2*sin(_Time.y*22+broad*8));
                 half4 result=UniversalFragmentPBR(lighting,surface,false,true,false,false,true,false,true);result.rgb=MixFog(result.rgb,i.fog);result.a=1;return result;
             }
             ENDHLSL

@@ -1,5 +1,13 @@
 # Histórico
 
+## Neve e gelo reformulados
+
+O derretimento agora escava cavidades lisas e arredondadas. A causa das ondulações, manchas e fragmentos era dupla: uma célula com qualquer resto de massa continuava desenhada como cheia e sumia de uma vez, e o feixe escolhia só células expostas e visíveis, o que derretia de forma salteada. Agora a superfície desce de forma contínua conforme a massa sai, o feixe derrete uma esfera suave em volta do ponto atingido (mais fundo com mais tempo e potência), restos que já seriam invisíveis são limpos e migalhas soltas de menos de 1,5 m³ derretem em vez de virar blocos flutuantes. As normais vêm do campo de densidade suavizado, sem dobras na luz, e a colisão continua acompanhando a malha.
+
+A neve virou uma camada clara sobre o gelo: na parede da cavidade aparece a faixa de neve com borda cristalina e o gelo azul abaixo, separados por uma linha curva calculada por pixel a partir da base original da camada. O shader novo dá à neve grãos finos, cristais que brilham ao sol, ondulações de vento, variações de branco, cinza-claro e azul frio, e acabamento fosco. O gelo glacial tem azul profundo e ciano, rachaduras irregulares, estrias, bolhas de ar em camadas internas, brilho controlado e uma translucidez aparente barata.
+
+O deslizamento granular da neve e os desabamentos estruturais do gelo ficaram desligados por padrão (o código continua, atrás das opções `snowSliding` e `structuralCollapse`). A neve sem nada embaixo ainda cai reto, para nunca flutuar. Um teste novo derrete terreno plano e encosta de montanha e confere a profundidade ao longo do tempo, a ausência de migalhas, a colisão e o material mostrado.
+
 ## Física do gelo
 
 O gelo agora tem resistência estrutural. Perto de cada remoção, o jogo mede a distância de cada bloco de gelo até um apoio real (chão ou rocha). Subir por uma coluna não conta; cada passo para o lado ou pendurado conta 1. O gelo a mais de 8 m de um apoio se solta e cai como bloco. Isso vale para a ponta de uma ponte que perdeu um pilar e para o meio do teto de um túnel largo. Túneis estreitos continuam de pé. O bloco que cai pode ser derretido no ar e, quando para, volta para o terreno para ser limpo normalmente. A checagem olha só uma caixa em volta de cada remoção, uma por tick, e custou no máximo 2 ms nos testes. O gelo apoiado na rocha também conta como sustentado, e massas que assentam não atravessam mais a rocha. O laboratório de neve ganhou uma ponte de gelo de 12 m para testar isso.

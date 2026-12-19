@@ -45,17 +45,23 @@ namespace MeltAntarctica
         }
         public FrozenMass Get(int id)=>id<0||id>=Count?default:edits.TryGetValue(id,out var v)?v:Initial(id);
         public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
+        public const float MinRemainder=.04f,SmallDebris=1.5f,AirDensity=.35f;
+        // Loose deposits and fragments: any mass stays visible so thin layers can be seen and hit.
         public static float Density(FrozenMass m)=>m.Total<=.000001f?0:.5f+.5f*Mathf.Pow(Mathf.Clamp01(m.Total),1f/3);
-        public float NodeDensity(int id)
+        public float NodeDensity(int id)=>id<0||id>=Count?0:NodeDensity(id,Get(id));
+        public float NodeDensity(int id,FrozenMass mass)
         {
-            if(id<0||id>=Count)return 0;if(emptyFixture)return Density(Get(id));var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
-            var mass=Get(id);
+            if(id<0||id>=Count)return 0;if(emptyFixture)return Density(mass);var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
             // Settled collapse can move mass into cells that started as air.
             if(initial.Total<=0)return mass.Total>0?Mathf.Max(phi,Density(mass)):phi;
             if(mass.Total<=0)return 0;
-            // Removing support must not inflate this sample or switch formulas.
+            // The untouched value keeps the smooth natural surface. Melting lowers it continuously to zero and an
+            // inner cell meets the surface threshold when half of it is gone, so cavities deepen gradually. Before,
+            // any trace of mass kept a cell above the threshold, so nearly empty cells stayed as full lumps and then
+            // vanished at once: that made the bumps, loose specks and stepped holes seen while melting.
             float ratio=Mathf.Clamp01(mass.Total/initial.Total);
-            return phi>=.5f?.5f+(phi-.5f)*ratio:phi*ratio;
+            if(phi<.5f)return phi*ratio;
+            return ratio>=.5f?.5f+(phi-.5f)*(ratio-.5f)*2:ratio;
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
@@ -69,6 +75,22 @@ namespace MeltAntarctica
         {
             get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;FrozenMass result=default;
             for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k)){float w=(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);var m=get(Id(x+i,y+j,z+k));result.ice+=m.ice*w;result.snow+=m.snow*w;}return result;
+        }
+        // Which layer the surface cuts through: the material just under the skin. Untouched slopes read as snow,
+        // a melted bowl shows the snow band on its upper wall and ice below it. Sampling under the skin rather
+        // than at it keeps air-side cells from bleeding in, which drew the blue patches and bands on snow.
+        public float SurfaceSnowFraction(Vector3 point,Vector3 normal,Func<int,FrozenMass> get=null)
+        {
+            float snow=0,total=0;foreach(float depth in SkinDepths){var m=SampleMass(point-normal*depth,get);float w=1/(1+depth);snow+=m.snow*w;total+=m.Total*w;}
+            return total<=.0001f?0:Mathf.Clamp01(snow/total);
+        }
+        static readonly float[] SkinDepths={.35f,.7f};
+        // Height of the original bottom of the snow layer, smooth across columns. The shader compares each pixel
+        // with it, so the snow band on a cavity wall ends on a clean curved line instead of per-vertex steps.
+        public float SnowLine(Vector3 p)
+        {
+            float fx=Mathf.Clamp(p.x-IceLandscape.MinX-.5f,0,NX-1.001f),fz=Mathf.Clamp(p.z-IceLandscape.Front-.5f,0,NZ-1.001f);int x=(int)fx,z=(int)fz;float tx=fx-x,tz=fz-z;
+            float a=Mathf.Lerp(snowBase[z*NX+x],snowBase[z*NX+x+1],tx),b=Mathf.Lerp(snowBase[(z+1)*NX+x],snowBase[(z+1)*NX+x+1],tx);return Mathf.Lerp(a,b,tz);
         }
         public float SurfaceSnowCoverage(Vector3 point,Vector3 normal,Func<int,FrozenMass> get=null)
         {
@@ -116,6 +138,9 @@ namespace MeltAntarctica
             float snow=Mathf.Min(v.snow,heat/(rules.snowResistance*rules.heatPerCubicMeter));v.snow-=snow;heat-=snow*rules.snowResistance*rules.heatPerCubicMeter;
             float ice=Mathf.Min(v.ice,Mathf.Max(0,heat)/(rules.iceResistance*rules.heatPerCubicMeter));v.ice-=ice;
             if(v.ice<.000001f)v.ice=0;if(v.snow<.000001f)v.snow=0;
+            // Do not leave mass that is already drawn as air (well below the surface threshold): it would be
+            // invisible yet still block beams, count as uncleared work and float as specks.
+            if(v.Total>0&&(v.Total<MinRemainder||fragment==null&&NodeDensity(id,v)<AirDensity||fragment!=null&&Density(v)<AirDensity)){v.ice=0;v.snow=0;}
             float melted=before-v.Total;if(melted<=0)return 0;
             if(fragment==null)Set(id,v);else{if(v.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=v;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=melted;removedByCell[Parent(id)]+=melted;return melted;
@@ -157,18 +182,13 @@ namespace MeltAntarctica
             if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
             Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+1);
             var candidates=heatCandidates;candidates.Clear();float weights=0;
-            // The beam itself is known to be clear up to the hit, so each candidate's line of sight is checked from a
-            // point on the beam just short of the work zone. Marching from the emitter made long shots (cannons,
-            // drones) cost more every time the target moved further away.
-            float beam=Vector3.Distance(origin,hit),approach=radius+3;Vector3 near=beam>approach?hit-dir.normalized*approach:origin;
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
-                bool exposed=false;foreach(int n in Neighbors(id))if((fragment==null?Get(n):fragment.Get(n)).Total<=0){exposed=true;break;}if(!exposed)continue;
-                Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));if(workMask!=null&&!workMask(point))continue;float distance=Vector3.Distance(point,hit);if(distance>radius+.72f||Vector3.Distance(origin,point)>range+.7f)continue;
-                Vector3 direction=(point-near).normalized;float target=Vector3.Distance(near,point);
-                if(!VisibleCell(near,point,id,fragment))continue;
-                if(obstacle!=null&&obstacle(near,direction,target)<target-.72f)continue;
-                float weight=Mathf.Pow(Mathf.Clamp01(1-distance/(radius+.75f)),2);if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
+                // A smooth spherical brush around the hit: every cell inside loses mass by a soft falloff, so the
+                // material becomes a rounded bowl that deepens with time and power. Picking only exposed cells
+                // with line of sight melted them unevenly and left ridges and loose specks.
+                Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));if(workMask!=null&&!workMask(point))continue;float distance=Vector3.Distance(point,hit);float reach=radius+.75f;if(distance>=reach)continue;
+                float s=distance/reach;float weight=(1-s*s)*(1-s*s);if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
             }
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
         }
@@ -197,6 +217,8 @@ namespace MeltAntarctica
         }
         void Detach(HashSet<int> cells)
         {
+            // Crumbs that lose support simply melt away instead of becoming tiny floating bodies.
+            float mass=0;foreach(int id in cells)mass+=Get(id).Total;if(mass<SmallDebris){foreach(int id in cells)MeltCell(id,float.MaxValue);return;}
             Vector3Int minimum=new Vector3Int(191,71,191),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
             if(cells.Count<=rules.maxFragmentCells&&span.x*span.y*span.z<=4096){CreateFragment(new List<int>(cells));return;}
             // Large masses (an undercut mountain top) settle on the grid instead of

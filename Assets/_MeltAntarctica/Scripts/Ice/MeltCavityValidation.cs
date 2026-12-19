@@ -1,0 +1,81 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace MeltAntarctica
+{
+    public sealed partial class BetaGame
+    {
+        // Real-time check of melting on flat ground and on a mountain face: a beam held and swept along a short line
+        // must carve a smooth trough, expose the ice under the snow layer, leave no floating specks and keep the
+        // collider on the drawn surface. Frames go to TestResults/MeltCavity for review.
+        public IEnumerator MeltCavityScenario(bool record=false){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/MeltCavity"),frames=Path.Combine(directory,"frames");
+            Directory.CreateDirectory(directory);if(record){if(Directory.Exists(frames))Directory.Delete(frames,true);Directory.CreateDirectory(frames);}
+            int frame=0;void Shot(){if(record)CaptureJpg(Path.Combine(frames,"f"+(frame++).ToString("000")+".jpg"),960,540);}
+            int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
+            bool Pristine(int x,int z){for(int dz=-6;dz<=6;dz++)for(int dx=-6;dx<=6;dx++){int t=Top(x+dx,z+dz);if(t<0)return false;}return true;}
+            // Flat: level snow over at least three metres of ice. Mountain: the steepest snowy face.
+            int fx=-1,fz=-1,mx=-1,mz=-1,steepest=0;
+            for(int z=40;z<170;z+=3)for(int x=16;x<176;x+=3){
+                if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z);if(t<6||!Pristine(x,z))continue;
+                if(v.Get(x,t,z).snow<.3f||v.Get(x,t-3,z).ice<.6f)continue;
+                int spread=0;for(int d=-4;d<=4;d+=4)spread=Mathf.Max(spread,Mathf.Max(Mathf.Abs(Top(x+d,z)-t),Mathf.Abs(Top(x,z+d)-t)));
+                if(spread<=1&&fx<0){fx=x;fz=z;}
+                int drop=t-Top(x-3,z);if(drop>steepest&&drop<10){steepest=drop;mx=x;mz=z;}
+            }
+            if(fx<0||mx<0)throw new Exception("No flat or mountain site found (flat "+fx+","+fz+" mountain "+mx+","+mz+")");
+            var beamGo=new GameObject("Melt beam");var beam=beamGo.AddComponent<LineRenderer>();beam.material=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));beam.material.color=new Color(1,.55f,.15f);beam.startWidth=.1f;beam.endWidth=.28f;beam.positionCount=2;beam.enabled=false;
+            var report=new List<string>();
+            IEnumerator Site(string name,int cx,int cz,Vector3 approach){
+                Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));int top=Top(cx,cz);
+                Vector3 centre=Cell(cx,top,cz)+Vector3.up*.5f,side=Vector3.Cross(Vector3.up,approach).normalized;
+                var eye=centre-approach*9+Vector3.up*6+side*3;void Aim(){view.transform.position=eye;view.transform.LookAt(centre+Vector3.down*1.2f);}
+                float Surface(Vector3 at){return v.Trace(at+Vector3.up*20,Vector3.down,40,out var hit,out _)?hit.y:float.NaN;}
+                float before=Surface(centre);float[] baseline=new float[9];for(int k=0;k<=8;k++)baseline[k]=Surface(Vector3.Lerp(centre-side*2,centre+side*2,k/8f));
+                float Deepest(){float d=0;for(int k=0;k<=8;k++)d=Mathf.Max(d,baseline[k]-Surface(Vector3.Lerp(centre-side*2,centre+side*2,k/8f)));return d;}
+                Aim();for(int i=0;i<10;i++){yield return null;Shot();}CaptureWorldFrame(Path.Combine(directory,name+"-before.png"));
+                // Sweep the beam back and forth along a 4 m line, like a player working a trench.
+                float elapsed=0,depthEarly=0,worstTick=0;var start=centre-side*2;var end=centre+side*2;
+                while(elapsed<9){
+                    float dt=Mathf.Min(.1f,Time.deltaTime);elapsed+=dt;float s=Mathf.PingPong(elapsed*.5f,1);var target=Vector3.Lerp(start,end,s);
+                    var origin=target-approach*2.5f+Vector3.up*5;var dir=(target-origin).normalized;
+                    var clock=System.Diagnostics.Stopwatch.StartNew();v.Heat(origin,dir,16,1.3f,dt*45,true);g.Tick(dt);world.landscape.Sync(g.state);worstTick=Mathf.Max(worstTick,(float)clock.Elapsed.TotalMilliseconds);
+                    beam.enabled=true;beam.SetPosition(0,origin);beam.SetPosition(1,v.Trace(origin,dir,16,out var hit,out _)?hit:target);
+                    if(depthEarly==0&&elapsed>=3)depthEarly=Deepest();
+                    Aim();yield return null;Shot();
+                }
+                beam.enabled=false;world.landscape.Sync(g.state,true);for(int i=0;i<20;i++){Aim();yield return null;Shot();}
+                CaptureWorldFrame(Path.Combine(directory,name+"-after.png"));
+                // Close-up of the cavity, like a player standing at its edge.
+                var close=centre-approach*3.2f+Vector3.up*2.6f+side*.8f;for(int i=0;i<12;i++){view.transform.position=close;view.transform.LookAt(centre+Vector3.down*1.4f);yield return null;Shot();}
+                CaptureWorldFrame(Path.Combine(directory,name+"-close.png"));Aim();
+                float depth=Deepest();float centreDepth=before-Surface(centre);
+                // Smoothness: the floor along the trench has no steps or spikes.
+                float worstKink=0;float a=Surface(start),b=Surface(Vector3.Lerp(start,end,.125f));for(int k=2;k<=8;k++){float c=Surface(Vector3.Lerp(start,end,k/8f));worstKink=Mathf.Max(worstKink,Mathf.Abs(a-2*b+c));a=b;b=c;}
+                // Specks: mass cells with no neighbour, near the trench.
+                int specks=0,ice=0,snow=0;for(int z=cz-7;z<=cz+7;z++)for(int y=Mathf.Max(0,top-10);y<=Mathf.Min(VolumeWorld.NY-1,top+4);y++)for(int x=cx-7;x<=cx+7;x++){if(!VolumeWorld.Valid(x,y,z))continue;int id=VolumeWorld.Id(x,y,z);if(v.Get(id).Total<=0)continue;bool alone=true;foreach(int n in VolumeWorld.Neighbors(id))if(v.Get(n).Total>0){alone=false;break;}if(alone)specks++;}
+                // Material actually shown on the trench floor and on the untouched ground beside it.
+                v.Trace(centre+Vector3.up*20,Vector3.down,40,out var floor,out _);float floorSnow=v.SurfaceSnowFraction(floor,Vector3.up);
+                var aside=centre+approach.normalized*-6;v.Trace(aside+Vector3.up*20,Vector3.down,40,out var outside,out _);float outsideSnow=Mathf.Max(v.SurfaceSnowFraction(outside,Vector3.up),v.SurfaceSnowCoverage(outside,Vector3.up));
+                // The collider follows the mesh: a physics ray lands on the drawn floor.
+                float collider=Physics.Raycast(centre+Vector3.up*20,Vector3.down,out var physical,40)?physical.point.y:float.NaN;
+                string line=name+" site="+cx+","+cz+" depth3s="+depthEarly.ToString("F2")+" depth9s="+depth.ToString("F2")+" kink="+worstKink.ToString("F2")+" specks="+specks+" floorSnow="+floorSnow.ToString("F2")+" outsideSnow="+outsideSnow.ToString("F2")+" colliderGap="+Mathf.Abs(collider-(before-centreDepth)).ToString("F2")+" worstTickMs="+worstTick.ToString("F1");
+                report.Add(line);Debug.Log("MELT_CAVITY "+line);
+                if(!(depth>depthEarly+.2f))throw new Exception(name+": the cavity must deepen with time ("+line+")");
+                if(specks>0)throw new Exception(name+": isolated specks left ("+line+")");
+                if(worstKink>1.1f)throw new Exception(name+": trench floor is not smooth ("+line+")");
+                if(float.IsNaN(collider)||Mathf.Abs(collider-(before-centreDepth))>.8f)throw new Exception(name+": collider does not follow the cavity ("+line+")");
+                if(outsideSnow<.45f)throw new Exception(name+": ground beside the cavity lost its snow ("+line+")");
+                if(centreDepth>1.6f&&floorSnow>.45f)throw new Exception(name+": deep cavity still shows snow instead of ice ("+line+")");
+            }
+            yield return Site("flat",fx,fz,new Vector3(1,0,.35f).normalized);
+            yield return Site("mountain",mx,mz,Vector3.right);
+            Destroy(beamGo);File.WriteAllLines(Path.Combine(directory,"report.txt"),report);Debug.Log("MELT_CAVITY frames="+frame);
+        }
+    }
+}

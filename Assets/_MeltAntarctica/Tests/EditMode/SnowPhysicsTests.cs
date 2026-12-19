@@ -22,14 +22,14 @@ namespace MeltAntarctica.Tests
         [Test] public void SnowSlidesOffSteepSidesAndPilesAtItsReposeAngle()
         {
             // Snow dumped from above (already loose) forms a cone.
-            var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<8;y++){v.Set(VolumeWorld.Id(40,y+12,40),new FrozenMass(0,1),false);v.WakeSnow(VolumeWorld.Id(40,y+12,40));}
+            var v=new VolumeWorld(new ThermalRules(),true){snowSliding=true};for(int y=0;y<8;y++){v.Set(VolumeWorld.Id(40,y+12,40),new FrozenMass(0,1),false);v.WakeSnow(VolumeWorld.Id(40,y+12,40));}
             Run(v,2000);Assert.AreEqual(8,Snow(v),1e-3,"Sliding conserves snow");Assert.Less(Column(v,40,40),8f,"The tower spread out");
             for(int z=34;z<=46;z++)for(int x=34;x<=46;x++){float h=Column(v,x,z);foreach(var d in new[]{new Vector2Int(1,0),new Vector2Int(0,1)})Assert.LessOrEqual(Mathf.Abs(h-Column(v,x+d.x,z+d.y)),1.05f,"Pile steeper than 45 degrees at "+x+","+z);}
             Assert.AreEqual(0,v.SnowAwake,"The pile comes to rest");
         }
         [Test] public void SnowSlidingOffAnIceLedgeAccumulatesBelowAndStaysRemovable()
         {
-            var v=new VolumeWorld(new ThermalRules(),true);
+            var v=new VolumeWorld(new ThermalRules(),true){snowSliding=true};
             for(int x=50;x<=53;x++)for(int y=0;y<6;y++)v.Set(VolumeWorld.Id(x,y,50),new FrozenMass(1,0),false);for(int x=50;x<=53;x++)v.Set(VolumeWorld.Id(x,6,50),new FrozenMass(0,1),false);
             for(int y=1;y<6;y++)v.Set(VolumeWorld.Id(53,y,50),default);Run(v,800);
             Assert.AreEqual(4,Snow(v),1e-3);float low=0;for(int x=40;x<=66;x++)for(int y=0;y<=2;y++)for(int z=40;z<=60;z++)low+=v.Get(x,y,z).snow;Assert.AreEqual(3,low,1e-3,"The undercut snow and the disturbed snow near the cut gathered at the foot");for(int x=51;x<=53;x++)Assert.AreEqual(0,v.Get(x,6,50).Total,1e-5,"Nothing left perched near the cut");Assert.AreEqual(1,v.Get(50,6,50).snow,1e-5,"A disturbance only reaches a few cells");Assert.AreEqual(0,v.Get(53,6,50).Total,1e-5);

@@ -10,7 +10,7 @@ namespace MeltAntarctica
         // Diagnostic in untouched terrain: carve under a steep snowy face with the player's beam and record the slide.
         public IEnumerator SnowSlopeScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;v.snowSliding=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
             // The steepest face with pure snow on top, looking from the low side (-x).
@@ -35,7 +35,7 @@ namespace MeltAntarctica
         // Records a frame sequence of a player-style beam carving under a snowy mountain face, for review.
         public IEnumerator SnowSlopeRecording(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;v.snowSliding=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics/frames");if(Directory.Exists(directory))Directory.Delete(directory,true);Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
             int bx=-1,bz=-1,best=0;for(int z=34;z<90;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
@@ -58,7 +58,7 @@ namespace MeltAntarctica
         // then melted on the ground. Meant to be watched in a visible editor window.
         public IEnumerator IceBridgeScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/IcePhysics");Directory.CreateDirectory(directory);
             int f=Mathf.CeilToInt(v.GroundHeight(38,17));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(41,f+10,7);var look=Cell(51,f+3,18);void Aim(){view.transform.position=eye;view.transform.LookAt(look);}

@@ -35,19 +35,19 @@ Material:
     m_Floats:
     - _FissureStrength: 0.8
     - _HeatAmount: 0
-    - _IceRelief: 0.38
-    - _IceRoughnessVariation: 0.3
+    - _IceRelief: 0.3
+    - _IceRoughnessVariation: 0.22
     - _IceScale: 0.24
-    - _IceSmoothness: 0.61
-    - _LayerBlend: 0.008
-    - _SnowRelief: 0.12
+    - _IceSmoothness: 0.8
+    - _LayerBlend: 0.06
+    - _SnowRelief: 0.16
     - _SnowScale: 2
-    - _SnowSmoothness: 0.08
-    - _SnowThreshold: 0.16
+    - _SnowSmoothness: 0.1
+    - _SnowThreshold: 0.45
     m_Colors:
     - _HeatSpot: {r: 0, g: 0, b: 0, a: 1}
-    - _IceColor: {r: 0.12, g: 0.49, b: 0.72, a: 1}
-    - _IceFrostColor: {r: 0.56999993, g: 0.8, b: 0.91, a: 1}
-    - _SnowColor: {r: 0.9, g: 0.94, b: 0.96, a: 1}
+    - _IceColor: {r: 0.05, g: 0.36, b: 0.62, a: 1}
+    - _IceFrostColor: {r: 0.82, g: 0.93, b: 0.98, a: 1}
+    - _SnowColor: {r: 0.93, g: 0.95, b: 0.97, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

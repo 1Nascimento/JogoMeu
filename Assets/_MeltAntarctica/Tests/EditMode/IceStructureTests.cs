@@ -9,7 +9,7 @@ namespace MeltAntarctica.Tests
         static double GridIce(VolumeWorld v){double t=0;foreach(var e in v.edits)t+=e.Value.ice;return t;}
         static double FragmentIce(VolumeWorld v){double t=0;foreach(var f in v.fragments)foreach(var c in f.cells.Values)t+=c.ice;return t;}
         static void Fill(VolumeWorld v,int x0,int x1,int y0,int y1,int z0,int z1,FrozenMass m){for(int y=y0;y<=y1;y++)for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)v.Set(VolumeWorld.Id(x,y,z),m,false);}
-        static VolumeWorld Bridge(){var v=new VolumeWorld(new ThermalRules(),true);var ice=new FrozenMass(1,0);Fill(v,40,42,0,4,9,10,ice);Fill(v,40,42,0,4,25,26,ice);Fill(v,40,42,5,6,9,26,ice);Fill(v,40,42,7,7,9,26,new FrozenMass(0,1));return v;}
+        static VolumeWorld Bridge(){var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};var ice=new FrozenMass(1,0);Fill(v,40,42,0,4,9,10,ice);Fill(v,40,42,0,4,25,26,ice);Fill(v,40,42,5,6,9,26,ice);Fill(v,40,42,7,7,9,26,new FrozenMass(0,1));return v;}
 
         [Test] public void BridgeWithinReachStands()
         {
@@ -29,7 +29,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void WideTunnelRoofCavesInButANarrowOneHolds()
         {
-            var v=new VolumeWorld(new ThermalRules(),true);Fill(v,10,49,0,11,10,49,new FrozenMass(1,0));
+            var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};Fill(v,10,49,0,11,10,49,new FrozenMass(1,0));
             for(int z=10;z<=49;z++)for(int y=1;y<=5;y++)for(int x=13;x<=18;x++)v.Set(VolumeWorld.Id(x,y,z),default);
             Run(v,400);Assert.AreEqual(0,v.fragments.Count,"A 6 m tunnel keeps its roof");Assert.AreEqual(1,v.Get(15,6,30).ice,1e-6);
             for(int z=10;z<=49;z++)for(int y=1;y<=5;y++)for(int x=22;x<=45;x++)v.Set(VolumeWorld.Id(x,y,z),default);

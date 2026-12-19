@@ -16,8 +16,8 @@ namespace MeltAntarctica
         {
             public bool busy;public float[] raw,passX,passY,density;public int[] cellVertex,remap;public Vector3[] next,normals;public readonly float[] cornerDensity=new float[8];
             public readonly List<Vector3> positions=new List<Vector3>(),original=new List<Vector3>(),vertices=new List<Vector3>(),outputNormals=new List<Vector3>(),coordinates=new List<Vector3>();
-            public readonly List<Vector2> coverage=new List<Vector2>();public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
-            public void Clear(){positions.Clear();original.Clear();vertices.Clear();outputNormals.Clear();coordinates.Clear();quads.Clear();coverage.Clear();colors.Clear();indices.Clear();}
+            public readonly List<Vector2> coverage=new List<Vector2>(),layer=new List<Vector2>();public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
+            public void Clear(){positions.Clear();original.Clear();vertices.Clear();outputNormals.Clear();coordinates.Clear();quads.Clear();coverage.Clear();layer.Clear();colors.Clear();indices.Clear();}
         }
         [ThreadStatic] static Workspace scratch;
         static T[] Buffer<T>(ref T[] data,int count){if(data==null||data.Length<count){int capacity=256;while(capacity<count)capacity*=2;data=new T[capacity];}return data;}
@@ -95,18 +95,31 @@ namespace MeltAntarctica
             var normals=Buffer(ref work.normals,positions.Count);Array.Clear(normals,0,positions.Count);
             void Accumulate(int a,int b,int c){Vector3 n=Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]);normals[a]+=n;normals[b]+=n;normals[c]+=n;}
             foreach(var q in quads){Accumulate(q.a,q.b,q.c);Accumulate(q.a,q.c,q.d);}
+            // Shade from the smooth density field rather than from the faceted triangles: face normals of a
+            // surface-nets mesh pick up every half-cell kink and showed as ripples and dark creases in the light.
+            Vector3 basis=Position(0,0,0);
+            float D(int x,int y,int z)=>density[Node(Mathf.Clamp(x,0,nx-1),Mathf.Clamp(y,0,ny-1),Mathf.Clamp(z,0,nz-1))];
+            Vector3 NodeGradient(int x,int y,int z)=>new Vector3(D(x+1,y,z)-D(x-1,y,z),D(x,y+1,z)-D(x,y-1,z),D(x,y,z+1)-D(x,y,z-1));
+            for(int i=0;i<positions.Count;i++){
+                Vector3 g=(positions[i]-basis)/Step;int x=Mathf.Clamp(Mathf.FloorToInt(g.x),0,nx-2),y=Mathf.Clamp(Mathf.FloorToInt(g.y),0,ny-2),z=Mathf.Clamp(Mathf.FloorToInt(g.z),0,nz-2);
+                float tx=Mathf.Clamp01(g.x-x),ty=Mathf.Clamp01(g.y-y),tz=Mathf.Clamp01(g.z-z);Vector3 sum=Vector3.zero;
+                for(int k=0;k<8;k++){var c=Corners[k];float w=(c.x==0?1-tx:tx)*(c.y==0?1-ty:ty)*(c.z==0?1-tz:tz);sum+=NodeGradient(x+c.x,y+c.y,z+c.z)*w;}
+                Vector3 face=normals[i].normalized,smooth=-sum;
+                // Keep the field normal where it agrees with the geometry; fall back to the face normal on thin edges.
+                if(smooth.sqrMagnitude>1e-8f&&Vector3.Dot(smooth.normalized,face)>.2f)normals[i]=Vector3.Slerp(face,smooth.normalized,.8f);
+            }
             var vertices=work.vertices;var outputNormals=work.outputNormals;var coordinates=work.coordinates;var colors=work.colors;var indices=work.indices;
             var remap=Buffer(ref work.remap,positions.Count);Array.Fill(remap,-1,0,positions.Count);
             Func<int,FrozenMass> materialFetch=fetch??world.Get;
             int Vertex(int i){
                 if(remap[i]>=0)return remap[i];Vector3 p=positions[i];int output=vertices.Count;remap[i]=output;
                 vertices.Add(p-offset);coordinates.Add(p);outputNormals.Add(normals[i].normalized);
-                var mass=world.SampleMass(p,materialFetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));work.coverage.Add(new Vector2(world.SurfaceSnowCoverage(p,normals[i].normalized,materialFetch),1));return output;
+                var mass=world.SampleMass(p,materialFetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));var n=normals[i].normalized;work.coverage.Add(new Vector2(Mathf.Max(world.SurfaceSnowFraction(p,n,materialFetch),world.SurfaceSnowCoverage(p,n,materialFetch)),1));work.layer.Add(new Vector2(world.SnowLine(p),1));return output;
             }
             void Triangle(int a,int b,int c){if(Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]).sqrMagnitude<1e-12f)return;indices.Add(Vertex(a));indices.Add(Vertex(b));indices.Add(Vertex(c));}
             foreach(var q in quads)if(q.owned){Triangle(q.a,q.b,q.c);Triangle(q.a,q.c,q.d);}
             var mesh=destination??new Mesh{name="Rounded continuous frozen surface",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};if(destination!=null)mesh.Clear();
-            mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,coordinates);mesh.SetUVs(1,work.coverage);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
+            mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,coordinates);mesh.SetUVs(1,work.coverage);mesh.SetUVs(2,work.layer);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
             }finally{work.busy=false;}
         }
     }

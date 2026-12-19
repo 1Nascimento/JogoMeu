@@ -11,7 +11,10 @@ namespace MeltAntarctica
     // quiet world costs nothing. Ice keeps its own support and fragment rules; moving snow never counts as removal.
     public sealed partial class VolumeWorld
     {
-        public const float SnowStep=.05f,MinSnow=.002f,BindingIce=.02f,MinSlide=.25f;public const int DisturbReach=2;public int snowCellsPerPass=3000,maxSnowPasses=3;
+        public const float SnowStep=.05f,MinSnow=.002f,BindingIce=.02f,MinSlide=.25f;public const int DisturbReach=2;
+        // Snow without anything under it always drops straight down so it never floats. Sliding down slopes is
+        // off by default: the game wants clean cavities, not avalanches.
+        public bool snowSliding=false;public int snowCellsPerPass=3000,maxSnowPasses=3;
         readonly HashSet<int> snowAwake=new HashSet<int>();
         // How far a disturbance still spreads from each awake cell: a removal starts at DisturbReach, each slide it
         // causes passes on one less, and snow that only fell keeps what it had. Zero means fall only, never slide.
@@ -62,13 +65,13 @@ namespace MeltAntarctica
             // Disturbed and resting on something: slide off any side where the ground drops away steeply, that is an
             // empty cell beside and a mostly empty one below it. Partly filled surface cells on gentle natural slopes
             // do not pass this test, so they keep their shape.
-            if(reach>0&&snow>=MinSlide&&g.y>0){
+            if(snowSliding&&reach>0&&snow>=MinSlide&&g.y>0){
                 int start=(g.x*7+g.z*13+g.y)&3,open=0;float[] rooms=slideRooms;
                 for(int k=0;k<4;k++){int i=(start+k)&3,x=g.x+lateralX[i],z=g.z+lateralZ[i];rooms[i]=0;if(!Valid(x,g.y,z))continue;if(Capacity(x,g.y,z)<.5f||Get(x,g.y,z).Total>.05f)continue;var below=Get(x,g.y-1,z);if(below.Total>.5f)continue;float r=Room(x,g.y-1,z);if(r>MinSnow){rooms[i]=r;open++;}}
                 if(open>0){wakeReach=reach-1;float share=snow/open;for(int k=0;k<4&&snow>MinSnow;k++){int i=(start+k)&3;if(rooms[i]<=0)continue;float m=Mathf.Min(share,rooms[i]);Transfer(id,Id(g.x+lateralX[i],g.y-1,g.z+lateralZ[i]),m,reach);snow-=m;moved+=m;}}
             }
             wakeReach=DisturbReach;
-            if(moved>0){snowMovedCells++;snowMovedVolume+=moved;if(snow>MinSnow){snowAwake.Add(id);if(reach>0)snowReach[id]=reach;}if(moved>.15f&&snowBursts.Count<48)snowBursts.Add(Center(id));}
+            if(moved>0){snowMovedCells++;snowMovedVolume+=moved;if(snow>MinSnow){snowAwake.Add(id);if(reach>0)snowReach[id]=reach;}if(snowSliding&&moved>.15f&&snowBursts.Count<48)snowBursts.Add(Center(id));}
         }
         readonly float[] slideRooms=new float[4];
         // Moving snow carries its disturbance along, so a sliding clump keeps going until it finds a resting place.
