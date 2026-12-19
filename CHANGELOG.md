@@ -8,6 +8,8 @@ A neve virou uma camada clara sobre o gelo: na parede da cavidade aparece a faix
 
 Ajuste: o calor de cada equipamento (ferramenta do jogador, drones, canhões, exoesqueleto) agora derrete de fora para dentro: só a superfície que o feixe alcança perde massa, com mais força nas faces voltadas para ele, e cada célula encolhe aos poucos. Antes o interior escondido era esvaziado junto e depois partes inteiras sumiam de uma vez. A malha em volta do ponto aquecido é refeita inteira, dez vezes por segundo, em vez de pedaço por pedaço, e a superfície fica molhada e brilhante em volta do feixe.
 
+Ajuste: o gelo agora derrete só onde o fogo ou o ar quente passa, acompanhando o feixe a cada frame. A malha em volta de cada ponto aquecido (as duas mãos do exoesqueleto, o lança-chamas, máquinas) é refeita em threads paralelas e trocada inteira de uma vez, sem atraso e sem frestas entre pedaços. O gelo cortado não se solta mais em placas flutuantes; quebras estruturais ficam desligadas por padrão, como as avalanches. O custo por frame com o lança-chamas caiu pela metade.
+
 O deslizamento granular da neve e os desabamentos estruturais do gelo ficaram desligados por padrão (o código continua, atrás das opções `snowSliding` e `structuralCollapse`). A neve sem nada embaixo ainda cai reto, para nunca flutuar. Um teste novo derrete terreno plano e encosta de montanha e confere a profundidade ao longo do tempo, a ausência de migalhas, a colisão e o material mostrado.
 
 ## Física do gelo

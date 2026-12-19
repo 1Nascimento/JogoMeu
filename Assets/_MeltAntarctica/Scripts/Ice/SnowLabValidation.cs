@@ -87,7 +87,7 @@ namespace MeltAntarctica
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
         public IEnumerator SnowLabScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;v.snowSliding=true;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
             int f=Mathf.CeilToInt(v.GroundHeight(38,17));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(38,f+9,1);var look=Cell(38,f+3,17);

@@ -20,7 +20,12 @@ namespace MeltAntarctica
         // chunks under it have been rebuilt through the normal budget (those chunks go first). Rebuilding them all
         // at once used to cost a visible hitch every time a block came to rest.
         sealed class Lingering{public Body body;public readonly HashSet<Vector3Int> chunks=new HashSet<Vector3Int>();public float since;}
-        readonly List<Vector3Int> heatChunks=new List<Vector3Int>();int heatRevision;float nextHeatRefresh;
+        public static long BuildTicks,ColliderTicks;public static int RebuildCount;
+        readonly List<Vector3Int> heatChunks=new List<Vector3Int>();readonly List<VolumeSurfaceNets.Job> group=new List<VolumeSurfaceNets.Job>();readonly HashSet<Vector3Int> pending=new HashSet<Vector3Int>();
+        bool GroupDone(){foreach(var j in group)if(!j.done)return false;return true;}
+        public static int GroupRefreshes;public static long PrepareTicks;
+        void FinishGroup(){GroupRefreshes++;foreach(var j in group){while(!j.done)System.Threading.Thread.Yield();}foreach(var j in group)ApplyChunk(j);group.Clear();pending.Clear();}
+
         readonly List<Lingering> lingering=new List<Lingering>();readonly List<Vector3Int> priorityChunks=new List<Vector3Int>();
         readonly Queue<Vector3Int> rebuildQueue=new Queue<Vector3Int>();readonly HashSet<Vector3Int> queuedChunks=new HashSet<Vector3Int>();
         public Mesh FirstMesh {get{foreach(var tile in tiles.Values)if(tile.mesh!=null&&tile.mesh.vertexCount>0)return tile.mesh;return null;}}
@@ -50,14 +55,21 @@ namespace MeltAntarctica
         }
         void Rebuild(Vector3Int chunk)
         {
-            if(chunk.x<0||chunk.x>=24||chunk.z<0||chunk.z>=24||chunk.y<0||chunk.y>=9)return;
-            var start=chunk*VolumeWorld.Chunk;int sx=8,sy=8,sz=8;if(chunk.y==0){start.y--;sy++;}if(chunk.x==0){start.x--;sx++;}if(chunk.z==0){start.z--;sz++;}
+            if(!ValidChunk(chunk))return;
+            long t0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(chunk);VolumeSurfaceNets.Compute(job);BuildTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;ApplyChunk(job);
+        }
+        static bool ValidChunk(Vector3Int chunk)=>chunk.x>=0&&chunk.x<24&&chunk.z>=0&&chunk.z<24&&chunk.y>=0&&chunk.y<9;
+        static void ChunkBox(Vector3Int chunk,out Vector3Int start,out int sx,out int sy,out int sz){start=chunk*VolumeWorld.Chunk;sx=8;sy=8;sz=8;if(chunk.y==0){start.y--;sy++;}if(chunk.x==0){start.x--;sx++;}if(chunk.z==0){start.z--;sz++;}}
+        VolumeSurfaceNets.Job PrepareChunk(Vector3Int chunk){ChunkBox(chunk,out var start,out int sx,out int sy,out int sz);var job=VolumeSurfaceNets.Prepare(volume,start,sx,sy,sz,null,default);job.chunk=chunk;return job;}
+        void ApplyChunk(VolumeSurfaceNets.Job job)
+        {
+            var chunk=job.chunk;ChunkBox(chunk,out var start,out int sx,out int sy,out int sz);
             tiles.TryGetValue(chunk,out var tile);if(tile!=null)tile.collider.sharedMesh=null;
-            var mesh=VolumeMesher.Build(volume,start,sx,sy,sz,null,default,tile?.mesh);
+            long t1=System.Diagnostics.Stopwatch.GetTimestamp();var mesh=VolumeSurfaceNets.Apply(job,tile?.mesh);RebuildCount++;
             if(tile==null){
                 if(mesh.vertexCount==0){Destroy(mesh);return;}var go=new GameObject("Frozen volume chunk "+chunk);go.transform.SetParent(transform,false);go.AddComponent<MeltableVolume>();tile=new Tile{go=go,collider=go.AddComponent<MeshCollider>()};go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;tiles[chunk]=tile;
             }
-            tile.collider.sharedMesh=null;if(tile.mesh!=null&&tile.mesh!=mesh)Destroy(tile.mesh);tile.mesh=mesh;tile.go.GetComponent<MeshFilter>().sharedMesh=mesh;tile.collider.sharedMesh=mesh.vertexCount==0?null:mesh;MeshRevision++;CollisionRevision=MeshRevision;
+            tile.collider.sharedMesh=null;if(tile.mesh!=null&&tile.mesh!=mesh)Destroy(tile.mesh);tile.mesh=mesh;tile.go.GetComponent<MeshFilter>().sharedMesh=mesh;tile.collider.sharedMesh=mesh.vertexCount==0?null:mesh;ColliderTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t1;MeshRevision++;CollisionRevision=MeshRevision;
             tile.revision=MeshRevision;
             CollisionChanged?.Invoke(new Bounds(new Vector3(IceLandscape.MinX+start.x+sx*.5f,start.y+sy*.5f,IceLandscape.Front+start.z+sz*.5f),new Vector3(sx+1,sy+1,sz+1)));
         }
@@ -83,16 +95,23 @@ namespace MeltAntarctica
             volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
-            // The area being melted is rebuilt as one piece, ten times a second, so a cavity deepens smoothly instead
-            // of neighbouring chunks catching up one after another (which looked like parts of the ice vanishing).
-            if(!force&&volume.HeatRevision!=heatRevision&&Time.unscaledTime>=nextHeatRefresh){
-                heatRevision=volume.HeatRevision;nextHeatRefresh=Time.unscaledTime+.1f;float reach=volume.LastHeatRadius+5;
-                var lo=new Vector3(volume.LastHeat.x-reach,volume.LastHeat.y-reach,volume.LastHeat.z-reach);var hi=new Vector3(volume.LastHeat.x+reach,volume.LastHeat.y+reach,volume.LastHeat.z+reach);
-                int rebuilt=0;var nearScratch=heatChunks;nearScratch.Clear();foreach(var c in volume.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);if(min.x>hi.x||min.x+8<lo.x||min.y>hi.y||min.y+8<lo.y||min.z>hi.z||min.z+8<lo.z)continue;nearScratch.Add(c);}
-                foreach(var c in nearScratch){if(rebuilt>=8||(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=10)break;volume.dirty.Remove(c);queuedChunks.Remove(c);Rebuild(c);rebuilt++;}
+            // The area being worked (every heated point: both exosuit palms, a flame, machines) and any small local
+            // change are rebuilt on worker threads and swapped in together, normally on the next frame. The surface
+            // follows the heat without delay, neighbouring chunks never disagree (which left gaps), and the cost
+            // stays off the main thread.
+            if(group.Count>0&&(force||GroupDone())){FinishGroup();}
+            if(!force&&group.Count==0){
+                // Only chunks whose own surface the heat can change: within the brush plus the ~3 cells a chunk's
+                // mesh reads beyond its edge. Chunks dirtied further out only by that margin follow in the queue.
+                var pick=heatChunks;pick.Clear();
+                foreach(var c in volume.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);
+                    foreach(var s in volume.heatSpots){float reach=s.w+.75f+3;float dx=Mathf.Max(0,Mathf.Max(min.x-s.x,s.x-min.x-8)),dy=Mathf.Max(0,Mathf.Max(min.y-s.y,s.y-min.y-8)),dz=Mathf.Max(0,Mathf.Max(min.z-s.z,s.z-min.z-8));if(dx*dx+dy*dy+dz*dz>reach*reach)continue;pick.Add(c);break;}}
+                volume.heatSpots.Clear();
+                for(int i=0;i<pick.Count&&i<24;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);System.Threading.Tasks.Task.Run(()=>VolumeSurfaceNets.Compute(job));}
             }
-            for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
-            while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
+            if(force)volume.heatSpots.Clear();
+            for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(pending.Contains(c)){i++;continue;}if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
+            while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(pending.Contains(c))continue;if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
             var alive=aliveScratch;alive.Clear();var empty=emptyScratch;empty.Clear();
             foreach(var f in volume.fragments){if(f.cells.Count==0){empty.Add(f);continue;}alive.Add(f.id);if(!bodies.TryGetValue(f.id,out var b)){
                     var go=new GameObject("Detached frozen mass "+f.id);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation(f.position,f.rotation);go.AddComponent<MeltableVolume>();go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;var rb=go.AddComponent<Rigidbody>();rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.Discrete;rb.linearDamping=.15f;rb.angularDamping=.65f;rb.sleepThreshold=.05f;b=new Body{go=go,rb=rb};RememberLocalCollisions(b,f);bodies[f.id]=b;
@@ -130,6 +149,6 @@ namespace MeltAntarctica
         {
             float closest=range+1;foreach(var hit in Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore))if(hit.collider.GetComponentInParent<MeltableVolume>()==null){var robot=hit.collider.GetComponentInParent<AutomationActor>();if(robot!=null&&hit.collider.bounds.Contains(origin))continue;closest=Mathf.Min(closest,hit.distance);}return closest;
         }
-        void OnDestroy(){foreach(var t in tiles.Values)if(t.mesh!=null)Destroy(t.mesh);foreach(var b in bodies.Values)if(b.mesh!=null)Destroy(b.mesh);if(floor!=null)Destroy(floor);if(gate!=null)Destroy(gate);if(rockEdge!=null)Destroy(rockEdge);if(frozen!=null)Destroy(frozen);}
+        void OnDestroy(){foreach(var j in group)while(!j.done)System.Threading.Thread.Yield();group.Clear();pending.Clear();foreach(var t in tiles.Values)if(t.mesh!=null)Destroy(t.mesh);foreach(var b in bodies.Values)if(b.mesh!=null)Destroy(b.mesh);if(floor!=null)Destroy(floor);if(gate!=null)Destroy(gate);if(rockEdge!=null)Destroy(rockEdge);if(frozen!=null)Destroy(frozen);}
     }
 }

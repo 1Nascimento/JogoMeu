@@ -43,7 +43,23 @@ namespace MeltAntarctica
             if(id<0||id>=Count||emptyFixture)return default;var g=Grid(id);int c=g.z*NX+g.x;float low=Mathf.Max(g.y,ground[c]),top=Mathf.Min(g.y+1,tops[c]);if(top<=low)return default;
             float ice=Mathf.Clamp(snowBase[c]-low,0,top-low);return new FrozenMass(ice,Mathf.Max(0,top-low-ice));
         }
-        public FrozenMass Get(int id)=>id<0||id>=Count?default:edits.TryGetValue(id,out var v)?v:Initial(id);
+        // Copies a box of cells into dst (x fastest, then y, then z), column by column: the mesher reads every
+        // cell around a chunk at once, and per-cell Get calls made that the main cost of a rebuild.
+        public void FillMasses(Vector3Int low,int sx,int sy,int sz,FrozenMass[] dst)
+        {
+            for(int z=0;z<sz;z++)for(int x=0;x<sx;x++){
+                int gx=low.x+x,gz=low.z+z;bool column=gx>=0&&gx<NX&&gz>=0&&gz<NZ;int c=column?gz*NX+gx:0;float g=column?ground[c]:0,t=column?tops[c]:0,b=column?snowBase[c]:0;
+                for(int y=0;y<sy;y++){
+                    int gy=low.y+y,i=(z*sy+y)*sx+x;if(!column||gy<0||gy>=NY){dst[i]=default;continue;}int id=(gy*NZ+gz)*NX+gx;
+                    if(edited[id]&&edits.TryGetValue(id,out var e)){dst[i]=e;continue;}
+                    if(emptyFixture){dst[i]=default;continue;}
+                    float lo=Mathf.Max(gy,g),hi=Mathf.Min(gy+1,t);if(hi<=lo){dst[i]=default;continue;}float ice=Mathf.Clamp(b-lo,0,hi-lo);dst[i]=new FrozenMass(ice,Mathf.Max(0,hi-lo-ice));
+                }
+            }
+        }
+        // One flag per cell says whether it has an edit, so the untouched majority skips the dictionary lookup.
+        readonly bool[] edited=new bool[Count];
+        public FrozenMass Get(int id)=>id<0||id>=Count?default:edited[id]&&edits.TryGetValue(id,out var v)?v:Initial(id);
         public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
         public const float MinRemainder=.04f,SmallDebris=1.5f,AirDensity=.35f;
         // Loose deposits and fragments: any mass stays visible so thin layers can be seen and hit.
@@ -65,7 +81,7 @@ namespace MeltAntarctica
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
-            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;revision++;Mark(id);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;Mark(id);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
@@ -177,7 +193,7 @@ namespace MeltAntarctica
             }return true;
         }
         // Where heat was last applied to the terrain, so the mesh there is refreshed together, not chunk by chunk.
-        public Vector3 LastHeat;public float LastHeatRadius;public int HeatRevision;
+        public readonly List<Vector4> heatSpots=new List<Vector4>();
         public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,Func<Vector3,bool> workMask=null)
         {
             if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
@@ -196,7 +212,7 @@ namespace MeltAntarctica
                 float along=Vector3.Dot(point-hit,dir);weight*=Mathf.Clamp01(1-Mathf.Max(0,along-.35f)/1.4f);
                 if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
             }
-            if(fragment==null){LastHeat=hit;LastHeatRadius=radius;HeatRevision++;}
+            if(fragment==null&&heatSpots.Count<32)heatSpots.Add(new Vector4(hit.x,hit.y,hit.z,radius));
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
         }
         bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
@@ -209,7 +225,9 @@ namespace MeltAntarctica
                 if(supportStack==null){
                     if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;
                     // Loose snow is granular: it falls and slides cell by cell instead of breaking off as a body.
-                    if(mass.ice<=0){WakeSnow(supportSeed);continue;}checkingSnow=false;
+                    if(mass.ice<=0){WakeSnow(supportSeed);continue;}
+                    // Without structural breaks, ice only changes where heat reaches it: a cut-off piece stays put.
+                    if(!structuralCollapse)continue;checkingSnow=false;
                     supportVisited=new HashSet<int>{supportSeed};supportStack=new Stack<int>();supportStack.Push(supportSeed);
                 }
                 bool anchored=false;
@@ -269,7 +287,7 @@ namespace MeltAntarctica
         public float CellRemaining(int cell)=>initialByCell[cell]<=0?0:Mathf.Clamp01(1-(float)(removedByCell[cell]/initialByCell[cell]));
         public string Encode(){if(cacheRevision!=revision){cache=VolumeCodec.Encode(edits);cacheRevision=revision;}return cache??VolumeCodec.Encode(edits);}
         public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.snow>MinSnow&&HangingSnow(change.Key))snowAwake.Add(change.Key);foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
-        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key))Mark(p.Key);foreach(var p in incoming)if(!edits.TryGetValue(p.Key,out var old)||old.ice!=p.Value.ice||old.snow!=p.Value.snow)Mark(p.Key);edits.Clear();foreach(var p in incoming)edits[p.Key]=p.Value;revision=incomingRevision;}
+        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key))Mark(p.Key);foreach(var p in incoming)if(!edits.TryGetValue(p.Key,out var old)||old.ice!=p.Value.ice||old.snow!=p.Value.snow)Mark(p.Key);foreach(var p in edits)edited[p.Key]=false;edits.Clear();foreach(var p in incoming){edits[p.Key]=p.Value;if(p.Key>=0&&p.Key<Count)edited[p.Key]=true;}revision=incomingRevision;}
         public IEnumerable<Vector3Int> InitialChunks(){if(emptyFixture){foreach(var c in dirty)yield return c;yield break;}for(int z=0;z<NZ;z+=Chunk)for(int x=0;x<NX;x+=Chunk){float lo=100,hi=0;for(int dz=0;dz<=Chunk;dz++)for(int dx=0;dx<=Chunk;dx++){int gx=Mathf.Min(NX-1,x+dx),gz=Mathf.Min(NZ-1,z+dz);float h=tops[gz*NX+gx];lo=Mathf.Min(lo,h);hi=Mathf.Max(hi,h);}int bottom=x==0||z==0||x==NX-Chunk||z==NZ-Chunk?0:Mathf.Max(0,Mathf.FloorToInt(lo/Chunk)-1);for(int y=bottom;y<=Mathf.Min(NY/Chunk-1,Mathf.CeilToInt(hi/Chunk));y++)yield return new Vector3Int(x/Chunk,y,z/Chunk);}}
     }
 }

@@ -10,7 +10,7 @@ namespace MeltAntarctica.Tests
         static ToolSpec Fast=>new ToolSpec("fixture","fixture",0,10000000,10,1,1);
         [UnityTest] public IEnumerator RuntimeChunksAndDetachedMassUseSavedLayerArtwork()
         {
-            var g=new Expedition();var v=new VolumeWorld(new ThermalRules(),true);g.state.volume=v;g.state.secondRegion=true;
+            var g=new Expedition();var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};g.state.volume=v;g.state.secondRegion=true;
             for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);
             for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=4;y<=6;y++)v.Set(VolumeWorld.Id(x,y,z),y==6?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var world=new GameObject("Layer artwork integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
@@ -102,7 +102,7 @@ namespace MeltAntarctica.Tests
         }
         [UnityTest]public IEnumerator DetachedFragmentFallsThenMeltsAtNewPosition()
         {
-            var g=new Expedition();var volume=new VolumeWorld(new ThermalRules(),true);g.state.volume=volume;g.state.secondRegion=true;
+            var g=new Expedition();var volume=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};g.state.volume=volume;g.state.secondRegion=true;
             for(int y=0;y<5;y++)volume.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);
             for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=5;y<=7;y++)volume.Set(VolumeWorld.Id(x,y,z),y==7?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var world=new GameObject("Fragment physics integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;

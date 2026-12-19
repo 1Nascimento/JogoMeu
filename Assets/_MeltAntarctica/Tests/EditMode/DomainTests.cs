@@ -6,7 +6,8 @@ namespace MeltAntarctica.Tests
 {
     public class DomainTests
     {
-        static VolumeWorld Empty()=>new VolumeWorld(new ThermalRules(),true);
+        // Break-off tests opt into structural breaks, which the game keeps off.
+        static VolumeWorld Empty()=>new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};
         [Test] public void SurfaceMaterialDataMatchesMassWithoutChangingGeometry()
         {
             var v=Empty();int id=VolumeWorld.Id(10,3,10);v.Set(id,new FrozenMass(.75f,.25f),false);
@@ -23,6 +24,7 @@ namespace MeltAntarctica.Tests
         }
         [Test]public void SnowRevealsIceAtFourTimesThermalCost(){var v=Empty();int id=VolumeWorld.Id(8,2,8);v.Set(id,new FrozenMass(.5f,.5f));v.MeltCell(id,3);Assert.AreEqual(0,v.Get(id).snow,.00001f);Assert.AreEqual(.5f,v.Get(id).ice,.00001f);v.MeltCell(id,3);Assert.AreEqual(.375f,v.Get(id).ice,.00001f);}
         [Test]public void ThermalDoseIsIndependentOfSubdivision(){var a=Empty();var b=Empty();int id=VolumeWorld.Id(8,2,8);a.Set(id,new FrozenMass(1,0));b.Set(id,new FrozenMass(1,0));a.MeltCell(id,12);for(int i=0;i<100;i++)b.MeltCell(id,.12f);Assert.AreEqual(a.Get(id).ice,b.Get(id).ice,.00001f);}
+        [Test]public void WithoutStructuralBreaksIceOnlyChangesWhereHeated(){var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<=3;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);for(int x=9;x<=20;x++)v.Set(VolumeWorld.Id(x,3,8),new FrozenMass(1,0),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);for(int i=0;i<10;i++){v.ProcessSupport();v.ProcessStructure();}Assert.AreEqual(0,v.fragments.Count,"Nothing breaks off");for(int x=9;x<=20;x++)Assert.AreEqual(1,v.Get(VolumeWorld.Id(x,3,8)).ice,"Unheated ice stays exactly where it was");}
         [Test]public void HeatStaysInsideTheBrushAroundTheHit(){var v=Empty();int front=VolumeWorld.Id(8,2,10),back=VolumeWorld.Id(8,2,15);for(int z=10;z<=15;z++)v.Set(VolumeWorld.Id(8,2,z),new FrozenMass(1,0));v.Heat(VolumeWorld.Center(VolumeWorld.Id(8,2,7)),Vector3.forward,8,3,3,true);Assert.Less(v.Get(front).ice,1);Assert.AreEqual(1,v.Get(back).ice,"Ice beyond the brush reach is untouched");Assert.AreEqual(1,v.Get(VolumeWorld.Id(8,2,12)).ice,"Heat works from the surface in: covered ice is not melted unseen");}
         [Test]public void RangeAndSolidObstacleAreRespected(){var v=Empty();int id=VolumeWorld.Id(8,2,10);v.Set(id,new FrozenMass(1,0));Vector3 origin=VolumeWorld.Center(VolumeWorld.Id(8,2,7));Assert.AreEqual(0,v.Heat(origin,Vector3.forward,1,3,10,true));Assert.AreEqual(0,v.Heat(origin,Vector3.forward,8,3,10,true,(o,d,r)=>1));Assert.AreEqual(1,v.Get(id).ice);}
         [Test]public void BaseRemovalNeverErasesRemoteTop(){var v=Empty();for(int y=0;y<12;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);Assert.AreEqual(1,v.Get(VolumeWorld.Id(8,11,8)).ice);}
@@ -50,7 +52,7 @@ namespace MeltAntarctica.Tests
         }
         [Test]public void SaveRestoresFragmentMassPoseAndStaticRemoval()
         {
-            var g=new Expedition();g.AddPlayer(0);int cap=VolumeWorld.Id(90,60,24),stem=VolumeWorld.Id(90,59,24);g.state.volume.Set(cap,new FrozenMass(.75f,.25f),false);g.state.volume.Set(stem,new FrozenMass(1,0),false);g.state.volume.Set(VolumeWorld.Id(91,60,24),new FrozenMass(1,0),false);g.state.volume.MeltCell(stem,100);g.state.volume.ProcessSupport();var f=g.state.volume.fragments[0];f.position+=Vector3.down*2;
+            var g=new Expedition();g.AddPlayer(0);g.state.volume.structuralCollapse=true;int cap=VolumeWorld.Id(90,60,24),stem=VolumeWorld.Id(90,59,24);g.state.volume.Set(cap,new FrozenMass(.75f,.25f),false);g.state.volume.Set(stem,new FrozenMass(1,0),false);g.state.volume.Set(VolumeWorld.Id(91,60,24),new FrozenMass(1,0),false);g.state.volume.MeltCell(stem,100);g.state.volume.ProcessSupport();var f=g.state.volume.fragments[0];f.position+=Vector3.down*2;
             string path=Path.Combine(Path.GetTempPath(),"MeltVolumeTests",Guid.NewGuid()+".json");SaveStore.Write(path,g.state);var restored=SaveStore.Read(path);Assert.IsNotNull(restored);Assert.AreEqual(f.position,restored.volume.fragments[0].position);Assert.AreEqual(f.Mass,restored.volume.fragments[0].Mass);Assert.AreEqual(0,restored.volume.Get(cap).Total);File.Delete(path);
         }
         [Test]public void SideSnowIsNotLeftFloatingWhenCoreDetaches(){var v=Beam();int snow=VolumeWorld.Id(20,3,9);v.Set(snow,new FrozenMass(0,1),false);v.MeltCell(VolumeWorld.Id(8,1,8),24);for(int i=0;i<200;i++){v.ProcessSupport();v.ProcessSnow(VolumeWorld.SnowStep);}Assert.AreEqual(0,v.Get(snow).Total,"Side snow falls instead of floating");double total=0;foreach(var e in v.edits)total+=e.Value.snow;foreach(var f in v.fragments)foreach(var c in f.cells.Values)total+=c.snow;Assert.AreEqual(1,total,1e-4,"Snow is conserved");Assert.AreEqual(1,v.removedByRegion[0]);}
