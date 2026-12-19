@@ -118,7 +118,7 @@ namespace MeltAntarctica
         public static GameObject Build(MachineKind kind,int bend=0)
         {
             var root=new GameObject("Polar automation "+kind);
-            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else if(kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone)Drone(root.transform,kind==MachineKind.AdvancedThermalDrone);else if(kind==MachineKind.DroneStation)DroneStation(root.transform);else Robot(root.transform,kind);
+            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else if(kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone)Drone(root.transform,kind==MachineKind.AdvancedThermalDrone);else if(kind==MachineKind.DroneStation)DroneStation(root.transform);else if(kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon)Cannon(root.transform,kind==MachineKind.AdvancedThermalCannon);else Robot(root.transform,kind);
             IndustrialArt.Batch(root.transform);return root;
         }
         public static GameObject Cargo(Transform parent){var g=Hull("Conveyed glacial batch",parent,Vector3.zero,new[]{new Vector4(-.27f,.28f,.3f,0),new Vector4(-.12f,.48f,.4f,.05f),new Vector4(.13f,.44f,.36f,.02f),new Vector4(.25f,.23f,.24f,-.03f)},Finish("Ice"));return g;}

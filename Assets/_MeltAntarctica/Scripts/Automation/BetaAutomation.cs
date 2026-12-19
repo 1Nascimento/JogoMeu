@@ -8,7 +8,24 @@ namespace MeltAntarctica
     {
         int shopPage,placementId,areaMachineId,autoSelected,selectedPlant,selectedBelt,previewConnection,previewBend;float previewYaw,markRadius=4,nextManual;
         GameObject placementGhost;Material ghostMaterial;LineRenderer markRing;AutomationEngine previewEngine;Vector2 autoScroll;Vector3 previewPosition;bool previewValid;string placementReason="";
-        bool automationDiagnostic;
+        bool automationDiagnostic;float nextCannonAim;
+        MachineState OperatedCannon(){var data=session?.snapshot?.automation;if(data==null)return null;foreach(var m in data.machines)if(m.IsCannon&&!m.packed&&m.operatorSlot==session.localId+1)return m;return null;}
+        // Manual cannon control: the barrel converges on the point under the crosshair. Returns true while operating,
+        // so the hand tool stays idle.
+        bool CannonInput(bool fire)
+        {
+            var keyboard=Keyboard.current;var data=session?.snapshot?.automation;if(keyboard==null||data==null||view==null)return false;var gun=OperatedCannon();
+            if(panel==""&&!AutomationBusy&&!automationDiagnostic&&keyboard.gKey.wasPressedThisFrame){
+                if(gun!=null)session.Send(new Command{kind="auto/operate",value=gun.id});
+                else{var hit=AimedMachine();var aimed=hit==null?null:data.Find(hit.id);if(aimed==null||!aimed.IsCannon){float best=4;foreach(var m in data.machines)if(m.IsCannon&&!m.packed){float d=Vector3.Distance(body.transform.position,m.position);if(d<best){best=d;aimed=m;}}}
+                    if(aimed!=null&&aimed.IsCannon){session.Send(new Command{kind="auto/operate",value=aimed.id});PlayClick();}}
+            }
+            if(gun==null)return false;
+            if(Time.unscaledTime>=nextCannonAim){nextCannonAim=Time.unscaledTime+.05f;float range=data.rules.specs[(int)gun.kind].range;
+                Vector3 point=session.snapshot.volume!=null&&session.snapshot.volume.Trace(view.transform.position,view.transform.forward,range+8,out var hit,out _)?hit:view.transform.position+view.transform.forward*range;
+                var aim=point-AutomationEngine.Pivot(gun);session.Send(new Command{kind="auto/aim",value=gun.id,yaw=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg,pitch=Mathf.Atan2(aim.y,new Vector2(aim.x,aim.z).magnitude)*Mathf.Rad2Deg,heat=fire&&panel==""});}
+            return true;
+        }
         bool AutomationBusy=>placementId!=0||areaMachineId!=0;
         void ConfigureAutomation(){var previewGame=session.IsHost?session.authority:new Expedition();if(!session.IsHost)previewGame.state=session.snapshot;previewEngine=previewGame.Automation;world.automation.Bind(previewEngine);}
         void CancelAutomationPlacement(){placementId=areaMachineId=0;if(placementGhost!=null)Destroy(placementGhost);if(ghostMaterial!=null)Destroy(ghostMaterial);if(markRing!=null){Destroy(markRing.sharedMaterial);Destroy(markRing.gameObject);}placementGhost=null;ghostMaterial=null;markRing=null;}
@@ -50,7 +67,8 @@ namespace MeltAntarctica
         {
             if(Me==null||panel!="")return;
             if(AutomationBusy){Box(new Rect(405,595,835,105),new Color(.025f,.065f,.1f,.96f));Label(425,607,795,placementReason);Label(425,655,795,placementId!=0?"Clique: confirmar · Q: girar · roda do mouse: curva da esteira · Esc: cancelar":"Clique: marcar área · roda do mouse: ajustar raio · Esc: cancelar",small);}
-            else {var actor=AimedMachine();if(actor!=null){var m=session.snapshot.automation?.Find(actor.id);if(m!=null){Box(new Rect(430,560,610,60),new Color(.025f,.065f,.1f,.92f));Label(445,572,580,"[E] "+m.message+"  ·  #"+m.id,small);}}
+            else if(OperatedCannon() is MachineState gun){Box(new Rect(405,600,835,90),new Color(.12f,.05f,.1f,.94f));Label(425,610,795,"CANHÃO TÉRMICO #"+gun.id+" · "+gun.message);Label(425,650,795,"Mire com a câmera · clique: disparar · G: liberar controle · consumo "+gun.consumedKW.ToString("F0")+" kW",small);}
+            else {var actor=AimedMachine();if(actor!=null){var m=session.snapshot.automation?.Find(actor.id);if(m!=null){Box(new Rect(430,560,610,60),new Color(.025f,.065f,.1f,.92f));Label(445,572,580,(m.IsCannon?"[G] operar  [E] ":"[E] ")+m.message+"  ·  #"+m.id,small);}}
                 Label(420,688,820,"B · gestão glacial   |   F · coletar gelo à mão   |   gelo transportado: "+Me.iceCargo.ToString("F2")+" m³",small);
             }
         }
@@ -60,7 +78,7 @@ namespace MeltAntarctica
             var data=session?.snapshot?.automation;if(data==null||Me==null)return;var worker=Me;
             if(panel=="autoshop"){
                 Label(420,126,600,"AUTOMAÇÃO GLACIAL",heading);bool here=CentralLayout.CanUse(worker.position,CentralStation.Shop);
-                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*115;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
+                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,19,20}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*112;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);if(i==19||i==20)Label(x+76,y+24,275,i==19?"Somente manual":"Manual ou automático",small);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
                 if(Button(420,540,350,"Pagina anterior"))shopPage=(shopPage+5)%6;if(Button(800,540,350,"Proxima pagina"))shopPage=(shopPage+1)%6; Label(420,575,710,here?"Compra vira item no inventário. Posicione sobre rocha firme; não há energia ou gelo infinitos.":"Compre no balcão de equipamentos dentro da central.",small);
                 if(Button(420,620,730,"Inventário e operação da rede glacial"))panel="automation";return;
             }
@@ -100,6 +118,13 @@ namespace MeltAntarctica
                     if(Button(705,510,210,"Associar"))session.Send(new Command{kind="auto/link",value=machine.id,target=selectedPlant});
                     if(Button(930,510,230,"Marcar limpeza"))OpenAutomationMap(machine.id,true);
                     Label(705,558,450,"Voa sobre o relevo e derrete de cima para baixo. Gera dinheiro e progresso, não gelo.",small);
+                }
+                if(machine.IsCannon){
+                    var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);bool advancedCannon=machine.kind==MachineKind.AdvancedThermalCannon;
+                    if(Button(705,416,450,"Energia da usina: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});
+                    GUI.enabled=near;if(Button(705,461,450,machine.operatorSlot==worker.id+1?"Liberar controle":machine.operatorSlot>0?"Em uso pelo operador "+machine.operatorSlot:"Operar manualmente · G"))session.Send(new Command{kind="auto/operate",value=machine.id});GUI.enabled=owner;
+                    if(advancedCannon){if(Button(705,510,210,machine.autoMode?"Modo: automático":"Modo: manual"))session.Send(new Command{kind="auto/cannonMode",value=machine.id});if(Button(930,510,230,"Marcar área"))OpenAutomationMap(machine.id,true);}
+                    Label(705,558,450,(advancedCannon?"Automático: limpa a área marcada (alcance "+s.range.ToString("F0")+" m) com o excedente da usina. ":"Somente manual: aproxime-se e pressione G. ")+"Gera dinheiro e progresso, não gelo.",small);
                 }
                 if(machine.IsDroneStation){
                     var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);

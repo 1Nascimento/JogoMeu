@@ -19,7 +19,7 @@ namespace MeltAntarctica
             if(sceneClear!=null&&!sceneClear(from,to,radius,id))return false;
             for(int i=0;i<=3;i++){Vector3 p=Vector3.Lerp(from,to,i/3f);if(CentralLayout.Contains(p+Vector3.up))return false;
                 foreach(var m in State.machines)if(!m.packed&&m.id!=id&&!m.IsRobot){
-                    if((m.IsPlant||m.IsDroneStation||m.IsWater&&m.kind!=MachineKind.Pipe)&&FlatDistance(p,m.position)<Spec(m).radius+radius)return false;
+                    if((m.IsPlant||m.IsDroneStation||m.IsCannon||m.IsWater&&m.kind!=MachineKind.Pipe)&&FlatDistance(p,m.position)<Spec(m).radius+radius)return false;
                     if(m.kind==MachineKind.Pipe)for(int j=0;j<=10;j++)if(FlatDistance(p,m.Point(new Vector3(0,.62f,-2.5f+j*.5f)))<radius+.16f)return false;
                     if(m.kind==MachineKind.Belt)for(int j=0;j<=10;j++)if(FlatDistance(p,m.Point(AutomationPorts.BeltLocal(j/10f,m.bend)))<radius+.42f)return false;
                 }
@@ -45,26 +45,29 @@ namespace MeltAntarctica
                 Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;game.state.volume.heatingPlayer=w.id;
                 var removed=game.state.volume.Extract(origin,dir,3,State.rules.manualEffort*.2f,(float)(State.rules.manualCargo-w.iceCargo),game.state.secondRegion,game.HeatObstacle);if(removed.Total<=0)return false;w.iceCargo+=removed.ice;w.energy-=1;State.extractedIce+=removed.ice;State.discardedSnow+=removed.snow;game.RefreshVolumeProgress();return true;
             }
+            // Any crew member may operate a cannon; ownership still governs configuration.
+            if(c.kind=="auto/operate"||c.kind=="auto/aim"){var gun=State.Find(c.value);return gun!=null&&gun.IsCannon&&!gun.packed&&ApplyCannon(w,gun,c);}
             var machine=State.Find(c.value);if(!Own(w,machine))return false;
             if(c.kind=="auto/place"){
                 if(!machine.packed||Vector3.Distance(w.position,c.position)>20||!CanPlace(machine,c.position,c.yaw,c.mode,c.target,out _))return false;
-                machine.position=c.position;machine.yaw=c.yaw;machine.bend=c.mode;machine.next=machine.kind==MachineKind.Belt?c.target:0;machine.packed=false;machine.on=true;Status(machine,MachineMode.Idle,"Pronto");routes.Remove(machine.id);flights.Remove(machine.id);connectionsChanged?.Invoke();return true;
+                machine.position=c.position;machine.yaw=c.yaw;machine.bend=c.mode;machine.next=machine.kind==MachineKind.Belt?c.target:0;machine.packed=false;machine.on=true;if(machine.IsCannon){machine.aimYaw=c.yaw;machine.aimPitch=8;turrets.Remove(machine.id);}Status(machine,MachineMode.Idle,"Pronto");routes.Remove(machine.id);flights.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(c.kind=="auto/pack"){
-                if(machine.packed||!Near(w,machine))return false;machine.packed=true;machine.generatedKW=machine.consumedKW=0;Status(machine,MachineMode.Idle,"No inventário · recursos preservados");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
+                if(machine.packed||!Near(w,machine))return false;machine.packed=true;machine.operatorSlot=0;machine.generatedKW=machine.consumedKW=0;Status(machine,MachineMode.Idle,"No inventário · recursos preservados");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(machine.packed)return false;
-            if(c.kind=="auto/taskCancel"&&machine.IsMobile){flights.Remove(machine.id);machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
+            if(c.kind=="auto/taskCancel"&&machine.UsesArea){turrets.Remove(machine.id);flights.Remove(machine.id);machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
             if(c.kind=="auto/toggle"){machine.on=!machine.on;routes.Remove(machine.id);Status(machine,MachineMode.Idle,machine.on?"Pronto":"Pausado");return true;}
             if(machine.IsWater&&ApplyWater(w,machine,c))return true;
             if(c.kind=="auto/link"&&machine.IsDrone)return LinkDrone(w,machine,State.Find(c.target));
-            if(c.kind=="auto/power"&&machine.IsDroneStation){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
+            if(machine.IsCannon&&ApplyCannon(w,machine,c))return true;
+            if(c.kind=="auto/power"&&(machine.IsDroneStation||machine.IsCannon)){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
             if(c.kind=="auto/link"&&machine.IsRobot){
                 var plant=State.Find(c.target);var belt=State.Find(c.secondary);if(plant==null||!plant.IsPlant||plant.packed||!Own(w,plant)||machine.IsBreaker&&(belt==null||belt.kind!=MachineKind.Belt||Root(belt)?.id!=plant.id))return false;
                 machine.plant=plant.id;machine.belt=machine.IsBreaker?belt.id:0;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Associação confirmada");return true;
             }
             if(c.kind=="auto/connect"&&machine.kind==MachineKind.Belt){var next=State.Find(c.target);if(next==null||(!next.AcceptsIce&&next.kind!=MachineKind.Belt)||next.id==machine.id||Vector3.Distance(AutomationPorts.Outlet(machine),AutomationPorts.Inlet(next))>.4f)return false;int old=machine.next;machine.next=next.id;if(Root(machine)==null){machine.next=old;return false;}return true;}
-            if(c.kind=="auto/area"&&machine.IsMobile&&AutomationRules.Good(c.radius,1,40)&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<185&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);flights.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
+            if(c.kind=="auto/area"&&machine.UsesArea&&(!machine.IsCannon||FlatDistance(c.position,machine.position)<=Spec(machine).range)&&AutomationRules.Good(c.radius,1,40)&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<185&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);flights.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
             if(c.kind=="auto/feed"&&machine.IsPlant&&Near(w,machine)){
                 double amount=Math.Min(w.iceCargo,Spec(machine).stock-machine.stock);if(amount<=.00001f)return false;w.iceCargo-=amount;machine.stock+=amount;return true;
             }
@@ -116,7 +119,7 @@ namespace MeltAntarctica
             for(int step=0;step<steps;step++){
                 clock+=dt;poweredBelts.Clear();foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)Power(plant,dt);
                 Conveyors(dt);using(GamePerformance.Water.Auto())WaterTick(dt);foreach(var robot in State.machines)if(robot.IsRobot&&!robot.packed)Robot(robot,dt);
-                foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);UpdateTaskProgress();
+                foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);foreach(var cannon in State.machines)if(cannon.IsCannon&&!cannon.packed)Cannon(cannon,dt);UpdateTaskProgress();
             }
         }
         void Power(MachineState p,float dt)

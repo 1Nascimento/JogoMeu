@@ -11,10 +11,10 @@ namespace MeltAntarctica.Tests
         {
             var g=new Expedition();AutomationDemo.Prepare(g);var a=g.state.automation;
             foreach(MachineKind kind in Enum.GetValues(typeof(MachineKind)))if(MachineState.Retired(kind))Assert.IsFalse(a.machines.Exists(m=>m.kind==kind),"Retired "+kind);else Assert.IsTrue(a.machines.Exists(m=>m.kind==kind&&!m.packed),"Missing "+kind);
-            Assert.AreEqual(2,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(3,a.machines.FindAll(m=>m.IsDrone).Count);Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
+            Assert.AreEqual(2,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(3,a.machines.FindAll(m=>m.IsDrone).Count);Assert.IsTrue(a.machines.Exists(m=>m.kind==MachineKind.AdvancedThermalCannon&&m.autoMode&&m.hasArea));Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
             foreach(var m in a.machines){
                 if(m.kind==MachineKind.Belt)Assert.IsNotNull(g.Automation.Root(m),"Disconnected belt "+m.id);
-                if(m.IsRobot||m.IsWater||m.IsDroneStation)Assert.IsTrue(a.Find(m.plant).IsPlant);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
+                if(m.IsRobot||m.IsWater||m.IsDroneStation||m.IsCannon)Assert.IsTrue(a.Find(m.plant).IsPlant);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
                 if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),7);
                 if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
             }

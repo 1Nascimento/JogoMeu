@@ -247,6 +247,7 @@ namespace MeltAntarctica
             bool active=panel=="";
             if(active)Move(me);
             bool heat=(active&&!AutomationBusy&&Mouse.current!=null&&Mouse.current.leftButton.isPressed)||captureUsing;
+            if(CannonInput(heat))heat=false;
             if(Time.unscaledTime>=nextInput) {
                 nextInput=Time.unscaledTime+.05f;
                 session.Send(new Command {kind="input",position=body.transform.position,yaw=yaw,pitch=pitch,heat=heat,reload=Keyboard.current!=null&&Keyboard.current.rKey.isPressed});

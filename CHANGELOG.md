@@ -1,5 +1,9 @@
 # Histórico
 
+## Canhões térmicos
+
+Novos canhões térmicos básico (somente manual) e avançado (manual ou automático). Qualquer jogador da equipe pode operar um canhão com G: o cano segue a mira da câmera e o clique dispara um feixe que consome energia da usina ligada. Afastar-se libera o controle. O modelo avançado em modo automático limpa sozinho uma área marcada dentro do alcance (70 m), mirando sempre o ponto mais alto visível, e só usa o excedente acima de 25% da usina. O derretimento rende dinheiro e progresso, nunca gelo ou água. O mundo de demonstração tem um canhão de cada tipo.
+
 ## Drones térmicos
 
 Os derretedores terrestres foram substituídos por drones térmicos básico e avançado, com estação de recarga de quatro plataformas ligada a uma usina. Os drones voam acima do relevo e da central, derretem a área marcada de cima para baixo sem sobrepor o trabalho de outros drones, voltam para recarregar e retomam a tarefa; ao terminar, pousam na base. O derretimento rende volume para relatório (dinheiro e progresso), nunca gelo ou água. A estação só usa o excedente acima de 25% do armazenamento da usina, então esteiras e quebradores têm prioridade. Saves antigos devolvem o preço integral dos derretedores terrestres. Protocolo de rede 9.

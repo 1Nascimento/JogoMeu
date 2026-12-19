@@ -97,6 +97,9 @@ namespace MeltAntarctica
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
             Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
             Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
+            // Thermal cannons: the basic one waits for an operator, the advanced one clears its area alone.
+            var manualCannon=Add(MachineKind.ThermalCannon,Floor(-10,25));manualCannon.plant=basic.id;manualCannon.aimPitch=10;
+            var autoCannon=Add(MachineKind.AdvancedThermalCannon,Floor(10,25));autoCannon.plant=advanced.id;autoCannon.aimPitch=10;autoCannon.autoMode=true;autoCannon.area=Floor(8,50);autoCannon.areaRadius=8;autoCannon.hasArea=true;
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;

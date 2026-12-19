@@ -25,7 +25,7 @@ namespace MeltAntarctica
             MapMarkerGroup closest=null;float nearest=20;foreach(var group in mapMarkerLayout.groups){float distance=Vector2.Distance(group.screen,mouse);if(distance<nearest){nearest=distance;closest=group;}}
             if(closest==null)return;
             if(closest.machines.Count>1&&mapView.zoom<16){mapView.centre=new Vector2(closest.world.x,closest.world.z);mapView.targetZoom=Mathf.Min(18,mapView.targetZoom*1.8f);return;}
-            foreach(var m in closest.machines)if(m.IsMobile){mapRobot=m.id;break;}
+            foreach(var m in closest.machines)if(m.UsesArea){mapRobot=m.id;break;}
         }
     }
 }
