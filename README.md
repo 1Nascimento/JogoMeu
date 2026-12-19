@@ -6,6 +6,12 @@ Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares
 
 A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial, estação de neve, venda e aspiradores. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
 
+**Venda de água manual:** aproxime-se do terminal, abra **B**, selecione-o e clique em **Vender lote disponível**. Somente o lote autorizado será vendido; novas entradas ficam armazenadas. Sem autorização de venda, a água permanece armazenada. A demonstração usa a mesma regra.
+
+No reservatório, **Transferir estoque ao terminal conectado** prepara o envio do lote. O botão do terminal **Vender lote disponível** inclui essa água, permitindo uma venda maior que sua capacidade de 2.000 L; a transferência repõe o estoque conforme ele é vendido. [Tráfego da recarga, retomada de trabalho e envio de água](Docs/AutomationTraffic/README.md).
+
+Revisão de desempenho: indicador opcional de FPS/ms nas configurações, atualização de terreno e navegação dividida entre quadros, estoques de água limpa/bruta e total purificado separados, e recarga corrigida para robôs carregados e docas ocupadas. [Funcionamento, medições e limites](Docs/Performance/README.md).
+
 A área jogável usa neve e gelo volumétricos em chunks. O calor abre cavidades e túneis sem baixar uma coluna inteira; volumes de gelo sem conexão com a rocha/base se desprendem, caem e continuam derretíveis. Neve superficial não sustenta o núcleo e acompanha o material solto ou cai como fragmento próprio. Solo e limites fixos permanecem.
 
 O acabamento distingue neve branca/fosca de gelo glacial azul opaco, incluindo cavidades e fragmentos. Ajustes no Inspector, arquivos e capturas reais: [acabamento das camadas](Docs/FrozenSurface/README.md).

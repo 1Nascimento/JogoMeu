@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="17" result="Passed" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:42:41Z" duration="91,3458702">
+  <test-suite type="TestSuite" id="1027" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:42:41Z" duration="91.345870" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1048" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:42:41Z" duration="91.338532" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="4504" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1049" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:42:41Z" duration="91.338102" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1050" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:42:41Z" duration="91.337778" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1028" name="AutomationWorldTests" fullname="MeltAntarctica.Tests.AutomationWorldTests" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:41:53Z" duration="43.005191" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1029" name="DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" fullname="MeltAntarctica.Tests.AutomationWorldTests.DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" methodname="DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="592275331" result="Passed" start-time="2026-12-19 00:41:10Z" end-time="2026-12-19 00:41:28Z" duration="17.923404" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[DEMO_WATER cleanStock=250 purifierCumulative=3853,65674984606
+REFINEMENT_RESULT True links=12/12 produced=7483,68189318454 purified=3853,65674984606 sold=8465,49769643809 groundedRobots=6 reload=True
+]]></output>
+            </test-case>
+            <test-case id="1030" name="HydraulicRoutingRejectsAnActualWallAndUsesTheSameSocketPathAsRendering" fullname="MeltAntarctica.Tests.AutomationWorldTests.HydraulicRoutingRejectsAnActualWallAndUsesTheSameSocketPathAsRendering" methodname="HydraulicRoutingRejectsAnActualWallAndUsesTheSameSocketPathAsRendering" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="1846199197" result="Passed" start-time="2026-12-19 00:41:28Z" end-time="2026-12-19 00:41:28Z" duration="0.026902" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1031" name="MainSceneOperationSurvivesWorldReconstruction" fullname="MeltAntarctica.Tests.AutomationWorldTests.MainSceneOperationSurvivesWorldReconstruction" methodname="MainSceneOperationSurvivesWorldReconstruction" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="1557639711" result="Passed" start-time="2026-12-19 00:41:28Z" end-time="2026-12-19 00:41:46Z" duration="17.948255" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[AUTOMATION_STAGE t=29,0 B=Recarregando fisicamente na usina / 0,00 A=Sem energia na usina · entregue gelo M=Fila de recarga ice=0,00 processed=0,00
+AUTOMATION_STAGE t=59,0 B=Quebrando e coletando gelo / 2,52 A=Sem energia na usina · entregue gelo M=Recarregando fisicamente na usina ice=2,52 processed=0,00
+AUTOMATION_STAGE t=89,0 B=Fila de recarga / 0,00 A=Sem energia na usina · entregue gelo M=Recarregando fisicamente na usina ice=3,00 processed=0,44
+AUTOMATION_STAGE t=119,0 B=Planejando trajeto / 0,00 A=Sem energia na usina · entregue gelo M=Planejando trajeto ice=3,00 processed=1,04
+AUTOMATION_STAGE t=149,0 B=Retornando para recarga / 0,00 A=Sem energia na usina · entregue gelo M=Planejando trajeto ice=3,00 processed=1,65
+AUTOMATION_STAGE t=179,0 B=Retornando para recarga / 0,00 A=Sem energia na usina · entregue gelo M=Derretendo superfície visível ice=3,00 processed=2,27
+AUTOMATION_SCENARIO True collect=True transport=True process=True recharge=True melt=True reload=True extracted=3,0000 processed=2,7111 energy=2,7111 thermalRewardVolume=23,9529
+]]></output>
+            </test-case>
+            <test-case id="1032" name="SavedArtworkAndSoundsAreDistinctAndUsed" fullname="MeltAntarctica.Tests.AutomationWorldTests.SavedArtworkAndSoundsAreDistinctAndUsed" methodname="SavedArtworkAndSoundsAreDistinctAndUsed" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="1665321151" result="Passed" start-time="2026-12-19 00:41:46Z" end-time="2026-12-19 00:41:53Z" duration="7.091403" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1033" name="PerformanceWorldTests" fullname="MeltAntarctica.Tests.PerformanceWorldTests" classname="MeltAntarctica.Tests.PerformanceWorldTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 00:41:53Z" end-time="2026-12-19 00:41:55Z" duration="1.857437" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1035" name="CachedPipesRevalidateOnChangesAndKeepTheirPhysicalObstructions" fullname="MeltAntarctica.Tests.PerformanceWorldTests.CachedPipesRevalidateOnChangesAndKeepTheirPhysicalObstructions" methodname="CachedPipesRevalidateOnChangesAndKeepTheirPhysicalObstructions" classname="MeltAntarctica.Tests.PerformanceWorldTests" runstate="Runnable" seed="1799755095" result="Passed" start-time="2026-12-19 00:41:53Z" end-time="2026-12-19 00:41:53Z" duration="0.229646" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1036" name="DetachedMassDoesNotWaitForDistantTerrainEdits" fullname="MeltAntarctica.Tests.PerformanceWorldTests.DetachedMassDoesNotWaitForDistantTerrainEdits" methodname="DetachedMassDoesNotWaitForDistantTerrainEdits" classname="MeltAntarctica.Tests.PerformanceWorldTests" runstate="Runnable" seed="1644507099" result="Passed" start-time="2026-12-19 00:41:53Z" end-time="2026-12-19 00:41:55Z" duration="1.551403" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1034" name="ExpensiveNavigationContinuesAcrossFramesInsteadOfBlockingOneFrame" fullname="MeltAntarctica.Tests.PerformanceWorldTests.ExpensiveNavigationContinuesAcrossFramesInsteadOfBlockingOneFrame" methodname="ExpensiveNavigationContinuesAcrossFramesInsteadOfBlockingOneFrame" classname="MeltAntarctica.Tests.PerformanceWorldTests" runstate="Runnable" seed="2013222849" result="Passed" start-time="2026-12-19 00:41:55Z" end-time="2026-12-19 00:41:55Z" duration="0.074774" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1037" name="WorldTests" fullname="MeltAntarctica.Tests.WorldTests" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-12-19 00:41:55Z" end-time="2026-12-19 00:42:41Z" duration="46.473480" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1046" name="CavityColliderIsOpenWhileRoofRemains" fullname="MeltAntarctica.Tests.WorldTests.CavityColliderIsOpenWhileRoofRemains" methodname="CavityColliderIsOpenWhileRoofRemains" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1090452799" result="Passed" start-time="2026-12-19 00:41:55Z" end-time="2026-12-19 00:41:55Z" duration="0.366503" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1039" name="CentralHasSevenStationsAndAUsableEntrance" fullname="MeltAntarctica.Tests.WorldTests.CentralHasSevenStationsAndAUsableEntrance" methodname="CentralHasSevenStationsAndAUsableEntrance" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="242373685" result="Passed" start-time="2026-12-19 00:41:55Z" end-time="2026-12-19 00:41:56Z" duration="0.911510" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1042" name="CommandDeskUsesSavedArtworkAndLeavesApproachClear" fullname="MeltAntarctica.Tests.WorldTests.CommandDeskUsesSavedArtworkAndLeavesApproachClear" methodname="CommandDeskUsesSavedArtworkAndLeavesApproachClear" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="163457457" result="Passed" start-time="2026-12-19 00:41:56Z" end-time="2026-12-19 00:42:03Z" duration="6.976944" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="DetachedFragmentFallsThenMeltsAtNewPosition" fullname="MeltAntarctica.Tests.WorldTests.DetachedFragmentFallsThenMeltsAtNewPosition" methodname="DetachedFragmentFallsThenMeltsAtNewPosition" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1858062142" result="Passed" start-time="2026-12-19 00:42:03Z" end-time="2026-12-19 00:42:05Z" duration="2.284971" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1044" name="DoorSoundDoesNotRetriggerOrDuplicateOnReversal" fullname="MeltAntarctica.Tests.WorldTests.DoorSoundDoesNotRetriggerOrDuplicateOnReversal" methodname="DoorSoundDoesNotRetriggerOrDuplicateOnReversal" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1955971223" result="Passed" start-time="2026-12-19 00:42:05Z" end-time="2026-12-19 00:42:13Z" duration="7.700721" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1040" name="EquipmentModelsAndParticlesDiffer" fullname="MeltAntarctica.Tests.WorldTests.EquipmentModelsAndParticlesDiffer" methodname="EquipmentModelsAndParticlesDiffer" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="452251835" result="Passed" start-time="2026-12-19 00:42:13Z" end-time="2026-12-19 00:42:20Z" duration="6.991020" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1045" name="FootstepsFollowFloorCollisionAndPreserveOutsideSnow" fullname="MeltAntarctica.Tests.WorldTests.FootstepsFollowFloorCollisionAndPreserveOutsideSnow" methodname="FootstepsFollowFloorCollisionAndPreserveOutsideSnow" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1094418584" result="Passed" start-time="2026-12-19 00:42:20Z" end-time="2026-12-19 00:42:27Z" duration="7.047779" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1038" name="RuntimeChunksAndDetachedMassUseSavedLayerArtwork" fullname="MeltAntarctica.Tests.WorldTests.RuntimeChunksAndDetachedMassUseSavedLayerArtwork" methodname="RuntimeChunksAndDetachedMassUseSavedLayerArtwork" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1968468107" result="Passed" start-time="2026-12-19 00:42:27Z" end-time="2026-12-19 00:42:27Z" duration="0.279579" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1043" name="SectorScreensUseDifferentLiveValues" fullname="MeltAntarctica.Tests.WorldTests.SectorScreensUseDifferentLiveValues" methodname="SectorScreensUseDifferentLiveValues" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="1788376492" result="Passed" start-time="2026-12-19 00:42:27Z" end-time="2026-12-19 00:42:34Z" duration="6.913005" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[There are no audio listeners in the scene. Please ensure there is always one audio listener in the scene
+]]></output>
+            </test-case>
+            <test-case id="1041" name="SoloStartsInsideCentralWithReportCounters" fullname="MeltAntarctica.Tests.WorldTests.SoloStartsInsideCentralWithReportCounters" methodname="SoloStartsInsideCentralWithReportCounters" classname="MeltAntarctica.Tests.WorldTests" runstate="Runnable" seed="891615389" result="Passed" start-time="2026-12-19 00:42:34Z" end-time="2026-12-19 00:42:41Z" duration="6.991648" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

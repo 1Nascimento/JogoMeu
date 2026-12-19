@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18,8179002">
+  <test-suite type="TestSuite" id="1027" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.817900" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1048" name="MeltAntarctica.PlayModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.PlayModeTests.dll" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.802212" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="26972" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1049" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.801621" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1050" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.801122" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1028" name="AutomationWorldTests" fullname="MeltAntarctica.Tests.AutomationWorldTests" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.799403" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1029" name="DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" fullname="MeltAntarctica.Tests.AutomationWorldTests.DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" methodname="DemoHasPhysicalPipelinesGroundedRoversAndSurvivesReload" classname="MeltAntarctica.Tests.AutomationWorldTests" runstate="Runnable" seed="464965982" result="Passed" start-time="2026-12-19 01:03:02Z" end-time="2026-12-19 01:03:21Z" duration="18.784207" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[DEMO_WATER cleanStock=493,290379845886 purifierCumulative=3853,29037984592
+REFINEMENT_RESULT True links=12/12 produced=7482,8677376071 purified=3853,29037984592 sold=4000 groundedRobots=6 reload=True
+Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

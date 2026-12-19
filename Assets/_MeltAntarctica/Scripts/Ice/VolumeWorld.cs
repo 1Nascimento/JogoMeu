@@ -37,7 +37,7 @@ namespace MeltAntarctica
         public FrozenMass Initial(int id)
         {
             if(id<0||id>=Count||emptyFixture)return default;var g=Grid(id);int c=g.z*NX+g.x;float low=Mathf.Max(g.y,ground[c]),top=Mathf.Min(g.y+1,tops[c]);if(top<=low)return default;
-            float ice=Mathf.Clamp(snowBase[c]-low,0,top-low);return new FrozenMass(ice,top-low-ice);
+            float ice=Mathf.Clamp(snowBase[c]-low,0,top-low);return new FrozenMass(ice,Mathf.Max(0,top-low-ice));
         }
         public FrozenMass Get(int id)=>id<0||id>=Count?default:edits.TryGetValue(id,out var v)?v:Initial(id);
         public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
@@ -109,7 +109,7 @@ namespace MeltAntarctica
             float snow=Mathf.Min(value.snow,effort/(rules.snowResistance*rules.heatPerCubicMeter));if(snowOnly)snow=Mathf.Min(snow,capacity);value.snow-=snow;effort-=snow*rules.snowResistance*rules.heatPerCubicMeter;
             float ice=snowOnly?0:Mathf.Min(Mathf.Min(value.ice,Mathf.Max(0,capacity)),Mathf.Max(0,effort)/(rules.iceResistance*rules.heatPerCubicMeter));value.ice-=ice;
             if(value.snow<.000001f)value.snow=0;if(value.ice<.000001f)value.ice=0;
-            var removed=new FrozenMass(before.ice-value.ice,before.snow-value.snow);if(removed.Total<=0)return default;
+            var removed=new FrozenMass(Mathf.Max(0,before.ice-value.ice),Mathf.Max(0,before.snow-value.snow));if(removed.Total<=0)return default;
             if(fragment==null)Set(id,value);else{if(value.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=value;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=removed.Total;removedByCell[Parent(id)]+=removed.Total;return removed;
         }

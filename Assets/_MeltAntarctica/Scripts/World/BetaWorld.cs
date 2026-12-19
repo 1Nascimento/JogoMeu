@@ -64,7 +64,7 @@ namespace MeltAntarctica
         public void Sync(ExpeditionState state,int local)
         {
             automation.Sync(state);
-            landscape.Sync(state);
+            using(GamePerformance.Terrain.Auto())landscape.Sync(state);
             foreach(var c in state.ice) {
                 // Finds already exist below the opaque surface; terrain deformation uncovers them.
                 if(loot[c.id]!=null)loot[c.id].SetActive(true);

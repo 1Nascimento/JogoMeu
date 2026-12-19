@@ -32,7 +32,7 @@ namespace MeltAntarctica
             MachineState Add(MachineKind kind,Vector3 pos,float yaw=0)
             {
                 var m=new MachineState{id=state.nextId++,owner=0,kind=kind,position=pos,yaw=yaw,
-                    packed=false,on=true,autoSell=true,splitFallback=true,message="Preparado para demonstracao"};
+                    packed=false,on=true,autoSell=false,splitFallback=true,message="Preparado para demonstracao"};
                 var spec=game.Automation.Spec(m);
                 if(m.IsPlant){m.seedGranted=true;m.energy=spec.energy*.7f;m.stock=spec.stock*.55;}
                 if(m.IsRobot)m.battery=spec.battery*.85f;

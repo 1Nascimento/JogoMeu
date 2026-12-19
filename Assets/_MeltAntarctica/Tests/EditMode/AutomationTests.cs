@@ -19,7 +19,7 @@ namespace MeltAntarctica.Tests
                 if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
             }
             var sellers=a.machines.FindAll(m=>m.kind==MachineKind.Seller);int money=g.Player(0).money;
-            g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);Assert.Greater(a.waterSold,0);
+            g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);Assert.AreEqual(0,a.waterSold);foreach(var seller in sellers){g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=seller.id}));}g.Automation.Tick(10);
             Assert.Greater(g.Player(0).money,money);foreach(var seller in sellers)Assert.Greater(seller.soldLitres,0);
             Assert.Greater(a.processedIce,0);a.Validate();
         }
@@ -40,7 +40,7 @@ namespace MeltAntarctica.Tests
             var line=new[]{station,melter,tank,purifier,seller};foreach(var m in line)Assert.IsTrue(g.Apply(0,new Command{kind="auto/power",value=m.id,target=p.id}));
             for(int i=0;i<line.Length-1;i++)Assert.IsTrue(g.Apply(0,new Command{kind="auto/output",value=line[i].id,target=line[i+1].id}));
             station.snowStock=1;int money=g.Player(0).money;g.Automation.Tick(30);var a=g.state.automation;
-            Assert.Greater(a.waterSold,0);Assert.Greater(g.Player(0).money,money);Assert.AreEqual(300,a.waterProduced,.01);
+            Assert.AreEqual(0,a.waterSold);Assert.Greater(seller.pureWater,0);g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=seller.id}));g.Automation.Tick(10);Assert.Greater(a.waterSold,0);Assert.Greater(g.Player(0).money,money);Assert.AreEqual(300,a.waterProduced,.01);
             double held=0;foreach(var m in line)held+=m.rawWater+m.pureWater;Assert.AreEqual(a.waterProduced,held+a.waterWaste+a.waterSold,.01);Assert.Less(p.energy,4);
             var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(a));restored.Validate();Assert.AreEqual(a.waterSold,restored.waterSold,.00001);
             p.energy=0;melter.snowStock=1;double old=a.waterProduced;g.Automation.Tick(2);Assert.AreEqual(old,a.waterProduced);

@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
+    public delegate bool MachineConnection(MachineState from,MachineState to,int slot,out Vector3[] points,out string reason);
     // One source of truth for simulation, sockets, meshes and obstruction tests.
     public static class AutomationPlumbing
     {

@@ -1,0 +1,5 @@
+Manual sale: 71/71 EditMode, 1/1 targeted PlayMode
+DEMO_WATER cleanStock=493,290379845886 purifierCumulative=3853,29037984592
+REFINEMENT_RESULT True links=12/12 produced=7482,8677376071 purified=3853,29037984592 sold=4000 groundedRobots=6 reload=True
+BETA_TESTS_PASSED 38
+WINDOWS_BUILD_SUCCEEDED

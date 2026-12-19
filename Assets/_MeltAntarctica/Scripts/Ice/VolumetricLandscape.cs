@@ -5,11 +5,16 @@ namespace MeltAntarctica
     public sealed class MeltableVolume:MonoBehaviour{}
     public sealed class VolumetricLandscape:MonoBehaviour
     {
-        sealed class Tile{public GameObject go;public Mesh mesh;public MeshCollider collider;}
-        sealed class Body{public GameObject go;public Mesh mesh;public Rigidbody rb;public int revision=-1;public bool waiting=true;public BoxCollider[] boxes;}
+        sealed class Tile{public GameObject go;public Mesh mesh;public MeshCollider collider;public int revision;}
+        sealed class Body{public GameObject go;public Mesh mesh;public Rigidbody rb;public int revision=-1;public bool waiting=true;public BoxCollider[] boxes;public readonly Dictionary<Vector3Int,int> requiredCollisions=new Dictionary<Vector3Int,int>();}
         readonly Dictionary<Vector3Int,Tile> tiles=new Dictionary<Vector3Int,Tile>();readonly Dictionary<int,Body> bodies=new Dictionary<int,Body>();
         VolumeWorld volume;Material frozen,groundMaterial;Mesh floor,gate,rockEdge;GameObject gateObject;bool unlocked;public bool authority=true;
         public int MeshRevision{get;private set;}public int CollisionRevision{get;private set;}
+        public event System.Action<Bounds> CollisionChanged;
+        [Header("Orçamento de reconstrução durante a partida")]
+        [Range(1,8)] public int maxChunksPerFrame=2;
+        [Range(1,12)] public float meshBudgetMilliseconds=4;
+        readonly Queue<Vector3Int> rebuildQueue=new Queue<Vector3Int>();readonly HashSet<Vector3Int> queuedChunks=new HashSet<Vector3Int>();
         public Mesh FirstMesh {get{foreach(var tile in tiles.Values)if(tile.mesh!=null&&tile.mesh.vertexCount>0)return tile.mesh;return null;}}
         public Material FrozenMaterial=>frozen;
         public void Generate(ExpeditionState state,Material shared)
@@ -39,32 +44,42 @@ namespace MeltAntarctica
         {
             if(chunk.x<0||chunk.x>=24||chunk.z<0||chunk.z>=24||chunk.y<0||chunk.y>=9)return;
             var start=chunk*VolumeWorld.Chunk;int sx=8,sy=8,sz=8;if(chunk.y==0){start.y--;sy++;}if(chunk.x==0){start.x--;sx++;}if(chunk.z==0){start.z--;sz++;}
-            var mesh=VolumeMesher.Build(volume,start,sx,sy,sz);
-            if(!tiles.TryGetValue(chunk,out var tile)){
+            tiles.TryGetValue(chunk,out var tile);if(tile!=null)tile.collider.sharedMesh=null;
+            var mesh=VolumeMesher.Build(volume,start,sx,sy,sz,null,default,tile?.mesh);
+            if(tile==null){
                 if(mesh.vertexCount==0){Destroy(mesh);return;}var go=new GameObject("Frozen volume chunk "+chunk);go.transform.SetParent(transform,false);go.AddComponent<MeltableVolume>();tile=new Tile{go=go,collider=go.AddComponent<MeshCollider>()};go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;tiles[chunk]=tile;
             }
-            tile.collider.sharedMesh=null;if(tile.mesh!=null)Destroy(tile.mesh);tile.mesh=mesh;tile.go.GetComponent<MeshFilter>().sharedMesh=mesh;tile.collider.sharedMesh=mesh.vertexCount==0?null:mesh;MeshRevision++;CollisionRevision=MeshRevision;
+            tile.collider.sharedMesh=null;if(tile.mesh!=null&&tile.mesh!=mesh)Destroy(tile.mesh);tile.mesh=mesh;tile.go.GetComponent<MeshFilter>().sharedMesh=mesh;tile.collider.sharedMesh=mesh.vertexCount==0?null:mesh;MeshRevision++;CollisionRevision=MeshRevision;
+            tile.revision=MeshRevision;
+            CollisionChanged?.Invoke(new Bounds(new Vector3(IceLandscape.MinX+start.x+sx*.5f,start.y+sy*.5f,IceLandscape.Front+start.z+sz*.5f),new Vector3(sx+1,sy+1,sz+1)));
         }
         public void Sync(ExpeditionState state,bool force=false)
         {
             volume=state.volume;if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
-            int budget=force?int.MaxValue:6;var done=new List<Vector3Int>();foreach(var c in volume.dirty){Rebuild(c);done.Add(c);if(--budget<=0)break;}foreach(var c in done)volume.dirty.Remove(c);
+            foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
+            int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
+            while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
             var alive=new HashSet<int>();var empty=new List<FrozenFragment>();
             foreach(var f in volume.fragments){if(f.cells.Count==0){empty.Add(f);continue;}alive.Add(f.id);if(!bodies.TryGetValue(f.id,out var b)){
-                    var go=new GameObject("Detached frozen mass "+f.id);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation(f.position,f.rotation);go.AddComponent<MeltableVolume>();go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;var rb=go.AddComponent<Rigidbody>();rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.Discrete;rb.linearDamping=.15f;rb.angularDamping=.65f;rb.sleepThreshold=.05f;b=new Body{go=go,rb=rb};bodies[f.id]=b;
+                    var go=new GameObject("Detached frozen mass "+f.id);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation(f.position,f.rotation);go.AddComponent<MeltableVolume>();go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;var rb=go.AddComponent<Rigidbody>();rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.Discrete;rb.linearDamping=.15f;rb.angularDamping=.65f;rb.sleepThreshold=.05f;b=new Body{go=go,rb=rb};RememberLocalCollisions(b,f);bodies[f.id]=b;
                 }
                 if(b.revision!=f.revision)RebuildBody(b,f);
-                if(authority){bool waiting=b.waiting&&volume.dirty.Count>0;if(b.waiting&&!waiting){b.rb.isKinematic=false;b.rb.linearVelocity=f.velocity;if(f.sleeping)b.rb.Sleep();b.waiting=false;}
+                if(authority){bool waiting=b.waiting&&WaitingForLocalCollision(b);if(b.waiting&&!waiting){b.rb.isKinematic=false;b.rb.linearVelocity=f.velocity;if(f.sleeping)b.rb.Sleep();b.waiting=false;b.requiredCollisions.Clear();}
                     f.position=b.go.transform.position;f.rotation=b.go.transform.rotation;if(!b.waiting)f.velocity=b.rb.linearVelocity;f.sleeping=!b.waiting&&b.rb.IsSleeping();
                 }else{b.rb.isKinematic=true;b.go.transform.position=force?f.position:Vector3.Lerp(b.go.transform.position,f.position,1-Mathf.Exp(-Time.deltaTime*15));b.go.transform.rotation=Quaternion.Slerp(b.go.transform.rotation,f.rotation,1-Mathf.Exp(-Time.deltaTime*15));}
             }
             if(authority)foreach(var f in empty)volume.fragments.Remove(f);
             var gone=new List<int>();foreach(var pair in bodies)if(!alive.Contains(pair.Key)){Destroy(pair.Value.go);if(pair.Value.mesh!=null)Destroy(pair.Value.mesh);gone.Add(pair.Key);}foreach(int id in gone)bodies.Remove(id);
         }
+        void RememberLocalCollisions(Body body,FrozenFragment fragment)
+        {
+            foreach(int id in fragment.cells.Keys){var p=VolumeWorld.Grid(id);for(int z=Mathf.Max(0,(p.z-4)/8);z<=Mathf.Min(23,(p.z+4)/8);z++)for(int y=Mathf.Max(0,(p.y-4)/8);y<=Mathf.Min(8,(p.y+4)/8);y++)for(int x=Mathf.Max(0,(p.x-4)/8);x<=Mathf.Min(23,(p.x+4)/8);x++){var c=new Vector3Int(x,y,z);if(volume.dirty.Contains(c))body.requiredCollisions[c]=tiles.TryGetValue(c,out var tile)?tile.revision:-1;}}
+        }
+        bool WaitingForLocalCollision(Body body){foreach(var pair in body.requiredCollisions){if(tiles.TryGetValue(pair.Key,out var tile)){if(tile.revision<=pair.Value)return true;}else if(volume.dirty.Contains(pair.Key))return true;}return false;}
         void RebuildBody(Body b,FrozenFragment f)
         {
             var min=new Vector3Int(191,71,191);var max=Vector3Int.zero;foreach(int id in f.cells.Keys){var g=VolumeWorld.Grid(id);min=Vector3Int.Min(min,g);max=Vector3Int.Max(max,g);}min-=Vector3Int.one;
-            var mesh=VolumeMesher.Build(volume,min,max.x-min.x+2,max.y-min.y+2,max.z-min.z+2,f.Get,f.pivot);if(b.mesh!=null)Destroy(b.mesh);b.mesh=mesh;b.go.GetComponent<MeshFilter>().sharedMesh=mesh;
+            var mesh=VolumeMesher.Build(volume,min,max.x-min.x+2,max.y-min.y+2,max.z-min.z+2,f.Get,f.pivot,b.mesh);b.mesh=mesh;b.go.GetComponent<MeshFilter>().sharedMesh=mesh;
             if(b.boxes!=null)foreach(var box in b.boxes)Destroy(box);var groups=new Dictionary<int,Bounds>();Vector3 midpoint=(VolumeWorld.Center(VolumeWorld.Id(Mathf.Max(0,min.x),Mathf.Max(0,min.y),Mathf.Max(0,min.z)))+VolumeWorld.Center(VolumeWorld.Id(max.x,max.y,max.z)))*.5f;
             foreach(int id in f.cells.Keys){var p=VolumeWorld.Center(id)-f.pivot;var absolute=p+f.pivot;int bin=(absolute.x>midpoint.x?1:0)|(absolute.y>midpoint.y?2:0)|(absolute.z>midpoint.z?4:0);if(!groups.TryGetValue(bin,out var bounds))bounds=new Bounds(p,Vector3.one);else bounds.Encapsulate(new Bounds(p,Vector3.one));groups[bin]=bounds;}
             var boxes=new List<BoxCollider>();foreach(var bounds in groups.Values){var box=b.go.AddComponent<BoxCollider>();box.center=bounds.center;box.size=Vector3.Max(bounds.size,Vector3.one*.1f);boxes.Add(box);}b.boxes=boxes.ToArray();b.rb.mass=Mathf.Max(.1f,f.Mass*900);b.revision=f.revision;

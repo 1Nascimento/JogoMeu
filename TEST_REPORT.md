@@ -1,5 +1,35 @@
 # Relatório de testes
 
+## Tráfego e lotes do reservatório — 18-12-2026
+
+**75/75 Edit Mode e 18/18 Play Mode** aprovados. XMLs finais em `Docs/Validation/traffic-EditMode.xml` e `traffic-PlayMode.xml`. Novas regressões: seis robôs em duas docas por 240 s simulados, aproximação de doca reservada sem apropriação por um veículo passando ao lado, retomada de trabalho marcado após recarga, envio persistido e venda de 5.000 L com capacidade instantânea de 2.000 L, sem venda espontânea nem perda/duplicação.
+
+Na demo com colisões reais, os seis veículos foram iniciados no limiar de reserva de retorno. **6/6 recarregaram, 6/6 saíram e 6/6 retomaram trabalho.** Operação completa separada confirmou coleta, entrega, processamento, recarga, calor e reconstrução do mundo, com mais de 14 m³ extraídos em vários ciclos. A linha de água conservou os estoques no save/reload e reconstruiu 12/12 conexões. Detalhes, tentativas que revelaram bloqueios adicionais e limitações em [Docs/AutomationTraffic/README.md](Docs/AutomationTraffic/README.md).
+
+Não houve avaliação visual interativa do painel nem novo benchmark de FPS. Ajuste final de posição dos resumos evita a área dos botões; compilado na build. As medições e demais evidências das seções seguintes são históricas e pertencem às revisões indicadas.
+
+Build Windows final concluída com sucesso, 38 verificações BetaTests aprovadas, copiada para `Builds/Windows`. DLL copiada conferida contra a saída produzida. Resumo em `Docs/Validation/traffic-summary.txt`.
+
+## Venda manual de água — 18-12-2026
+
+**71/71 Edit Mode** e **1/1 cenário Play Mode direcionado** aprovados. XMLs em `Docs/Validation/manual-sale-EditMode.xml` e `manual-sale-PlayMode.xml`. O teste novo verifica save antigo com `autoSell=true`, recusa de autorização à distância, recusa de nova autorização enquanto há lote ativo, persistência da autorização e preservação da água chegada após o pedido. Os testes anteriores de demo e conservação foram adaptados para solicitar venda explicitamente.
+
+Na demo executada, nenhuma água foi vendida nos primeiros 60 s simulados. Depois, comandos reais autorizaram os estoques dos dois terminais; o processamento continuou por 20 s, com energia e velocidade normais. Produção, purificação, venda autorizada, estoque limpo positivo, 12 conexões e conservação ao salvar/recarregar foram conferidos. Não há reserva especial de 250 L na nova preparação da demo. Os resultados de desempenho e os 17 testes da seção anterior pertencem à revisão anterior; o benchmark não foi repetido para esta alteração. A nova interface não recebeu inspeção visual interativa.
+
+Build Windows atualizada com sucesso e 38 verificações BetaTests aprovadas. Copiada para `Builds/Windows`, com DLL conferida contra a saída produzida. Resumo em `Docs/Validation/manual-sale-summary.txt`.
+
+## Desempenho, indicadores de água e recarga — 18-12-2026
+
+**70/70 Edit Mode** e **17/17 Play Mode** aprovados na cópia isolada do projeto. XMLs finais em `Docs/Validation/performance-EditMode.xml` e `performance-PlayMode.xml`. Incluem recarga de robô carregado, docas com ordem invertida, saída de recarga versus descarga, FPS por tempo decorrido, preferências persistidas, três malhas com assinaturas anteriores preservadas, cache de tubulação com parede real, fragmentos sob alterações distantes e navegação custosa distribuída entre quadros.
+
+Na cena da demo, após 80 s simulados: estoque real de água limpa **250 L**, purificador acumulado **3853,65675 L**, **12/12** conexões físicas e seis robôs apoiados. Save/reload conservou o volume armazenado e reconstruiu as conexões. O cenário separado de operação completa confirmou coleta, transporte, processamento, recarga, derretimento e reload. Uma tentativa anterior falhou por arredondamento negativo de aproximadamente 1,49e-8 m³ na contabilidade de neve; corrigido na origem da massa inicial e na contabilização da extração. O XML final passou com validação de save ativa.
+
+Build Windows final concluída com sucesso em Unity 6000.7.0f1 e **38 verificações BetaTests** aprovadas; copiada para `Builds/Windows`. A DLL copiada corresponde à DLL produzida e medida. O último ajuste do painel preserva também estoque de neve/gelo e preços de venda; foi compilado na build final. Editor principal e alterações pessoais de `.vscode/settings.json` preservados.
+
+Medições e limitações em [Docs/Performance/README.md](Docs/Performance/README.md). Não houve inspeção visual interativa dos novos textos/FPS. Teste automatizado de mundo não equivale a avaliação visual ou playtest prolongado. As medições em janela oculta são de tempo de quadros/CPU; os contadores de renderização retornaram zero e não sustentam conclusão sobre FPS visível limitado pela GPU.
+
+Player final: diagnóstico concluído nas três posições, 4.542 quadros em 30 segundos medidos; zero quadros acima de 33,33/50/100 ms; máximo de 22,72 ms. P99 anterior → final: água 45,71 → 14,22 ms; robôs 75,00 → 15,43 ms; central 67,76 → 13,64 ms. Dados brutos em `Docs/Performance/before.json` e `after.json`. Carregamento inicial e aquecimento excluídos. Não é afirmação de eliminação universal do stuttering.
+
 ## Refinamento da expansão de água — 18-12-2026
 
 Correção sobre o commit 720cc37. Origem runtime atualizada: reservatório alto com visor de nível, purificador com filtros/membranas, câmara térmica, tremonha, terminal, divisor e aspiradores com canister de neve. Tubos com flanges e colisões usam os mesmos bocais/traçados consultados pela transferência. Navegação aérea removida dos seis robôs; estados antigos descem sob gravidade, inclusive pausados e sem associação.

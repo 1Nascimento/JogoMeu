@@ -8,7 +8,7 @@ namespace MeltAntarctica
     [Serializable] public class PersonalSettings
     {
         public bool english,fullscreen; public float sensitivity=.12f,fov=78,master=.7f,music=.5f,effects=.8f,ambient=.5f,voice=1;
-        public int quality=2,fps=60; public bool vsync;
+        public int quality=2,fps=60; public bool vsync,showFps;
     }
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "MeltAntarctica", "Assembly-CSharp", "BetaGame")]
     public sealed partial class BetaGame : MonoBehaviour
@@ -27,6 +27,7 @@ namespace MeltAntarctica
         int aimedCell=-1;float aimedRemaining;bool aimedGround;
         readonly ToolSpec[] fallbackTools=EquipmentCatalog.Defaults();
         EquipmentRig rig;AudioClip[,] footsteps;int stepSequence,lastReports;bool captureUsing;
+        readonly FrameRateMeter frameRate=new FrameRateMeter();bool developmentFreeMoney;
         public string Text(string pt,string en)=>settings.english?en:pt;
         Worker Me=>session?.snapshot==null?null:Array.Find(session.snapshot.players,w=>w.id==session.localId);
         void Awake()
@@ -36,6 +37,7 @@ namespace MeltAntarctica
             settings.sensitivity=Mathf.Clamp(settings.sensitivity,.03f,.35f);settings.fov=Mathf.Clamp(settings.fov,60,105);settings.quality=Mathf.Clamp(settings.quality,0,3);settings.fps=Mathf.Clamp(settings.fps,30,144);settings.master=Mathf.Clamp01(settings.master);
             ApplySettings();
             var args=Environment.GetCommandLineArgs();
+            developmentFreeMoney=Debug.isDebugBuild&&Array.IndexOf(args,"-infiniteMoney")>=0;
             if(Array.IndexOf(args,"-smokeHost")>=0) {smoke=true;StartGame(true,false);smokeEnd=Time.realtimeSinceStartup+18;}
             else if(Array.IndexOf(args,"-smokeClient")>=0) {smoke=true;Join();smokeEnd=Time.realtimeSinceStartup+12;}
             if(Array.IndexOf(args,"-captureVolumes")>=0){smoke=true;StartCoroutine(CaptureVolumes());}
@@ -43,6 +45,7 @@ namespace MeltAntarctica
             if(Array.IndexOf(args,"-captureRoundedMelt")>=0){smoke=true;StartCoroutine(CaptureRoundedMelt());}
             if(Array.IndexOf(args,"-captureAutomation")>=0){smoke=true;StartCoroutine(CaptureAutomationGuard());}
             if(Array.IndexOf(args,"-captureAutomationRefinement")>=0){smoke=true;StartCoroutine(CaptureRefinementGuard());}
+            if(Array.IndexOf(args,"-benchmarkPerformance")>=0){smoke=true;StartCoroutine(PerformanceBenchmarkGuard());}
             if(Array.IndexOf(args,"-captureBeta")>=0) {smoke=true;StartCoroutine(CaptureBeta());}
         }
         System.Collections.IEnumerator CaptureBeta()
@@ -223,12 +226,13 @@ namespace MeltAntarctica
         }
         void Update()
         {
+            if(settings.showFps)frameRate.Sample(Time.unscaledDeltaTime);
             if(session==null)return;
-            if(session.IsHost)session.authority.InfiniteMoney=demoMode||(Application.isEditor?dinheiroInfinito:Debug.isDebugBuild&&Array.IndexOf(Environment.GetCommandLineArgs(),"-infiniteMoney")>=0);
+            if(session.IsHost)session.authority.InfiniteMoney=demoMode||(Application.isEditor?dinheiroInfinito:developmentFreeMoney);
             if(session.IsHost&&thermalTuning!=null&&session.snapshot.volume!=null){var source=thermalTuning.rules;var live=session.snapshot.volume.rules;if(Expedition.Finite(source.snowResistance)&&source.snowResistance>=.1f&&source.snowResistance<=100)live.snowResistance=source.snowResistance;if(Expedition.Finite(source.iceResistance)&&source.iceResistance>=.1f&&source.iceResistance<=400)live.iceResistance=source.iceResistance;if(Expedition.Finite(source.heatPerCubicMeter)&&source.heatPerCubicMeter>=.1f&&source.heatPerCubicMeter<=1000)live.heatPerCubicMeter=source.heatPerCubicMeter;}
             session.Pump(Time.unscaledTime);
             if(!session.IsConnected&&session.snapshot!=null) {panel="pause";Lock(false);}
-            if(session.IsHost)session.authority.Tick(Time.deltaTime);
+            if(session.IsHost)using(GamePerformance.Simulation.Auto())session.authority.Tick(Time.deltaTime);
             if(session.snapshot==null)return;
             if(world==null)SetupWorld(session.snapshot);
             var me=Me;if(me==null) {Lock(false);return;}
@@ -264,7 +268,7 @@ namespace MeltAntarctica
             rig?.Animate(useTool,reloading,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,spec.range+me.Level(1)*1.5f,spec.radius*(1+me.Level(2)*.22f),aimed?meltPoint:view.transform.position+view.transform.forward*spec.range,settings.effects);
             world.automation.SetEffects(settings.effects,view);world.central.SetEffects(settings.effects);world.central.AnimateDoor(body.transform.position);world.central.BindDisplays(session.snapshot,session.localId);
             InteractionFeedback(me);
-            world.landscape.SetViewer(view.transform.position);world.Sync(session.snapshot,session.localId);
+            world.landscape.SetViewer(view.transform.position);using(GamePerformance.World.Auto())world.Sync(session.snapshot,session.localId);
             if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Descoberta recuperada! Venda na base.","Discovery recovered! Sell at base."));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · bônus no relatório","STATION 02 UNLOCKED · bonus added to report"));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(me.reportsSent!=lastReports){lastReports=me.reportsSent;Notify(Text("RELATÓRIO RECEBIDO · chefe transferiu $ ","REPORT RECEIVED · command transferred $ ")+me.lastPayment);feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
@@ -332,6 +336,7 @@ namespace MeltAntarctica
         void Bar(float x,float y,float w,float value,Color color) {Box(new Rect(x,y,w,5),new Color(.12f,.23f,.3f));Box(new Rect(x,y,w*Mathf.Clamp01(value),5),color);}
         void OnGUI()
         {
+            if(automationDiagnostic&&panel=="capture")return;
             Styles();GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1280f,Screen.height/720f,1));
             Color orange=new Color(1,.4f,.15f),aqua=new Color(.27f,.9f,.89f);
             if(session==null) {
@@ -392,6 +397,7 @@ namespace MeltAntarctica
                 if(panel=="credits") {Label(420,145,650,"MELT ANTARCTICA",heading);Label(420,220,690,Text("Mundo, modelos, materiais e áudio originais gerados proceduralmente.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. Um mistério glacial. Um orçamento ridículo.\nUma equipe com secadores.\n\nEsta aventura é ficção, sem pretensão científica.","Original procedural world, models, materials and audio.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. A glacial mystery. A ridiculous budget.\nOne team with hair dryers.\n\nThis adventure is fiction, not climate science."));}
             }
             DrawAutomationOverlay();DrawDemoStatus();if(Time.unscaledTime<notifyUntil) {Box(new Rect(340,15,600,60),new Color(.08f,.28f,.31f,.98f));Label(355,28,570,notice);}
+            if(settings.showFps){Box(new Rect(1020,175,236,31),new Color(.025f,.065f,.1f,.9f));GUI.Label(new Rect(1030,180,220,25),frameRate.Text,small);}
         }
         float Progress(int region) {if(session.snapshot.volume!=null)return session.snapshot.volume.Progress(region);float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
         void DrawTerminals()
@@ -453,8 +459,9 @@ namespace MeltAntarctica
             Slider(240,Text("Sensibilidade","Sensitivity"),ref settings.sensitivity,.03f,.35f);Slider(280,"FOV",ref settings.fov,60,105);
             Slider(320,Text("Volume geral","Master volume"),ref settings.master,0,1);Slider(360,Text("Efeitos","Effects"),ref settings.effects,0,1);Slider(400,Text("Ambiente","Ambient"),ref settings.ambient,0,1);
             if(Button(420,450,330,Text("Qualidade: ","Quality: ")+new[]{"Low","Medium","High","Ultra"}[settings.quality]))settings.quality=(settings.quality+1)%4;
-            if(Button(770,450,330,"FPS: "+settings.fps))settings.fps=settings.fps==60?120:settings.fps==120?30:60;
+            if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+settings.fps))settings.fps=settings.fps==60?120:settings.fps==120?30:60;
             settings.fullscreen=GUI.Toggle(new Rect(420,505,230,30),settings.fullscreen,Text("Tela cheia","Fullscreen"));settings.vsync=GUI.Toggle(new Rect(700,505,230,30),settings.vsync,"VSync");
+            bool show=GUI.Toggle(new Rect(950,505,260,30),settings.showFps,Text("Mostrar FPS","Show FPS"));if(show!=settings.showFps){settings.showFps=show;frameRate.Reset();}
             if(Button(420,555,680,Text("Aplicar e salvar","Apply and save"))) {ApplySettings();try {File.WriteAllText(settingsPath,JsonUtility.ToJson(settings));Notify(Text("Configurações salvas.","Settings saved."));}catch(Exception e){Notify(e.Message);}}
         }
         void Slider(int y,string label,ref float value,float min,float max) {Label(420,y,300,label);value=GUI.HorizontalSlider(new Rect(740,y+8,350,20),value,min,max);}

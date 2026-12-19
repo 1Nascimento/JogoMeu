@@ -12,9 +12,19 @@ namespace MeltAntarctica
         static readonly Vector3Int[] Corners={new Vector3Int(0,0,0),new Vector3Int(1,0,0),new Vector3Int(1,0,1),new Vector3Int(0,0,1),new Vector3Int(0,1,0),new Vector3Int(1,1,0),new Vector3Int(1,1,1),new Vector3Int(0,1,1)};
         static readonly int[,] Edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
         struct Quad {public int a,b,c,d;public bool owned;}
-
-        public static Mesh Build(VolumeWorld world,Vector3Int start,int sx,int sy,int sz,Func<int,FrozenMass> fetch,Vector3 offset)
+        sealed class Workspace
         {
+            public bool busy;public float[] raw,passX,passY,density;public int[] cellVertex,remap;public Vector3[] next,normals;public readonly float[] cornerDensity=new float[8];
+            public readonly List<Vector3> positions=new List<Vector3>(),original=new List<Vector3>(),vertices=new List<Vector3>(),outputNormals=new List<Vector3>(),coordinates=new List<Vector3>();
+            public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
+            public void Clear(){positions.Clear();original.Clear();vertices.Clear();outputNormals.Clear();coordinates.Clear();quads.Clear();colors.Clear();indices.Clear();}
+        }
+        [ThreadStatic] static Workspace scratch;
+        static T[] Buffer<T>(ref T[] data,int count){if(data==null||data.Length<count){int capacity=256;while(capacity<count)capacity*=2;data=new T[capacity];}return data;}
+
+        public static Mesh Build(VolumeWorld world,Vector3Int start,int sx,int sy,int sz,Func<int,FrozenMass> fetch,Vector3 offset,Mesh destination=null)
+        {
+            var work=scratch??(scratch=new Workspace());if(work.busy)work=new Workspace();work.busy=true;work.Clear();try{
             bool fragment=fetch!=null;fetch=fetch??world.Get;
             Vector3Int origin=start*Detail-Vector3Int.one*Halo;
             int cx=sx*Detail+Halo*2,cy=sy*Detail+Halo*2,cz=sz*Detail+Halo*2;
@@ -27,28 +37,28 @@ namespace MeltAntarctica
             // contains the same global samples on either side of a chunk seam.
             Vector3Int low=new Vector3Int(Mathf.FloorToInt(origin.x*Step)-1,Mathf.FloorToInt(origin.y*Step)-1,Mathf.FloorToInt(origin.z*Step)-1);
             int rx=Mathf.FloorToInt((origin.x+cx)*Step)-low.x+3,ry=Mathf.FloorToInt((origin.y+cy)*Step)-low.y+3,rz=Mathf.FloorToInt((origin.z+cz)*Step)-low.z+3;
-            var raw=new float[rx*ry*rz];
+            var raw=Buffer(ref work.raw,rx*ry*rz);
             for(int z=0;z<rz;z++)for(int y=0;y<ry;y++)for(int x=0;x<rx;x++){
                 var p=low+new Vector3Int(x,y,z);
                 raw[(z*ry+y)*rx+x]=VolumeWorld.Valid(p.x,p.y,p.z)?(fragment?VolumeWorld.Density(fetch(VolumeWorld.Id(p.x,p.y,p.z))):world.NodeDensity(VolumeWorld.Id(p.x,p.y,p.z))):0;
             }
-            var passX=new float[nx*ry*rz];
+            var passX=Buffer(ref work.passX,nx*ry*rz);
             for(int x=0;x<nx;x++){
                 float q=(origin.x+x)*Step-low.x;int b=Mathf.FloorToInt(q);float t=q-b;
                 for(int z=0;z<rz;z++)for(int y=0;y<ry;y++){int i=(z*ry+y)*rx+b;passX[(z*ry+y)*nx+x]=VolumeWorld.Cubic(raw[i-1],raw[i],raw[i+1],raw[i+2],t);}
             }
-            var passY=new float[nx*ny*rz];
+            var passY=Buffer(ref work.passY,nx*ny*rz);
             for(int y=0;y<ny;y++){
                 float q=(origin.y+y)*Step-low.y;int b=Mathf.FloorToInt(q);float t=q-b;
                 for(int z=0;z<rz;z++)for(int x=0;x<nx;x++){int i=(z*ry+b)*nx+x;passY[(z*ny+y)*nx+x]=VolumeWorld.Cubic(passX[i-nx],passX[i],passX[i+nx],passX[i+2*nx],t);}
             }
-            var density=new float[nx*ny*nz];
+            var density=Buffer(ref work.density,nx*ny*nz);
             for(int z=0;z<nz;z++){
                 float q=(origin.z+z)*Step-low.z;int b=Mathf.FloorToInt(q);float t=q-b;
                 for(int y=0;y<ny;y++)for(int x=0;x<nx;x++){int i=(b*ny+y)*nx+x,stride=nx*ny;density[Node(x,y,z)]=VolumeWorld.Cubic(passY[i-stride],passY[i],passY[i+stride],passY[i+2*stride],t);}
             }
-            var positions=new List<Vector3>();var original=new List<Vector3>();
-            var cellVertex=new int[cx*cy*cz];Array.Fill(cellVertex,-1);var cornerDensity=new float[8];
+            var positions=work.positions;var original=work.original;
+            var cellVertex=Buffer(ref work.cellVertex,cx*cy*cz);Array.Fill(cellVertex,-1,0,cx*cy*cz);var cornerDensity=work.cornerDensity;
             for(int z=0;z<cz;z++)for(int y=0;y<cy;y++)for(int x=0;x<cx;x++){
                 bool solid=false,empty=false;
                 for(int k=0;k<8;k++){var c=Corners[k];float d=density[Node(x+c.x,y+c.y,z+c.z)];cornerDensity[k]=d;solid|=d>=Iso;empty|=d<Iso;}
@@ -57,8 +67,8 @@ namespace MeltAntarctica
                 for(int e=0;e<12;e++){int a=Edges[e,0],b=Edges[e,1];float da=cornerDensity[a],db=cornerDensity[b];if((da>=Iso)==(db>=Iso))continue;sum+=Vector3.Lerp((Vector3)Corners[a],(Vector3)Corners[b],(Iso-da)/(db-da));count++;}
                 Vector3 p=Position(x,y,z)+sum*(Step/count);cellVertex[Cell(x,y,z)]=positions.Count;positions.Add(p);original.Add(p);
             }
-            var quads=new List<Quad>();var neighbors=new List<int>[positions.Count];
-            for(int i=0;i<neighbors.Length;i++)neighbors[i]=new List<int>(6);
+            var quads=work.quads;var neighbors=work.neighbors;
+            for(int i=0;i<positions.Count;i++){if(i>=neighbors.Count)neighbors.Add(new List<int>(6));else neighbors[i].Clear();}
             void Link(int a,int b){if(!neighbors[a].Contains(b))neighbors[a].Add(b);if(!neighbors[b].Contains(a))neighbors[b].Add(a);}
             void Face(int a,int b,int c,int d,bool positive,bool owned){
                 if(a<0||b<0||c<0||d<0)return;if(!positive){int swap=b;b=d;d=swap;}
@@ -74,19 +84,19 @@ namespace MeltAntarctica
             // Bounded fairing rounds cuts without moving a vertex more than 22 cm.
             // Halo includes all dependencies, including normal accumulation.
             for(int pass=0;pass<2;pass++){
-                var next=new Vector3[positions.Count];
+                var next=Buffer(ref work.next,positions.Count);
                 for(int i=0;i<positions.Count;i++){
                     Vector3 average=Vector3.zero;foreach(int n in neighbors[i])average+=positions[n];
                     Vector3 p=neighbors[i].Count==0?positions[i]:Vector3.Lerp(positions[i],average/neighbors[i].Count,.42f);
                     next[i]=original[i]+Vector3.ClampMagnitude(p-original[i],.22f);
                 }
-                for(int i=0;i<next.Length;i++)positions[i]=next[i];
+                for(int i=0;i<positions.Count;i++)positions[i]=next[i];
             }
-            var normals=new Vector3[positions.Count];
+            var normals=Buffer(ref work.normals,positions.Count);Array.Clear(normals,0,positions.Count);
             void Accumulate(int a,int b,int c){Vector3 n=Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]);normals[a]+=n;normals[b]+=n;normals[c]+=n;}
             foreach(var q in quads){Accumulate(q.a,q.b,q.c);Accumulate(q.a,q.c,q.d);}
-            var vertices=new List<Vector3>();var outputNormals=new List<Vector3>();var coordinates=new List<Vector3>();var colors=new List<Color>();var indices=new List<int>();
-            var remap=new int[positions.Count];Array.Fill(remap,-1);
+            var vertices=work.vertices;var outputNormals=work.outputNormals;var coordinates=work.coordinates;var colors=work.colors;var indices=work.indices;
+            var remap=Buffer(ref work.remap,positions.Count);Array.Fill(remap,-1,0,positions.Count);
             int Vertex(int i){
                 if(remap[i]>=0)return remap[i];Vector3 p=positions[i];int output=vertices.Count;remap[i]=output;
                 vertices.Add(p-offset);coordinates.Add(p);outputNormals.Add(normals[i].normalized);
@@ -94,8 +104,9 @@ namespace MeltAntarctica
             }
             void Triangle(int a,int b,int c){if(Vector3.Cross(positions[b]-positions[a],positions[c]-positions[a]).sqrMagnitude<1e-12f)return;indices.Add(Vertex(a));indices.Add(Vertex(b));indices.Add(Vertex(c));}
             foreach(var q in quads)if(q.owned){Triangle(q.a,q.b,q.c);Triangle(q.a,q.c,q.d);}
-            var mesh=new Mesh{name="Rounded continuous frozen surface",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var mesh=destination??new Mesh{name="Rounded continuous frozen surface",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};if(destination!=null)mesh.Clear();
             mesh.SetVertices(vertices);mesh.SetNormals(outputNormals);mesh.SetUVs(0,coordinates);mesh.SetColors(colors);mesh.SetTriangles(indices,0);mesh.RecalculateBounds();return mesh;
+            }finally{work.busy=false;}
         }
     }
 }

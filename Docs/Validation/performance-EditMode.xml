@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="70" result="Passed" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:27Z" duration="7,421615">
+  <test-suite type="TestSuite" id="1000" name="Melt Antarctica" fullname="Melt Antarctica" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:27Z" duration="7.421615" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1080" name="MeltAntarctica.EditModeTests.dll" fullname="C:/Users/vitor/Documents/GamesProjects/MeltAntartica/.validation-project/Library/ScriptAssemblies/MeltAntarctica.EditModeTests.dll" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:27Z" duration="7.413893" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="23340" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1081" name="MeltAntarctica" fullname="MeltAntarctica" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:27Z" duration="7.413513" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1082" name="Tests" fullname="MeltAntarctica.Tests" runstate="Runnable" testcasecount="70" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:27Z" duration="7.413231" total="70" passed="70" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="AutomationNetworkingTests" fullname="MeltAntarctica.Tests.AutomationNetworkingTests" classname="MeltAntarctica.Tests.AutomationNetworkingTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:20Z" duration="0.791406" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1002" name="HostValidatesPurchasesAndReplicatesMachinesCargoAndTasksToThreeClients" fullname="MeltAntarctica.Tests.AutomationNetworkingTests.HostValidatesPurchasesAndReplicatesMachinesCargoAndTasksToThreeClients" methodname="HostValidatesPurchasesAndReplicatesMachinesCargoAndTasksToThreeClients" classname="MeltAntarctica.Tests.AutomationNetworkingTests" runstate="Runnable" seed="452080227" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:20Z" duration="0.776481" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1003" name="AutomationRefinementTests" fullname="MeltAntarctica.Tests.AutomationRefinementTests" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:21Z" duration="1.001694" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1004" name="FullLoadedRobotAtDeliveryDoesNotReenterDockExitLoop" fullname="MeltAntarctica.Tests.AutomationRefinementTests.FullLoadedRobotAtDeliveryDoesNotReenterDockExitLoop" methodname="FullLoadedRobotAtDeliveryDoesNotReenterDockExitLoop" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1137689422" result="Passed" start-time="2026-12-19 00:40:20Z" end-time="2026-12-19 00:40:21Z" duration="0.123082" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1017" name="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" fullname="MeltAntarctica.Tests.AutomationRefinementTests.HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.007361" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1013" name="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(0)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(0)" methodname="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="36530794" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.006139" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(90)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(90)" methodname="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1402995868" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.000101" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1015" name="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(180)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(180)" methodname="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="2078019416" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.000083" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1016" name="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(270)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(270)" methodname="HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="60991320" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.000074" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1012" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.647921" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1006" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(Breaker)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(Breaker)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1239195982" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.101546" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1007" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedBreaker)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedBreaker)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="627298538" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.100300" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1008" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(Vacuum)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(Vacuum)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="27869224" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.116054" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1009" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedVacuum)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedVacuum)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1291107082" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.105672" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(Melter)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(Melter)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1049410026" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.104394" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedMelter)" fullname="MeltAntarctica.Tests.AutomationRefinementTests.LegacyAirborneRoversSettleEvenPausedAndUnassigned(AdvancedMelter)" methodname="LegacyAirborneRoversSettleEvenPausedAndUnassigned" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="1010692200" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.118315" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1018" name="ObstructedOrPackedHydraulicsCannotTransferWaterOrConsumePumpEnergy" fullname="MeltAntarctica.Tests.AutomationRefinementTests.ObstructedOrPackedHydraulicsCannotTransferWaterOrConsumePumpEnergy" methodname="ObstructedOrPackedHydraulicsCannotTransferWaterOrConsumePumpEnergy" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="516643039" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.112779" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1005" name="OccupiedDocksChargeTheirActualRobotsEvenWithCargoAndReversedQueueOrder" fullname="MeltAntarctica.Tests.AutomationRefinementTests.OccupiedDocksChargeTheirActualRobotsEvenWithCargoAndReversedQueueOrder" methodname="OccupiedDocksChargeTheirActualRobotsEvenWithCargoAndReversedQueueOrder" classname="MeltAntarctica.Tests.AutomationRefinementTests" runstate="Runnable" seed="298496505" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:21Z" duration="0.108769" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1019" name="AutomationTests" fullname="MeltAntarctica.Tests.AutomationTests" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" testcasecount="22" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:25Z" duration="3.382889" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1030" name="BrokenAndPackedConveyorsPreserveTransitCargo" fullname="MeltAntarctica.Tests.AutomationTests.BrokenAndPackedConveyorsPreserveTransitCargo" methodname="BrokenAndPackedConveyorsPreserveTransitCargo" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1711789667" result="Passed" start-time="2026-12-19 00:40:21Z" end-time="2026-12-19 00:40:22Z" duration="0.110077" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1038" name="ChargedRobotLeavesTheDockBeforeTheNextRobotCharges" fullname="MeltAntarctica.Tests.AutomationTests.ChargedRobotLeavesTheDockBeforeTheNextRobotCharges" methodname="ChargedRobotLeavesTheDockBeforeTheNextRobotCharges" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1159833703" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.218649" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1039" name="ChargingRequiresPhysicalContactAtTheSameHeight" fullname="MeltAntarctica.Tests.AutomationTests.ChargingRequiresPhysicalContactAtTheSameHeight" methodname="ChargingRequiresPhysicalContactAtTheSameHeight" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1640501374" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.099110" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1034" name="CurvedAndStraightSegmentsDeliverOneLotExactlyOnce" fullname="MeltAntarctica.Tests.AutomationTests.CurvedAndStraightSegmentsDeliverOneLotExactlyOnce" methodname="CurvedAndStraightSegmentsDeliverOneLotExactlyOnce" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1469879401" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.106074" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1020" name="DemoContainsAllMachinesAndBothWaterSaleChains" fullname="MeltAntarctica.Tests.AutomationTests.DemoContainsAllMachinesAndBothWaterSaleChains" methodname="DemoContainsAllMachinesAndBothWaterSaleChains" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1986370744" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.200559" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1032" name="EmptyBatteryAndBlockedPathsNeverTeleportOrDeleteCargo" fullname="MeltAntarctica.Tests.AutomationTests.EmptyBatteryAndBlockedPathsNeverTeleportOrDeleteCargo" methodname="EmptyBatteryAndBlockedPathsNeverTeleportOrDeleteCargo" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1736981536" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.099573" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1040" name="ExhaustedAndUnreachableAreasPauseWithoutInventingMaterial" fullname="MeltAntarctica.Tests.AutomationTests.ExhaustedAndUnreachableAreasPauseWithoutInventingMaterial" methodname="ExhaustedAndUnreachableAreasPauseWithoutInventingMaterial" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1813096018" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:22Z" duration="0.102642" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1029" name="FullChainExtractsReturnsConveysAndProcessesRealMass" fullname="MeltAntarctica.Tests.AutomationTests.FullChainExtractsReturnsConveysAndProcessesRealMass" methodname="FullChainExtractsReturnsConveysAndProcessesRealMass" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="26307617" result="Passed" start-time="2026-12-19 00:40:22Z" end-time="2026-12-19 00:40:23Z" duration="0.462028" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1031" name="FullStoreStopsBeltWithoutLosingOrConsumingIce" fullname="MeltAntarctica.Tests.AutomationTests.FullStoreStopsBeltWithoutLosingOrConsumingIce" methodname="FullStoreStopsBeltWithoutLosingOrConsumingIce" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="291726565" result="Passed" start-time="2026-12-19 00:40:23Z" end-time="2026-12-19 00:40:23Z" duration="0.106584" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="GenerationIsIndependentOfTickSubdivisionAndZeroTime" fullname="MeltAntarctica.Tests.AutomationTests.GenerationIsIndependentOfTickSubdivisionAndZeroTime" methodname="GenerationIsIndependentOfTickSubdivisionAndZeroTime" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1153463466" result="Passed" start-time="2026-12-19 00:40:23Z" end-time="2026-12-19 00:40:23Z" duration="0.198466" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="GenerationUsesKilowattsAndStopsWithoutCapacity" fullname="MeltAntarctica.Tests.AutomationTests.GenerationUsesKilowattsAndStopsWithoutCapacity" methodname="GenerationUsesKilowattsAndStopsWithoutCapacity" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1971885983" result="Passed" start-time="2026-12-19 00:40:23Z" end-time="2026-12-19 00:40:23Z" duration="0.105095" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1033" name="InvalidMachineSnapshotCannotMutateLiveState" fullname="MeltAntarctica.Tests.AutomationTests.InvalidMachineSnapshotCannotMutateLiveState" methodname="InvalidMachineSnapshotCannotMutateLiveState" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="2127914637" result="Passed" start-time="2026-12-19 00:40:23Z" end-time="2026-12-19 00:40:23Z" duration="0.114247" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1041" name="ManualCargoRecoveryRestartsACompletelyEmptyPlantAndRobot" fullname="MeltAntarctica.Tests.AutomationTests.ManualCargoRecoveryRestartsACompletelyEmptyPlantAndRobot" methodname="ManualCargoRecoveryRestartsACompletelyEmptyPlantAndRobot" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="854961871" result="Passed" start-time="2026-12-19 00:40:23Z" end-time="2026-12-19 00:40:24Z" duration="0.101301" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="MechanicalRemovalCollectsOnlyIceAndPaysNoThermalCredit" fullname="MeltAntarctica.Tests.AutomationTests.MechanicalRemovalCollectsOnlyIceAndPaysNoThermalCredit" methodname="MechanicalRemovalCollectsOnlyIceAndPaysNoThermalCredit" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="131193198" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:24Z" duration="0.104239" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="MechanicalResistanceAndCargoLimitAreIndependentOfThermalReward" fullname="MeltAntarctica.Tests.AutomationTests.MechanicalResistanceAndCargoLimitAreIndependentOfThermalReward" methodname="MechanicalResistanceAndCargoLimitAreIndependentOfThermalReward" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1456045786" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:24Z" duration="0.098111" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1036" name="MelterConsumesStoredEnergyAndOnlyItEarnsThermalCredit" fullname="MeltAntarctica.Tests.AutomationTests.MelterConsumesStoredEnergyAndOnlyItEarnsThermalCredit" methodname="MelterConsumesStoredEnergyAndOnlyItEarnsThermalCredit" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="332596665" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:24Z" duration="0.141194" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="PlacementRejectsSnowAndOverlapsWithoutSpendingResources" fullname="MeltAntarctica.Tests.AutomationTests.PlacementRejectsSnowAndOverlapsWithoutSpendingResources" methodname="PlacementRejectsSnowAndOverlapsWithoutSpendingResources" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="245625126" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:24Z" duration="0.099979" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1037" name="SaveAndSnapshotPreserveTransitAndTaskAssociations" fullname="MeltAntarctica.Tests.AutomationTests.SaveAndSnapshotPreserveTransitAndTaskAssociations" methodname="SaveAndSnapshotPreserveTransitAndTaskAssociations" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="891262253" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:24Z" duration="0.324199" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="StarterChargeSurvivesPackingAndSaveWithoutRenewal" fullname="MeltAntarctica.Tests.AutomationTests.StarterChargeSurvivesPackingAndSaveWithoutRenewal" methodname="StarterChargeSurvivesPackingAndSaveWithoutRenewal" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="762178945" result="Passed" start-time="2026-12-19 00:40:24Z" end-time="2026-12-19 00:40:25Z" duration="0.279648" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="UnlimitedMoneyOnlyBypassesMachinePurchasePayment" fullname="MeltAntarctica.Tests.AutomationTests.UnlimitedMoneyOnlyBypassesMachinePurchasePayment" methodname="UnlimitedMoneyOnlyBypassesMachinePurchasePayment" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1843970870" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.099244" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="VacuumDoesNotRemoveIceOrExceedCapacity" fullname="MeltAntarctica.Tests.AutomationTests.VacuumDoesNotRemoveIceOrExceedCapacity" methodname="VacuumDoesNotRemoveIceOrExceedCapacity" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="388801843" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.096314" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="WaterProductionPurificationAndSaleConserveLitres" fullname="MeltAntarctica.Tests.AutomationTests.WaterProductionPurificationAndSaleConserveLitres" methodname="WaterProductionPurificationAndSaleConserveLitres" classname="MeltAntarctica.Tests.AutomationTests" runstate="Runnable" seed="1873166416" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.111116" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1042" name="DomainTests" fullname="MeltAntarctica.Tests.DomainTests" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" testcasecount="22" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:26Z" duration="1.549200" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1048" name="BaseRemovalNeverErasesRemoteTop" fullname="MeltAntarctica.Tests.DomainTests.BaseRemovalNeverErasesRemoteTop" methodname="BaseRemovalNeverErasesRemoteTop" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="881236744" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.047333" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1062" name="CorruptVolumeSnapshotDoesNotMutateLiveState" fullname="MeltAntarctica.Tests.DomainTests.CorruptVolumeSnapshotDoesNotMutateLiveState" methodname="CorruptVolumeSnapshotDoesNotMutateLiveState" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1687184944" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.050338" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1050" name="DisconnectedCoreCarriesItsSnowWithoutReward" fullname="MeltAntarctica.Tests.DomainTests.DisconnectedCoreCarriesItsSnowWithoutReward" methodname="DisconnectedCoreCarriesItsSnowWithoutReward" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1756885138" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.049569" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1061" name="EquippedToolTickConsumesEnergyButPaysOnlyAfterReport" fullname="MeltAntarctica.Tests.DomainTests.EquippedToolTickConsumesEnergyButPaysOnlyAfterReport" methodname="EquippedToolTickConsumesEnergyButPaysOnlyAfterReport" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1358499694" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.099464" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1052" name="FallenMaterialHasOnlyOneRemainingThermalBudget" fullname="MeltAntarctica.Tests.DomainTests.FallenMaterialHasOnlyOneRemainingThermalBudget" methodname="FallenMaterialHasOnlyOneRemainingThermalBudget" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1295039980" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.049194" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1046" name="HiddenIceDoesNotHeatThroughIntactSurface" fullname="MeltAntarctica.Tests.DomainTests.HiddenIceDoesNotHeatThroughIntactSurface" methodname="HiddenIceDoesNotHeatThroughIntactSurface" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="502975378" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.048144" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1059" name="InvalidResistanceCannotStartWorld" fullname="MeltAntarctica.Tests.DomainTests.InvalidResistanceCannotStartWorld" methodname="InvalidResistanceCannotStartWorld" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1551561202" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.000503" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1049" name="LateralConnectionAcrossChunksPreventsCollapse" fullname="MeltAntarctica.Tests.DomainTests.LateralConnectionAcrossChunksPreventsCollapse" methodname="LateralConnectionAcrossChunksPreventsCollapse" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1689554366" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.047956" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="RangeAndSolidObstacleAreRespected" fullname="MeltAntarctica.Tests.DomainTests.RangeAndSolidObstacleAreRespected" methodname="RangeAndSolidObstacleAreRespected" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="520199131" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:25Z" duration="0.051930" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1063" name="SaveRestoresFragmentMassPoseAndStaticRemoval" fullname="MeltAntarctica.Tests.DomainTests.SaveRestoresFragmentMassPoseAndStaticRemoval" methodname="SaveRestoresFragmentMassPoseAndStaticRemoval" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="256656730" result="Passed" start-time="2026-12-19 00:40:25Z" end-time="2026-12-19 00:40:26Z" duration="0.234313" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1056" name="SavesKeepRealBalanceButExcludeTestMode" fullname="MeltAntarctica.Tests.DomainTests.SavesKeepRealBalanceButExcludeTestMode" methodname="SavesKeepRealBalanceButExcludeTestMode" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1654881449" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.246867" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1064" name="SideSnowIsNotLeftFloatingWhenCoreDetaches" fullname="MeltAntarctica.Tests.DomainTests.SideSnowIsNotLeftFloatingWhenCoreDetaches" methodname="SideSnowIsNotLeftFloatingWhenCoreDetaches" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1494050590" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.047904" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1060" name="SnapshotCarriesAuthorityTestFlagAndMass" fullname="MeltAntarctica.Tests.DomainTests.SnapshotCarriesAuthorityTestFlagAndMass" methodname="SnapshotCarriesAuthorityTestFlagAndMass" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="2033640243" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.101823" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1051" name="SnowBridgeDoesNotSupportDetachedCore" fullname="MeltAntarctica.Tests.DomainTests.SnowBridgeDoesNotSupportDetachedCore" methodname="SnowBridgeDoesNotSupportDetachedCore" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="363837536" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.049082" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1044" name="SnowRevealsIceAtFourTimesThermalCost" fullname="MeltAntarctica.Tests.DomainTests.SnowRevealsIceAtFourTimesThermalCost" methodname="SnowRevealsIceAtFourTimesThermalCost" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1574180917" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.046823" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1058" name="SparseFieldPreservesExactZeroAndPartialMass" fullname="MeltAntarctica.Tests.DomainTests.SparseFieldPreservesExactZeroAndPartialMass" methodname="SparseFieldPreservesExactZeroAndPartialMass" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="513014049" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.000583" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1043" name="SurfaceMaterialDataMatchesMassWithoutChangingGeometry" fullname="MeltAntarctica.Tests.DomainTests.SurfaceMaterialDataMatchesMassWithoutChangingGeometry" methodname="SurfaceMaterialDataMatchesMassWithoutChangingGeometry" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="474491592" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.070241" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1045" name="ThermalDoseIsIndependentOfSubdivision" fullname="MeltAntarctica.Tests.DomainTests.ThermalDoseIsIndependentOfSubdivision" methodname="ThermalDoseIsIndependentOfSubdivision" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="1091315203" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.093449" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1054" name="UnlimitedModeNeverMovesStationsOrUpgradeCaps" fullname="MeltAntarctica.Tests.DomainTests.UnlimitedModeNeverMovesStationsOrUpgradeCaps" methodname="UnlimitedModeNeverMovesStationsOrUpgradeCaps" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="2060686865" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.050635" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1053" name="UnlimitedMoneyOnlySkipsPayment" fullname="MeltAntarctica.Tests.DomainTests.UnlimitedMoneyOnlySkipsPayment" methodname="UnlimitedMoneyOnlySkipsPayment" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="777191559" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.048876" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1057" name="VersionFourMigratesWithoutRetroactiveVolumeIncome" fullname="MeltAntarctica.Tests.DomainTests.VersionFourMigratesWithoutRetroactiveVolumeIncome" methodname="VersionFourMigratesWithoutRetroactiveVolumeIncome" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="541984756" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.062643" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1055" name="VolumeReportsArePaidOnce" fullname="MeltAntarctica.Tests.DomainTests.VolumeReportsArePaidOnce" methodname="VolumeReportsArePaidOnce" classname="MeltAntarctica.Tests.DomainTests" runstate="Runnable" seed="248462810" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.048246" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1065" name="PerformanceTests" fullname="MeltAntarctica.Tests.PerformanceTests" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:27Z" duration="0.360521" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1072" name="DirectNavigationStillDetoursAroundAnObstacle" fullname="MeltAntarctica.Tests.PerformanceTests.DirectNavigationStillDetoursAroundAnObstacle" methodname="DirectNavigationStillDetoursAroundAnObstacle" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="879788877" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.001007" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1066" name="FpsMeterUsesElapsedTimeAndCachesItsLabelBetweenRefreshes" fullname="MeltAntarctica.Tests.PerformanceTests.FpsMeterUsesElapsedTimeAndCachesItsLabelBetweenRefreshes" methodname="FpsMeterUsesElapsedTimeAndCachesItsLabelBetweenRefreshes" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="486186441" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.000688" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="FpsPreferenceRoundTripsWithoutChangingTheFrameLimitOrQuality" fullname="MeltAntarctica.Tests.PerformanceTests.FpsPreferenceRoundTripsWithoutChangingTheFrameLimitOrQuality" methodname="FpsPreferenceRoundTripsWithoutChangingTheFrameLimitOrQuality" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="1456253966" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:26Z" duration="0.000295" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1071" name="ReusedMeshingBuffersPreserveThePreviousTerrainExactly" fullname="MeltAntarctica.Tests.PerformanceTests.ReusedMeshingBuffersPreserveThePreviousTerrainExactly" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:27Z" duration="0.357536" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1068" name="ReusedMeshingBuffersPreserveThePreviousTerrainExactly(0,&quot;113da5d47f24bb8f1058db255dfeace030ea5d0c9740f6913f077dcf10447a65&quot;)" fullname="MeltAntarctica.Tests.PerformanceTests.ReusedMeshingBuffersPreserveThePreviousTerrainExactly(0,&quot;113da5d47f24bb8f1058db255dfeace030ea5d0c9740f6913f077dcf10447a65&quot;)" methodname="ReusedMeshingBuffersPreserveThePreviousTerrainExactly" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="699459815" result="Passed" start-time="2026-12-19 00:40:26Z" end-time="2026-12-19 00:40:27Z" duration="0.121503" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1069" name="ReusedMeshingBuffersPreserveThePreviousTerrainExactly(1,&quot;781364f40a03d82fbeb86e9e413138679ebbef03f6748f6962853ebf5bad2a4f&quot;)" fullname="MeltAntarctica.Tests.PerformanceTests.ReusedMeshingBuffersPreserveThePreviousTerrainExactly(1,&quot;781364f40a03d82fbeb86e9e413138679ebbef03f6748f6962853ebf5bad2a4f&quot;)" methodname="ReusedMeshingBuffersPreserveThePreviousTerrainExactly" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="442511685" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.118886" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1070" name="ReusedMeshingBuffersPreserveThePreviousTerrainExactly(2,&quot;4bc1db08621a1172af793148af9138128ad24fb04d4e54c70fd610a9f68060d9&quot;)" fullname="MeltAntarctica.Tests.PerformanceTests.ReusedMeshingBuffersPreserveThePreviousTerrainExactly(2,&quot;4bc1db08621a1172af793148af9138128ad24fb04d4e54c70fd610a9f68060d9&quot;)" methodname="ReusedMeshingBuffersPreserveThePreviousTerrainExactly" classname="MeltAntarctica.Tests.PerformanceTests" runstate="Runnable" seed="517523896" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.116595" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1073" name="SurfaceTests" fullname="MeltAntarctica.Tests.SurfaceTests" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.325626" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1076" name="CubicReconstructionNeverOvershootsOrCreatesDensity" fullname="MeltAntarctica.Tests.SurfaceTests.CubicReconstructionNeverOvershootsOrCreatesDensity" methodname="CubicReconstructionNeverOvershootsOrCreatesDensity" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="739058957" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.000953" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1078" name="DirtyHaloIncludesBothSidesOfCubicAndFairingDependencies" fullname="MeltAntarctica.Tests.SurfaceTests.DirtyHaloIncludesBothSidesOfCubicAndFairingDependencies" methodname="DirtyHaloIncludesBothSidesOfCubicAndFairingDependencies" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="105288258" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.050479" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1075" name="NeighborChunksAgreeWithCombinedSurfaceAndNormals" fullname="MeltAntarctica.Tests.SurfaceTests.NeighborChunksAgreeWithCombinedSurfaceAndNormals" methodname="NeighborChunksAgreeWithCombinedSurfaceAndNormals" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="2000704458" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.064025" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1079" name="PartiallyMeltedCoreKeepsAnExposedSurfaceUntilEmpty" fullname="MeltAntarctica.Tests.SurfaceTests.PartiallyMeltedCoreKeepsAnExposedSurfaceUntilEmpty" methodname="PartiallyMeltedCoreKeepsAnExposedSurfaceUntilEmpty" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="1960201632" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.051470" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1077" name="RemovingSupportDoesNotInflateRemainingSurfaceSample" fullname="MeltAntarctica.Tests.SurfaceTests.RemovingSupportDoesNotInflateRemainingSurfaceSample" methodname="RemovingSupportDoesNotInflateRemainingSurfaceSample" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="909792123" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.058728" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1074" name="RoundedSurfaceIsClosedWithConsistentWinding" fullname="MeltAntarctica.Tests.SurfaceTests.RoundedSurfaceIsClosedWithConsistentWinding" methodname="RoundedSurfaceIsClosedWithConsistentWinding" classname="MeltAntarctica.Tests.SurfaceTests" runstate="Runnable" seed="1450624927" result="Passed" start-time="2026-12-19 00:40:27Z" end-time="2026-12-19 00:40:27Z" duration="0.098030" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/vitor/AppData/LocalLow/Operation Thaw/Melt Antarctica\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
