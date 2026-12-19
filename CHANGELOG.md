@@ -1,5 +1,13 @@
 # Histórico
 
+## Drones térmicos
+
+Os derretedores terrestres foram substituídos por drones térmicos básico e avançado, com estação de recarga de quatro plataformas ligada a uma usina. Os drones voam acima do relevo e da central, derretem a área marcada de cima para baixo sem sobrepor o trabalho de outros drones, voltam para recarregar e retomam a tarefa; ao terminar, pousam na base. O derretimento rende volume para relatório (dinheiro e progresso), nunca gelo ou água. A estação só usa o excedente acima de 25% do armazenamento da usina, então esteiras e quebradores têm prioridade. Saves antigos devolvem o preço integral dos derretedores terrestres. Protocolo de rede 9.
+
+## Quebradores e neve
+
+Os quebradores agora removem a neve que cobre o gelo (descartada) quando não há face de gelo exposta, em vez de ficarem sem acesso.
+
 ## Correção do terreno
 
 A camada de neve agora é medida na vertical de cada coluna e fica mais espessa nas encostas íngremes, eliminando as faixas de gelo azul que apareciam entre colunas de neve nas montanhas. Massas grandes que perdem apoio (topo de montanha escavado por baixo) assentam na própria grade e descem até tocar o material abaixo, preservando gelo e neve; antes viravam dezenas de corpos físicos sobrepostos que eram arremessados e sumiam. Pedaços pequenos continuam caindo como fragmentos físicos.

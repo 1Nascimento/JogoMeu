@@ -19,7 +19,7 @@ namespace MeltAntarctica.Tests
             var map=new AutomationMapView();var rect=new Rect(20,86,916,584);var world=new Vector3(14,0,52);var pixel=map.WorldToGui(world,rect);Assert.Less(Vector3.Distance(world,map.GuiToWorld(pixel,rect)),.0001f);map.Scroll(-8);map.Animate(1);Assert.Greater(map.zoom,2);var before=map.centre;map.Pan(new Vector2(50,20),rect);Assert.AreNotEqual(before,map.centre);Assert.Less(Vector3.Distance(world,map.GuiToWorld(map.WorldToGui(world,rect),rect)),.0001f);
         }
         [Test] public void HorizontalAreaIncludesMaterialAtEveryHeightAndSurvivesSnapshot(){
-            var g=new Expedition();g.AddPlayer(0);g.state.volume=Mountain();var m=new MachineState{id=1,kind=MachineKind.Melter,packed=false,position=new Vector3(1,.16f,42)};g.Automation.State.machines.Add(m);g.state.automation.nextId=2;
+            var g=new Expedition();g.AddPlayer(0);g.state.volume=Mountain();var m=new MachineState{id=1,kind=MachineKind.ThermalDrone,packed=false,position=new Vector3(1,.16f,42)};g.Automation.State.machines.Add(m);g.state.automation.nextId=2;
             Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=1,position=new Vector3(8,0,42),radius=6}));Assert.Greater(m.taskInitial,20);Assert.AreEqual(g.Automation.TaskMass(m),m.taskRemaining);
             var client=JsonUtility.FromJson<NetSnapshot>(JsonUtility.ToJson(NetSnapshot.From(g.state))).Apply(null);Assert.AreEqual(m.area,client.automation.Find(1).area);Assert.AreEqual(m.taskInitial,client.automation.Find(1).taskInitial);
         }

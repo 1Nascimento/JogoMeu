@@ -46,8 +46,8 @@ namespace MeltAntarctica
         }
         static void Robot(Transform root,MachineKind kind)
         {
-            bool advanced=kind==MachineKind.AdvancedBreaker||kind==MachineKind.AdvancedMelter,melter=kind==MachineKind.Melter||kind==MachineKind.AdvancedMelter;float width=advanced?1.7f:1.22f,length=advanced?2.4f:1.8f;
-            var paint=Finish(melter?"Teal":"Yellow");Body("Contoured rover monocoque",root,new Vector3(0,.57f,0),width,.54f,length,paint);
+            bool advanced=kind==MachineKind.AdvancedBreaker;float width=advanced?1.7f:1.22f,length=advanced?2.4f:1.8f;
+            var paint=Finish("Yellow");Body("Contoured rover monocoque",root,new Vector3(0,.57f,0),width,.54f,length,paint);
             Body("Recessed traction undertray",root,new Vector3(0,.34f,0),width*.82f,.22f,length*.88f,Finish("Dark"));
             int count=advanced?3:2;foreach(float side in new[]{-1f,1f})for(int i=0;i<count;i++)Wheel(root,new Vector3(side*width*.51f,.31f,Mathf.Lerp(-length*.34f,length*.34f,i/(float)(count-1))),advanced?.34f:.31f,.2f);
             Body("Sealed battery cartridge",root,new Vector3(0,.9f,.3f),width*.74f,.3f,.65f,Finish("White"));
@@ -55,14 +55,7 @@ namespace MeltAntarctica
             for(int i=0;i<5;i++)Panel("Battery heat sink",root,new Vector3(width*.38f,.78f,.15f+i*.08f),new Vector3(.075f,.3f,.022f),Finish("Steel"));
             Tube("Protected power loom",root,new[]{new Vector3(-width*.4f,.67f,-.1f),new Vector3(-width*.45f,.8f,.43f),new Vector3(-.32f,.95f,.74f),new Vector3(0,.95f,.93f)},.035f,Finish("Rubber"));
             var head=new GameObject("Valve working head").transform;head.SetParent(root,false);head.localPosition=new Vector3(0,.88f,length*.4f);
-            if(melter){
-                Body("Thermal gimbal casing",head,Vector3.zero,.74f,.52f,.62f,Finish("White"));
-                var barrel=Lathe("Flared ceramic thermal nozzle",head,new Vector3(0,0,.25f),new[]{new Vector2(.27f,0),new Vector2(.29f,.07f),new Vector2(.22f,.12f),new Vector2(.18f,.5f),new Vector2(.24f,.56f),new Vector2(.24f,.63f),new Vector2(.16f,.63f),new Vector2(.16f,.54f)},Finish("Steel"));barrel.transform.localRotation=Quaternion.Euler(90,0,0);
-                for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Tube("Nozzle guard strut",head,new[]{new Vector3(Mathf.Cos(a)*.24f,Mathf.Sin(a)*.24f,.25f),new Vector3(Mathf.Cos(a)*.22f,Mathf.Sin(a)*.22f,.87f)},.013f,Finish("Dark"));}
-                Lathe("Thermal emitter element",head,new Vector3(0,0,.8f),new[]{new Vector2(0,0),new Vector2(.14f,0),new Vector2(.14f,.04f),new Vector2(0,.04f)},Finish("Hot")).transform.localRotation=Quaternion.Euler(90,0,0);
-                Body("Twin coolant pack",root,new Vector3(0,.94f,-.5f),.85f,.58f,.68f,Finish("Teal"));
-                foreach(float x in new[]{-.26f,.26f})Tube("Insulated thermal loop",root,new[]{new Vector3(x,1.05f,-.65f),new Vector3(x*1.6f,1.15f,-.1f),new Vector3(x*1.6f,1.03f,.6f),new Vector3(x,.91f,1)},.046f,Finish("Rubber"));
-            }else{
+            {
                 Bucket(root,advanced);
                 foreach(float x in new[]{-.3f,.3f}){Tube("Forged hammer linkage",head,new[]{new Vector3(x,-.13f,-.25f),new Vector3(x,.23f,.15f),new Vector3(x,.03f,.58f)},.065f,Finish("Steel"));Tube("Hydraulic actuator",head,new[]{new Vector3(x,-.2f,-.2f),new Vector3(x,.16f,.24f)},.055f,Finish("Dark"));}
                 var hammer=new GameObject("Fan breaker rotor").transform;hammer.SetParent(head,false);hammer.localPosition=new Vector3(0,-.05f,.64f);hammer.localRotation=Quaternion.Euler(0,0,90);
@@ -125,7 +118,7 @@ namespace MeltAntarctica
         public static GameObject Build(MachineKind kind,int bend=0)
         {
             var root=new GameObject("Polar automation "+kind);
-            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else Robot(root.transform,kind);
+            if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else if(kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone)Drone(root.transform,kind==MachineKind.AdvancedThermalDrone);else if(kind==MachineKind.DroneStation)DroneStation(root.transform);else Robot(root.transform,kind);
             IndustrialArt.Batch(root.transform);return root;
         }
         public static GameObject Cargo(Transform parent){var g=Hull("Conveyed glacial batch",parent,Vector3.zero,new[]{new Vector4(-.27f,.28f,.3f,0),new Vector4(-.12f,.48f,.4f,.05f),new Vector4(.13f,.44f,.36f,.02f),new Vector4(.25f,.23f,.24f,-.03f)},Finish("Ice"));return g;}

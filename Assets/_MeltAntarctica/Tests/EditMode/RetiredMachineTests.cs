@@ -21,6 +21,13 @@ namespace MeltAntarctica.Tests
             Assert.AreEqual(melter.id,splitter.output);Assert.AreEqual(0,splitter.alternate);a.Validate();
             Assert.AreEqual(0,a.RetireDiscontinued(g.state.players));Assert.AreEqual(500+a.rules.specs[(int)MachineKind.RetiredVacuum].price,g.Player(1).money,"Refund must happen only once");
         }
+        [Test] public void GroundMeltersFromOldSavesAreRefundedAtFullPrice(){
+            var g=Game();var a=g.state.automation=new AutomationState();var plant=Add(a,MachineKind.Plant);plant.seedGranted=true;
+            var basic=Add(a,MachineKind.RetiredMelter);basic.plant=plant.id;var advanced=Add(a,MachineKind.RetiredAdvancedMelter,1);advanced.plant=plant.id;
+            Assert.AreEqual(2,a.RetireDiscontinued(g.state.players));Assert.AreEqual(1000+15000,g.Player(0).money);Assert.AreEqual(500+35000,g.Player(1).money);
+            Assert.AreEqual(50000,a.retiredRefund,1e-6);a.Validate();
+            g.Player(0).position=CentralLayout.Position(CentralStation.Shop);Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.RetiredMelter}));Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.ThermalDrone}));
+        }
         [Test] public void RetiredMachinesAreRejectedInLiveStateAndShop(){
             var g=Game();g.InfiniteMoney=true;var a=g.state.automation=new AutomationState();Add(a,MachineKind.RetiredVacuum);
             Assert.Throws<InvalidDataException>(()=>a.Validate());

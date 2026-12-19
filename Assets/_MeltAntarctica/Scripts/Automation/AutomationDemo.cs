@@ -35,7 +35,7 @@ namespace MeltAntarctica
                     packed=false,on=true,autoSell=false,splitFallback=true,message="Preparado para demonstracao"};
                 var spec=game.Automation.Spec(m);
                 if(m.IsPlant){m.seedGranted=true;m.energy=spec.energy*.7f;m.stock=spec.stock*.55;}
-                if(m.IsRobot)m.battery=spec.battery*.85f;
+                if(m.IsMobile)m.battery=spec.battery*.85f;
                 state.machines.Add(m);return m;
             }
             MachineState Belt(MachineState destination)
@@ -88,8 +88,15 @@ namespace MeltAntarctica
 
             var breaker=Robot(MachineKind.Breaker,AutomationPorts.Dump(direct),basic,direct,-19);Loaded(breaker);
             var heavy=Robot(MachineKind.AdvancedBreaker,AutomationPorts.Dump(divided),advanced,divided,-4);Loaded(heavy);
-            Robot(MachineKind.Melter,Floor(-31,23),basic,null,-32);
-            Robot(MachineKind.AdvancedMelter,Floor(37,23),advanced,null,36);
+            // Thermal drones: each station draws power from a plant and serves its drones.
+            MachineState Drone(MachineKind kind,MachineState station,int pad,float areaX)
+            {
+                var m=Add(kind,AutomationEngine.StationPad(station,pad));m.plant=station.id;m.area=Floor(areaX,36);m.areaRadius=7;m.hasArea=true;return m;
+            }
+            var westPad=Add(MachineKind.DroneStation,Floor(-31,22));westPad.plant=basic.id;
+            var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
+            Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
+            Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;

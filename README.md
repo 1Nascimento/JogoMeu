@@ -40,7 +40,7 @@ WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; 
 
 ## Cooperativo e saves
 
-Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 8. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 9. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
 
 Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos, máquinas, vínculos e material em trânsito. Automação é um campo opcional do schema 5. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 

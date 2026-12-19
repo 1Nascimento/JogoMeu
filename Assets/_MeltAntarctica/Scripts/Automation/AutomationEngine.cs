@@ -19,7 +19,7 @@ namespace MeltAntarctica
             if(sceneClear!=null&&!sceneClear(from,to,radius,id))return false;
             for(int i=0;i<=3;i++){Vector3 p=Vector3.Lerp(from,to,i/3f);if(CentralLayout.Contains(p+Vector3.up))return false;
                 foreach(var m in State.machines)if(!m.packed&&m.id!=id&&!m.IsRobot){
-                    if((m.IsPlant||m.IsWater&&m.kind!=MachineKind.Pipe)&&FlatDistance(p,m.position)<Spec(m).radius+radius)return false;
+                    if((m.IsPlant||m.IsDroneStation||m.IsWater&&m.kind!=MachineKind.Pipe)&&FlatDistance(p,m.position)<Spec(m).radius+radius)return false;
                     if(m.kind==MachineKind.Pipe)for(int j=0;j<=10;j++)if(FlatDistance(p,m.Point(new Vector3(0,.62f,-2.5f+j*.5f)))<radius+.16f)return false;
                     if(m.kind==MachineKind.Belt)for(int j=0;j<=10;j++)if(FlatDistance(p,m.Point(AutomationPorts.BeltLocal(j/10f,m.bend)))<radius+.42f)return false;
                 }
@@ -37,7 +37,7 @@ namespace MeltAntarctica
         {
             if(c.kind=="auto/buy"){
                 if(!CentralLayout.CanUse(w.position,CentralStation.Shop)||c.value<0||c.value>=State.rules.specs.Length||MachineState.Retired((MachineKind)c.value)||State.machines.Count>=64)return false;var s=State.rules.specs[c.value];if(!game.InfiniteMoney&&w.money<s.price)return false;
-                if(!game.InfiniteMoney)w.money-=s.price;var m=new MachineState{id=State.nextId++,owner=w.id,kind=(MachineKind)c.value,autoSell=false,splitPercent=50,splitFallback=true};if(m.IsPlant){m.energy=State.machines.Exists(a=>a.IsPlant)?0:s.seed;m.seedGranted=true;}if(m.IsRobot)m.battery=Mathf.Min(.02f,s.battery);State.machines.Add(m);return true;
+                if(!game.InfiniteMoney)w.money-=s.price;var m=new MachineState{id=State.nextId++,owner=w.id,kind=(MachineKind)c.value,autoSell=false,splitPercent=50,splitFallback=true};if(m.IsPlant){m.energy=State.machines.Exists(a=>a.IsPlant)?0:s.seed;m.seedGranted=true;}if(m.IsMobile)m.battery=Mathf.Min(.02f,s.battery);State.machines.Add(m);return true;
             }
             if(c.kind=="auto/collect"){
                 if(manualCooldown.TryGetValue(w.id,out float ready)&&clock<ready)return false;manualCooldown[w.id]=clock+.2f;
@@ -48,20 +48,23 @@ namespace MeltAntarctica
             var machine=State.Find(c.value);if(!Own(w,machine))return false;
             if(c.kind=="auto/place"){
                 if(!machine.packed||Vector3.Distance(w.position,c.position)>20||!CanPlace(machine,c.position,c.yaw,c.mode,c.target,out _))return false;
-                machine.position=c.position;machine.yaw=c.yaw;machine.bend=c.mode;machine.next=machine.kind==MachineKind.Belt?c.target:0;machine.packed=false;machine.on=true;Status(machine,MachineMode.Idle,"Pronto");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
+                machine.position=c.position;machine.yaw=c.yaw;machine.bend=c.mode;machine.next=machine.kind==MachineKind.Belt?c.target:0;machine.packed=false;machine.on=true;Status(machine,MachineMode.Idle,"Pronto");routes.Remove(machine.id);flights.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(c.kind=="auto/pack"){
                 if(machine.packed||!Near(w,machine))return false;machine.packed=true;machine.generatedKW=machine.consumedKW=0;Status(machine,MachineMode.Idle,"No inventário · recursos preservados");routes.Remove(machine.id);connectionsChanged?.Invoke();return true;
             }
             if(machine.packed)return false;
-            if(c.kind=="auto/taskCancel"&&machine.IsRobot){machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
+            if(c.kind=="auto/taskCancel"&&machine.IsMobile){flights.Remove(machine.id);machine.hasArea=false;machine.automaticArea=false;machine.on=false;machine.taskComplete=false;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Tarefa cancelada");return true;}
             if(c.kind=="auto/toggle"){machine.on=!machine.on;routes.Remove(machine.id);Status(machine,MachineMode.Idle,machine.on?"Pronto":"Pausado");return true;}
-            if(machine.IsWater&&ApplyWater(w,machine,c))return true; if(c.kind=="auto/link"&&machine.IsRobot){
+            if(machine.IsWater&&ApplyWater(w,machine,c))return true;
+            if(c.kind=="auto/link"&&machine.IsDrone)return LinkDrone(w,machine,State.Find(c.target));
+            if(c.kind=="auto/power"&&machine.IsDroneStation){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
+            if(c.kind=="auto/link"&&machine.IsRobot){
                 var plant=State.Find(c.target);var belt=State.Find(c.secondary);if(plant==null||!plant.IsPlant||plant.packed||!Own(w,plant)||machine.IsBreaker&&(belt==null||belt.kind!=MachineKind.Belt||Root(belt)?.id!=plant.id))return false;
                 machine.plant=plant.id;machine.belt=machine.IsBreaker?belt.id:0;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Associação confirmada");return true;
             }
             if(c.kind=="auto/connect"&&machine.kind==MachineKind.Belt){var next=State.Find(c.target);if(next==null||(!next.AcceptsIce&&next.kind!=MachineKind.Belt)||next.id==machine.id||Vector3.Distance(AutomationPorts.Outlet(machine),AutomationPorts.Inlet(next))>.4f)return false;int old=machine.next;machine.next=next.id;if(Root(machine)==null){machine.next=old;return false;}return true;}
-            if(c.kind=="auto/area"&&machine.IsRobot&&AutomationRules.Good(c.radius,1,40)&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<185&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
+            if(c.kind=="auto/area"&&machine.IsMobile&&AutomationRules.Good(c.radius,1,40)&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<185&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);flights.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
             if(c.kind=="auto/feed"&&machine.IsPlant&&Near(w,machine)){
                 double amount=Math.Min(w.iceCargo,Spec(machine).stock-machine.stock);if(amount<=.00001f)return false;w.iceCargo-=amount;machine.stock+=amount;return true;
             }
@@ -77,13 +80,13 @@ namespace MeltAntarctica
             else if(item.kind==MachineKind.Pipe){for(int i=0;i<=10;i++)samples.Add(probe.Point(new Vector3(0,0,-2.5f+i*.5f)));}
             else{samples.Add(position);for(int i=0;i<8;i++)samples.Add(position+Quaternion.Euler(0,i*45,0)*Vector3.forward*Spec(item).radius);if(item.IsPlant){for(int i=0;i<Spec(item).docks;i++)samples.Add(AutomationPorts.Dock(probe,i));samples.Add(AutomationPorts.Exit(probe));}}
             var next=State.Find(nextId);if(item.kind==MachineKind.Belt&&(next==null||next.packed||(!next.AcceptsIce&&next.kind!=MachineKind.Belt)||Vector3.Distance(AutomationPorts.Outlet(probe),AutomationPorts.Inlet(next))>.4f)){reason="Encaixe a saída na entrada de uma esteira ou usina";return false;}
-            if(item.kind!=MachineKind.Belt)foreach(var other in State.machines)if(other.id!=item.id&&!other.packed&&other.kind!=MachineKind.Belt&&FlatDistance(position,other.position)<Spec(item).radius+Spec(other).radius+.08f){reason="Sobreposição com equipamento";return false;}
+            if(item.kind!=MachineKind.Belt)foreach(var other in State.machines)if(other.id!=item.id&&!other.packed&&other.kind!=MachineKind.Belt&&!other.IsDrone&&!item.IsDrone&&FlatDistance(position,other.position)<Spec(item).radius+Spec(other).radius+.08f){reason="Sobreposição com equipamento";return false;}
             if(item.kind==MachineKind.Belt&&(Root(next)==null||Vector3.Dot(AutomationPorts.OutDirection(probe),next.Forward)<.95f)){reason="Alinhe a seta com a entrada · Q gira, roda do mouse faz a curva";return false;}
             for(int i=0;i<samples.Count;i++){
                 Vector3 p=samples[i];if(navigation.ground==null||!navigation.ground(p,out var floor,out bool firm)||!firm||Mathf.Abs(floor.y-position.y)>.22f){reason="Exige rocha firme e nivelada · remova a neve/gelo";return false;}
                 if(CentralLayout.Contains(floor+Vector3.up)||Mathf.Abs(floor.x)<2.3f&&floor.z>-17&&floor.z<-9){reason="Mantenha livre a entrada da central";return false;}
                 if(placementClear!=null&&!placementClear(floor,item.kind==MachineKind.Belt?.42f:.25f,item.id)){reason="Obstáculo na área";return false;}
-                foreach(var other in State.machines){if(other.id==item.id||other.packed)continue;if(other.id==nextId&&item.kind==MachineKind.Belt&&i>=9)continue;
+                foreach(var other in State.machines){if(other.id==item.id||other.packed||other.IsDrone)continue;if(other.id==nextId&&item.kind==MachineKind.Belt&&i>=9)continue;
                     if(other.kind==MachineKind.Pipe){for(int j=0;j<=10;j++)if(FlatDistance(floor,other.Point(new Vector3(0,0,-2.5f+j*.5f)))<(item.kind==MachineKind.Pipe?.32f:.18f)){reason="Sobreposição com tubulação";return false;}}
                     else if(other.kind==MachineKind.Belt){for(int j=0;j<=10;j++)if(FlatDistance(floor,other.Point(AutomationPorts.BeltLocal(j/10f,other.bend)))<(item.kind==MachineKind.Belt?.8f:Spec(item).radius+.4f)){reason="Sobreposição com esteira";return false;}}
                     else if(FlatDistance(floor,other.position)<Spec(other).radius+(item.kind==MachineKind.Belt?.42f:0)){reason="Sobreposição com equipamento";return false;}
@@ -112,7 +115,8 @@ namespace MeltAntarctica
             int steps=Mathf.Max(1,Mathf.CeilToInt(elapsed/.1f));float dt=elapsed/steps;
             for(int step=0;step<steps;step++){
                 clock+=dt;poweredBelts.Clear();foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)Power(plant,dt);
-                Conveyors(dt);using(GamePerformance.Water.Auto())WaterTick(dt);foreach(var robot in State.machines)if(robot.IsRobot&&!robot.packed)Robot(robot,dt);UpdateTaskProgress();
+                Conveyors(dt);using(GamePerformance.Water.Auto())WaterTick(dt);foreach(var robot in State.machines)if(robot.IsRobot&&!robot.packed)Robot(robot,dt);
+                foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);UpdateTaskProgress();
             }
         }
         void Power(MachineState p,float dt)
@@ -220,8 +224,7 @@ namespace MeltAntarctica
             Vector3 origin=m.position+Vector3.up*.95f,dir=(m.target-origin).normalized;m.yaw=Mathf.Repeat(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,360);if(Vector3.Distance(origin,m.target)>3.5f){Status(m,MachineMode.Idle,"Procurando outra face");return;}
             float available=Mathf.Max(0,m.battery-Reserve(m,plant)),active=Mathf.Min(dt,available*3600/s.workKW);if(active<=0){Status(m,MachineMode.Returning,"Reserva para retorno");return;}
             game.state.volume.heatingPlayer=m.owner;float removed=0,lastIce=0;
-            if(m.IsBreaker){var amount=game.state.volume.Extract(origin,dir,3.5f,s.workPower*active,(float)(s.cargo-m.cargo),game.state.secondRegion,game.HeatObstacle,false,WorkMask(m));m.cargo+=amount.ice;State.extractedIce+=amount.ice;State.discardedSnow+=amount.snow;removed=amount.Total;lastIce=amount.ice;}
-            else {removed=game.state.volume.Heat(origin,dir,3.5f,.75f,Mathf.Min(s.workPower,game.tools[4].power*.65f)*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m));var owner=game.Player(m.owner)??game.Player(0);if(owner!=null)owner.meltedVolume+=removed;}
+            {var amount=game.state.volume.Extract(origin,dir,3.5f,s.workPower*active,(float)(s.cargo-m.cargo),game.state.secondRegion,game.HeatObstacle,false,WorkMask(m));m.cargo+=amount.ice;State.extractedIce+=amount.ice;State.discardedSnow+=amount.snow;removed=amount.Total;lastIce=amount.ice;}
             if(removed>0){route.emptyAttempts=0;Use(m,s.workKW*active/3600);Status(m,MachineMode.Working,!m.IsBreaker?"Derretendo superfície visível":lastIce>0?"Quebrando e coletando gelo":"Removendo neve do caminho");}
             else {if(++route.emptyAttempts>=2){route.avoidTarget=m.target;route.avoidUntil=clock+12;route.emptyAttempts=0;route.workChoices=null;}Status(m,MachineMode.Idle,"Reposicionando cabeçote");route.nextSearch=clock+.4f;route.path=null;}
         }

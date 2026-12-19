@@ -11,10 +11,10 @@ namespace MeltAntarctica.Tests
         {
             var g=new Expedition();AutomationDemo.Prepare(g);var a=g.state.automation;
             foreach(MachineKind kind in Enum.GetValues(typeof(MachineKind)))if(MachineState.Retired(kind))Assert.IsFalse(a.machines.Exists(m=>m.kind==kind),"Retired "+kind);else Assert.IsTrue(a.machines.Exists(m=>m.kind==kind&&!m.packed),"Missing "+kind);
-            Assert.AreEqual(4,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
+            Assert.AreEqual(2,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(3,a.machines.FindAll(m=>m.IsDrone).Count);Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
             foreach(var m in a.machines){
                 if(m.kind==MachineKind.Belt)Assert.IsNotNull(g.Automation.Root(m),"Disconnected belt "+m.id);
-                if(m.IsRobot||m.IsWater)Assert.IsTrue(a.Find(m.plant).IsPlant);
+                if(m.IsRobot||m.IsWater||m.IsDroneStation)Assert.IsTrue(a.Find(m.plant).IsPlant);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
                 if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),7);
                 if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
             }
@@ -124,10 +124,39 @@ namespace MeltAntarctica.Tests
         {
             var a=Fixture();var b=Fixture();var pa=Buy(a,MachineKind.Plant);var pb=Buy(b,MachineKind.Plant);Place(a,pa,new Vector3(0,.16f,10));Place(b,pb,new Vector3(0,.16f,10));pa.energy=pb.energy=0;pa.stock=pb.stock=2;a.Automation.Tick(10);for(int i=0;i<100;i++)b.Automation.Tick(.1f);Assert.AreEqual(pa.stock,pb.stock,.000001);Assert.AreEqual(pa.energy,pb.energy,.00001f);float energy=pa.energy;a.Automation.Tick(0);Assert.AreEqual(energy,pa.energy);
         }
-        [Test] public void MelterConsumesStoredEnergyAndOnlyItEarnsThermalCredit()
+        static (MachineState plant,MachineState station,MachineState drone) DroneFleet(Expedition g,MachineKind kind=MachineKind.ThermalDrone)
         {
-            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var m=Buy(g,MachineKind.Melter);Place(g,m,new Vector3(-4,.16f,13));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=m.id,target=p.id}));g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=m.id,position=new Vector3(0,1,28),radius=3}));for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)g.state.volume.Set(VolumeWorld.Id(x,0,z),new FrozenMass(.5f,.5f),false);
-            m.battery=.45f;for(int i=0;i<1000;i++)g.Tick(.1f);Assert.Greater(g.Player(0).meltedVolume,0,m.message);Assert.AreEqual(0,g.state.automation.extractedIce);Assert.Greater(g.state.automation.spentEnergy,0);Assert.LessOrEqual(g.state.automation.rules.specs[5].workPower,g.tools[4].power*.65f);
+            var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=4;var st=Buy(g,MachineKind.DroneStation);Place(g,st,new Vector3(-8,.16f,12));Assert.IsTrue(g.Apply(0,new Command{kind="auto/power",value=st.id,target=p.id}));
+            var d=Buy(g,kind);Place(g,d,new Vector3(-8,.16f,17));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=d.id,target=st.id}));return(p,st,d);
+        }
+        [Test] public void DroneChargesAtStationMeltsTopDownAndEarnsOnlyThermalCredit()
+        {
+            var g=Fixture();var f=DroneFleet(g);var v=g.state.volume;
+            for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(.5f,.5f),false);
+            g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=f.drone.id,position=new Vector3(0,1,28),radius=3}));
+            bool charged=false,flew=false,bottomIntactAtFirstMelt=false;double firstMelt=0;
+            for(int i=0;i<3000;i++){g.Tick(.1f);charged|=f.drone.battery>.5f;flew|=f.drone.position.y>4;
+                if(firstMelt==0&&g.Player(0).meltedVolume>0){firstMelt=g.Player(0).meltedVolume;bottomIntactAtFirstMelt=true;for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)bottomIntactAtFirstMelt&=v.Get(x,0,z).Total>=.999f;}}
+            Assert.IsTrue(charged,"Drone did not recharge: "+f.drone.message);Assert.IsTrue(flew,"Drone did not fly over the block");
+            Assert.Greater(g.Player(0).meltedVolume,0,f.drone.message);Assert.IsTrue(bottomIntactAtFirstMelt,"Melting must start at the top");
+            Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(0,f.plant.stock,1e-6,"Drones never produce ice");Assert.Greater(g.state.automation.spentEnergy,0);
+        }
+        [Test] public void DroneFinishesAreaAndParksOnItsPad()
+        {
+            var g=Fixture();var f=DroneFleet(g,MachineKind.AdvancedThermalDrone);var v=g.state.volume;
+            for(int z=32;z<=33;z++)for(int x=94;x<=95;x++)v.Set(VolumeWorld.Id(x,0,z),new FrozenMass(.3f,.2f),false);
+            g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=f.drone.id,position=new Vector3(-1,1,27),radius=3}));
+            for(int i=0;i<4000&&!(f.drone.taskComplete&&Vector3.Distance(f.drone.position,AutomationEngine.StationPad(f.station,0))<.2f);i++)g.Tick(.1f);
+            Assert.IsTrue(f.drone.taskComplete,f.drone.message);for(int z=32;z<=33;z++)for(int x=94;x<=95;x++)Assert.AreEqual(0,v.Get(x,0,z).Total,1e-5);
+            Assert.Less(Vector3.Distance(f.drone.position,AutomationEngine.StationPad(f.station,0)),.2f,"Drone returns to its pad: "+f.drone.message);
+        }
+        [Test] public void DroneLinksOnlyToStationsAndStationsOnlyToPlants()
+        {
+            var g=Fixture();var f=DroneFleet(g);
+            Assert.IsFalse(g.Apply(0,new Command{kind="auto/link",value=f.drone.id,target=f.plant.id}));Assert.IsFalse(g.Apply(0,new Command{kind="auto/power",value=f.station.id,target=f.drone.id}));
+            for(int i=0;i<3;i++){var extra=Buy(g,MachineKind.ThermalDrone);Place(g,extra,new Vector3(-12+i*2.5f,.16f,20));Assert.AreEqual(i<3,g.Apply(0,new Command{kind="auto/link",value=extra.id,target=f.station.id}));}
+            var fifth=Buy(g,MachineKind.ThermalDrone);Place(g,fifth,new Vector3(-12,.16f,24));Assert.IsFalse(g.Apply(0,new Command{kind="auto/link",value=fifth.id,target=f.station.id}),"Four pads per station");
+            var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(g.state.automation));restored.Validate();Assert.AreEqual(f.station.id,restored.Find(f.drone.id).plant);
         }
         [Test] public void SaveAndSnapshotPreserveTransitAndTaskAssociations()
         {
@@ -137,7 +166,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void ChargedRobotLeavesTheDockBeforeTheNextRobotCharges()
         {
-            var g=Fixture();var c=Chain(g);var melt=Buy(g,MachineKind.Melter);Place(g,melt,new Vector3(-5,.16f,6));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=melt.id,target=c.plant.id}));
+            var g=Fixture();var c=Chain(g);var melt=Buy(g,MachineKind.Breaker);Place(g,melt,new Vector3(-5,.16f,6));Assert.IsTrue(g.Apply(0,new Command{kind="auto/link",value=melt.id,target=c.plant.id,secondary=c.belt.id}));
             c.breaker.position=AutomationPorts.Dock(c.plant,0);c.breaker.battery=.319f;c.breaker.returning=true;c.breaker.mode=MachineMode.Charging;melt.returning=true;melt.mode=MachineMode.Returning;
             for(int i=0;i<400;i++)g.Automation.Tick(.1f);Assert.IsFalse(c.breaker.leavingDock);Assert.Greater(AutomationEngine.FlatDistance(c.breaker.position,AutomationPorts.Dock(c.plant,0)),1.5f);Assert.Greater(melt.battery,.1f,melt.message);
         }

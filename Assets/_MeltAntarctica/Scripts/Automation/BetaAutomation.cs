@@ -60,18 +60,18 @@ namespace MeltAntarctica
             var data=session?.snapshot?.automation;if(data==null||Me==null)return;var worker=Me;
             if(panel=="autoshop"){
                 Label(420,126,600,"AUTOMAÇÃO GLACIAL",heading);bool here=CentralLayout.CanUse(worker.position,CentralStation.Shop);
-                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{5,15}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*115;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
+                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*115;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
                 if(Button(420,540,350,"Pagina anterior"))shopPage=(shopPage+5)%6;if(Button(800,540,350,"Proxima pagina"))shopPage=(shopPage+1)%6; Label(420,575,710,here?"Compra vira item no inventário. Posicione sobre rocha firme; não há energia ou gelo infinitos.":"Compre no balcão de equipamentos dentro da central.",small);
                 if(Button(420,620,730,"Inventário e operação da rede glacial"))panel="automation";return;
             }
             Label(420,125,270,"REDE GLACIAL",heading);if(Button(705,137,130,"Mapa · M"))OpenAutomationMap(autoSelected,false);if(Button(845,137,315,"Catálogo · no balcão da loja"))panel="autoshop";
             autoScroll=GUI.BeginScrollView(new Rect(415,205,270,370),autoScroll,new Rect(0,0,245,Mathf.Max(370,data.machines.Count*61)));
             for(int i=0;i<data.machines.Count;i++){var m=data.machines[i];var style=new GUIStyle(button){fontSize=12,padding=new RectOffset(8,5,5,5)};if(GUI.Button(new Rect(0,i*61,242,55),"#"+m.id+" "+data.rules.specs[(int)m.kind].title+"\n"+(m.packed?"NO INVENTÁRIO":m.message),style)){autoSelected=m.id;selectedPlant=m.plant;selectedBelt=m.belt;PlayClick();}}
-            GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre equipamentos na loja.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô e marque sua área.\n\nB abre este painel fora da central.");return;}
+            GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre equipamentos na loja.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô (ou o drone à estação) e marque a área.\n\nB abre este painel fora da central.");return;}
             var s=data.rules.specs[(int)machine.kind];bool owner=machine.owner==worker.id||worker.id==0,near=Vector3.Distance(worker.position,machine.position+Vector3.up*.6f)<(machine.IsPlant?s.radius+1.6f:4);
             Label(705,195,460,s.title+"  #"+machine.id,heading);string info=machine.message+"\nOperador responsável: "+(machine.owner+1);
             if(machine.IsPlant)info+="\nEstoque: "+machine.stock.ToString("F2")+" / "+s.stock+" m³\nEnergia: "+machine.energy.ToString("F2")+" / "+s.energy+" kWh\nGeração: "+machine.generatedKW.ToString("F1")+" kW · saída: "+machine.consumedKW.ToString("F1")+" kW";
-            if(machine.IsRobot)info+="\nBateria: "+machine.battery.ToString("F3")+" / "+s.battery+" kWh"+(machine.IsBreaker?"\nCarga: "+machine.cargo.ToString("F2")+" / "+s.cargo+" m³":"");
+            if(machine.IsMobile)info+="\nBateria: "+machine.battery.ToString("F3")+" / "+s.battery+" kWh"+(machine.IsBreaker?"\nCarga: "+machine.cargo.ToString("F2")+" / "+s.cargo+" m³":"");
             if(machine.kind==MachineKind.Belt){double load=0;foreach(var lot in data.lots)if(lot.belt==machine.id)load+=lot.ice;info+="\nDestino: #"+machine.next+" · velocidade "+data.rules.beltSpeed+" m/s\nEm trânsito: "+load.ToString("F2")+" / "+data.rules.beltCapacity+" m³ · "+data.rules.beltKW+" kW";}
             if(machine.IsWater){
                 string detail=machine.kind==MachineKind.Purifier?"Purificada acumulada: "+machine.processedLitres.ToString("F1")+" L":
@@ -94,6 +94,19 @@ namespace MeltAntarctica
                     GUI.enabled=owner&&near&&machine.IsBreaker&&machine.cargo>0&&worker.iceCargo<data.rules.manualCargo;
                     if(machine.IsBreaker&&Button(705,558,450,"Recuperar carga manualmente"))session.Send(new Command{kind="auto/recoverCargo",value=machine.id});
                 }
+                if(machine.IsDrone){
+                    var stations=data.machines.FindAll(m=>m.IsDroneStation&&!m.packed);
+                    if(Button(705,416,450,"Estação: "+(selectedPlant==0?"selecione":"#"+selectedPlant)))selectedPlant=Cycle(selectedPlant,stations);
+                    if(Button(705,510,210,"Associar"))session.Send(new Command{kind="auto/link",value=machine.id,target=selectedPlant});
+                    if(Button(930,510,230,"Marcar limpeza"))OpenAutomationMap(machine.id,true);
+                    Label(705,558,450,"Voa sobre o relevo e derrete de cima para baixo. Gera dinheiro e progresso, não gelo.",small);
+                }
+                if(machine.IsDroneStation){
+                    var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);
+                    if(Button(705,416,450,"Energia da usina: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});
+                    int docked=0;foreach(var d in data.machines)if(d.IsDrone&&d.plant==machine.id)docked++;
+                    Label(705,470,450,"Drones associados: "+docked+" / "+s.docks+"\nRecarga: "+s.chargeKW.ToString("F0")+" kW por plataforma, consumidos da usina.",small);
+                }
                 if(machine.IsWater){
                     var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);
                     var outputs=data.machines.FindAll(m=>!m.packed&&Vector3.Distance(m.position,machine.position)<=7&&AutomationPlumbing.Compatible(machine,m));
@@ -105,7 +118,7 @@ namespace MeltAntarctica
                     if(machine.kind==MachineKind.Seller){GUI.enabled=owner&&near&&machine.on&&machine.pendingSaleLitres<=.000001&&data.SaleAvailable(machine)>.000001;if(Button(705,545,450,machine.pendingSaleLitres>.000001?"Vendendo lote: "+machine.pendingSaleLitres.ToString("F1")+" L restantes":"Vender lote disponível · "+data.SaleAvailable(machine).ToString("F1")+" L"))session.Send(new Command{kind="auto/sale",value=machine.id});GUI.enabled=owner;}
                 }
                 if(machine.kind==MachineKind.Belt){if(Button(705,425,450,"Reconectar no encaixe atual")){var target=data.machines.Find(m=>m.id!=machine.id&&!m.packed&&(m.AcceptsIce||m.kind==MachineKind.Belt)&&Vector3.Distance(AutomationPorts.Outlet(machine),AutomationPorts.Inlet(m))<.4f);if(target!=null)session.Send(new Command{kind="auto/connect",value=machine.id,target=target.id});else Notify("Recolha e reposicione para alinhar os encaixes");}Label(705,490,450,"Trechos retos ou curvos transportam lotes reais. Ao recolher, os lotes ficam preservados com o módulo; trechos desconectados pausam.",small);}
-            }GUI.enabled=true;float generation=0,consumption=0;int activeRobots=0;foreach(var node in data.machines)if(!node.packed&&node.on){if(node.IsPlant){generation+=node.generatedKW;consumption+=node.consumedKW;}if(node.IsRobot)activeRobots++;}Label(420,595,750,"Rede: "+generation.ToString("F0")+" kW gerados | "+consumption.ToString("F0")+" kW consumidos | "+activeRobots+" robos ligados",small);Label(420,620,750,"Agua produzida: "+data.waterProduced.ToString("F0")+" L | Purificada: "+data.waterPurified.ToString("F0")+" L | Vendida: "+data.waterSold.ToString("F0")+" L | Receita: $"+data.waterRevenue.ToString("F2"),small);Label(420,665,750,"Gelo manual: "+worker.iceCargo.ToString("F2")+" / "+data.rules.manualCargo+" m³ · Posicionar: Q gira, roda do mouse curva, Esc cancela.",small);
+            }GUI.enabled=true;float generation=0,consumption=0;int activeRobots=0;foreach(var node in data.machines)if(!node.packed&&node.on){if(node.IsPlant){generation+=node.generatedKW;consumption+=node.consumedKW;}if(node.IsMobile)activeRobots++;}Label(420,595,750,"Rede: "+generation.ToString("F0")+" kW gerados | "+consumption.ToString("F0")+" kW consumidos | "+activeRobots+" robos ligados",small);Label(420,620,750,"Agua produzida: "+data.waterProduced.ToString("F0")+" L | Purificada: "+data.waterPurified.ToString("F0")+" L | Vendida: "+data.waterSold.ToString("F0")+" L | Receita: $"+data.waterRevenue.ToString("F2"),small);Label(420,665,750,"Gelo manual: "+worker.iceCargo.ToString("F2")+" / "+data.rules.manualCargo+" m³ · Posicionar: Q gira, roda do mouse curva, Esc cancela.",small);
         }
     }
 }

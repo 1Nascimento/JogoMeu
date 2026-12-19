@@ -105,7 +105,7 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    - title: Derretedor polar
+    - title: Derretedor polar (descontinuado)
       price: 15000
       radius: 0.65
       battery: 0.5
@@ -275,7 +275,7 @@ MonoBehaviour:
       chargeKW: 0
       seed: 0
       docks: 1
-    - title: Derretedor polar avancado
+    - title: Derretedor polar avancado (descontinuado)
       price: 35000
       radius: 0.85
       battery: 1.2

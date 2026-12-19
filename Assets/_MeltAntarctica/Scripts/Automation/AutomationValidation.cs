@@ -35,8 +35,8 @@ namespace MeltAntarctica
             var basic=ScenarioBuy(MachineKind.Plant,Ground(-8,7));var advanced=ScenarioBuy(MachineKind.AdvancedPlant,Ground(10,6));
             var belt=ScenarioBuy(MachineKind.Belt,AutomationPorts.Inlet(basic)-Quaternion.Euler(0,180,0)*AutomationPorts.BeltLocal(1,0),basic.id);
             var belt2=ScenarioBuy(MachineKind.Belt,AutomationPorts.Inlet(advanced)-Quaternion.Euler(0,180,0)*AutomationPorts.BeltLocal(1,0),advanced.id);
-            var breaker=ScenarioBuy(MachineKind.Breaker,Ground(-12.5f,11));var heavy=ScenarioBuy(MachineKind.AdvancedBreaker,Ground(4.9f,10));var melter=ScenarioBuy(MachineKind.Melter,Ground(-3,9));
-            ScenarioAssign(breaker,basic,belt,Ground(-8,21));ScenarioAssign(heavy,advanced,belt2,Ground(10,21));ScenarioAssign(melter,basic,null,Ground(0,21));
+            var breaker=ScenarioBuy(MachineKind.Breaker,Ground(-12.5f,11));var heavy=ScenarioBuy(MachineKind.AdvancedBreaker,Ground(4.9f,10));var station=ScenarioBuy(MachineKind.DroneStation,Ground(-3,9));if(!game.Apply(0,new Command{kind="auto/power",value=station.id,target=basic.id}))throw new Exception("Scenario station power");var melter=ScenarioBuy(MachineKind.ThermalDrone,Ground(-3,12.5f));
+            ScenarioAssign(breaker,basic,belt,Ground(-8,21));ScenarioAssign(heavy,advanced,belt2,Ground(10,21));ScenarioAssign(melter,station,null,Ground(0,21));
             game.Player(0).position=CentralLayout.Spawn;body.transform.position=CentralLayout.Spawn;
             toolRoot.gameObject.SetActive(false);world.automation.SetEffects(settings.effects,view);world.automation.Sync(game.state);
             view.transform.position=new Vector3(-24,10,25);view.transform.LookAt(new Vector3(0,1,9));if(captures){CaptureWorldFrame(Path.Combine(directory,"operation-start.png"));ScenarioPortraits(directory,game.state.automation);}

@@ -7,17 +7,17 @@ namespace MeltAntarctica.Tests
     {
         [Test] public void PassingNearReservedDockDoesNotClaimItFromTheApproachingRobot(){
             var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};
-            var first=new MachineState{id=2,kind=MachineKind.Melter,packed=false,plant=1,battery=.03f,returning=true,mode=MachineMode.Returning,position=AutomationPorts.Dock(p,0)+Vector3.right*2};
-            var passing=new MachineState{id=3,kind=MachineKind.Melter,packed=false,plant=1,battery=.03f,returning=true,mode=MachineMode.Returning,position=AutomationPorts.Dock(p,0)+Vector3.forward*.75f};a.machines.AddRange(new[]{p,first,passing});a.nextId=4;
+            var belt=Belt(p,9);var first=new MachineState{id=2,kind=MachineKind.Breaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Returning,position=AutomationPorts.Dock(p,0)+Vector3.right*2};
+            var passing=new MachineState{id=3,kind=MachineKind.Breaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Returning,position=AutomationPorts.Dock(p,0)+Vector3.forward*.75f};a.machines.AddRange(new[]{p,belt,first,passing});a.nextId=10;
             bool concurrent=false;for(int i=0;i<160;i++){g.Automation.Tick(.1f);concurrent|=first.mode==MachineMode.Charging&&passing.mode==MachineMode.Charging;}
             Assert.IsTrue(concurrent,first.message+" / "+passing.message);
         }
         [Test] public void ChargedRobotResumesItsMarkedWorkInsteadOfReturningToTheDock(){
             var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};
-            var m=new MachineState{id=2,kind=MachineKind.Melter,packed=false,plant=1,battery=.03f,returning=true,mode=MachineMode.Charging,position=AutomationPorts.Dock(p,0),hasArea=true,area=new Vector3(14,1,52),areaRadius=5};a.machines.AddRange(new[]{p,m});a.nextId=3;
-            for(int z=55;z<=59;z++)for(int x=108;x<=111;x++)for(int y=0;y<2;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(0,1),false);
-            bool charged=false,resumed=false;for(int i=0;i<1600;i++){g.Automation.Tick(.1f);charged|=m.battery>.48f;resumed|=charged&&g.Player(0).meltedVolume>0;}
-            Assert.IsTrue(charged);Assert.IsTrue(resumed,m.message);Assert.Greater(g.Player(0).meltedVolume,0);
+            var belt=Belt(p,9);var m=new MachineState{id=2,kind=MachineKind.AdvancedBreaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Charging,position=AutomationPorts.Dock(p,0),hasArea=true,area=new Vector3(14,1,52),areaRadius=5};a.machines.AddRange(new[]{p,belt,m});a.nextId=10;
+            for(int z=55;z<=59;z++)for(int x=108;x<=111;x++)for(int y=0;y<2;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
+            bool charged=false,resumed=false;for(int i=0;i<1600;i++){g.Automation.Tick(.1f);charged|=m.battery>.76f;resumed|=charged&&a.extractedIce>0;}
+            Assert.IsTrue(charged);Assert.IsTrue(resumed,m.message);Assert.Greater(a.extractedIce,0);
         }
         [Test] public void ReservoirShipmentSellsMoreThanTerminalCapacityWithoutDuplicatingWater(){
             var g=Fixture();var a=g.state.automation;
@@ -33,10 +33,10 @@ namespace MeltAntarctica.Tests
             tank.pureWater=100;g.Automation.Tick(1);Assert.AreEqual(100,tank.pureWater);Assert.AreEqual(5000,a.waterSold,.01);
         }
         [Test] public void SixRobotsClearTwoChargingDocksWithoutPilingUp(){
-            var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};a.machines.Add(p);
-            for(int i=0;i<6;i++)a.machines.Add(new MachineState{id=i+2,kind=MachineKind.Melter,packed=false,plant=1,battery=.03f,returning=true,mode=MachineMode.Returning,position=i<2?AutomationPorts.Dock(p,i):p.Point(new Vector3(11.1f+(i%2)*2.6f,0,4.8f+(i/2)*2.6f))});a.nextId=8;
+            var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};a.machines.Add(p);a.machines.Add(Belt(p,9));
+            for(int i=0;i<6;i++)a.machines.Add(new MachineState{id=i+2,kind=MachineKind.Breaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Returning,position=i<2?AutomationPorts.Dock(p,i):p.Point(new Vector3(11.1f+(i%2)*2.6f,0,4.8f+(i/2)*2.6f))});a.nextId=10;
             for(int i=0;i<2400;i++)g.Automation.Tick(.1f);
-            foreach(var m in a.machines)if(m.IsRobot){Assert.Greater(m.battery,.45f,"Robot #"+m.id+": "+m.message);Assert.IsFalse(m.leavingDock,"Robot #"+m.id+": "+m.message);for(int slot=0;slot<2;slot++)Assert.Greater(Vector3.Distance(m.position,AutomationPorts.Dock(p,slot)),2);}
+            foreach(var m in a.machines)if(m.IsRobot){Assert.Greater(m.battery,.28f,"Robot #"+m.id+": "+m.message);Assert.IsFalse(m.leavingDock,"Robot #"+m.id+": "+m.message);for(int slot=0;slot<2;slot++)Assert.Greater(Vector3.Distance(m.position,AutomationPorts.Dock(p,slot)),2);}
         }
         [Test] public void SaleRequiresLocalAuthorizationAndStopsAfterTheRequestedLot(){
             var g=Fixture();var a=g.state.automation;
@@ -59,12 +59,13 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void OccupiedDocksChargeTheirActualRobotsEvenWithCargoAndReversedQueueOrder(){
             var g=Fixture();var s=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=10,position=new Vector3(0,.16f,10)};
-            var a=new MachineState{id=2,kind=MachineKind.Breaker,packed=false,plant=1,battery=.03f,cargo=1,returning=true,position=AutomationPorts.Dock(p,1)};var b=new MachineState{id=3,kind=MachineKind.Melter,packed=false,plant=1,battery=.03f,returning=true,position=AutomationPorts.Dock(p,0)};s.machines.AddRange(new[]{p,a,b});s.nextId=4;g.Automation.Tick(.1f);Assert.Greater(a.battery,.03f);Assert.Greater(b.battery,.03f);Assert.AreEqual(1,a.cargo);
+            var a=new MachineState{id=2,kind=MachineKind.Breaker,packed=false,plant=1,battery=.03f,cargo=1,returning=true,position=AutomationPorts.Dock(p,1)};var b=new MachineState{id=3,kind=MachineKind.Breaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,position=AutomationPorts.Dock(p,0)};var belt=Belt(p,9);a.belt=9;s.machines.AddRange(new[]{p,belt,a,b});s.nextId=10;g.Automation.Tick(.1f);Assert.Greater(a.battery,.03f);Assert.Greater(b.battery,.03f);Assert.AreEqual(1,a.cargo);
         }
+        static MachineState Belt(MachineState p,int id)=>new MachineState{id=id,kind=MachineKind.Belt,packed=false,next=p.id,yaw=p.yaw,position=AutomationPorts.Inlet(p)-AutomationPorts.BeltLocal(1,0)};
         static Expedition Fixture(){var g=new Expedition();g.AddPlayer(0);g.state.volume=new VolumeWorld(new ThermalRules(),true);g.Automation.navigation.ground=(Vector3 p,out Vector3 floor,out bool firm)=>{floor=new Vector3(p.x,.16f,p.z);firm=true;return true;};return g;}
-        [TestCase(MachineKind.Breaker)][TestCase(MachineKind.AdvancedBreaker)][TestCase(MachineKind.Melter)][TestCase(MachineKind.AdvancedMelter)]
+        [TestCase(MachineKind.Breaker)][TestCase(MachineKind.AdvancedBreaker)]
         public void LegacyAirborneRoversSettleEvenPausedAndUnassigned(MachineKind kind){
-            var g=Fixture();var m=new MachineState{id=1,kind=kind,packed=false,on=false,position=new Vector3(8,6,10),airborne=true,battery=.01f,cargo=kind==MachineKind.Melter||kind==MachineKind.AdvancedMelter?0:1.2};g.state.automation.machines.Add(m);g.state.automation.nextId=2;
+            var g=Fixture();var m=new MachineState{id=1,kind=kind,packed=false,on=false,position=new Vector3(8,6,10),airborne=true,battery=.01f,cargo=1.2};g.state.automation.machines.Add(m);g.state.automation.nextId=2;
             double cargo=m.cargo;g.Automation.Tick(.1f);Assert.IsFalse(m.airborne);Assert.Less(m.position.y,6);Assert.Greater(m.position.y,5,"Recovery must fall, not teleport");g.Automation.Tick(4);Assert.AreEqual(.16f,m.position.y,.001f);Assert.AreEqual(cargo,m.cargo);Assert.AreEqual(.01f,m.battery);Assert.AreEqual(0,g.Player(0).meltedVolume);
         }
         [TestCase(0)][TestCase(90)][TestCase(180)][TestCase(270)]

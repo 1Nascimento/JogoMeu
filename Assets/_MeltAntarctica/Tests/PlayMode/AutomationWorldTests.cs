@@ -23,7 +23,7 @@ namespace MeltAntarctica.Tests
         [UnityTest] public IEnumerator MainSceneOperationSurvivesWorldReconstruction()
         {
             var game=new GameObject("Automation full runtime integration").AddComponent<BetaGame>();yield return game.AutomationScenario(false);
-            Assert.IsTrue(game.AutomationScenarioPassed,game.AutomationScenarioResult);Assert.AreEqual(7,game.world.automation.ActorCount);
+            Assert.IsTrue(game.AutomationScenarioPassed,game.AutomationScenarioResult);Assert.AreEqual(8,game.world.automation.ActorCount,"Plants, belts, breakers, drone station and drone");
             foreach(var actor in game.world.GetComponentsInChildren<AutomationActor>()){
                 Assert.IsNotNull(actor.GetComponentInChildren<MeshFilter>());Assert.IsNotNull(actor.GetComponent<AudioSource>());
                 foreach(var renderer in actor.GetComponentsInChildren<MeshRenderer>())if(renderer.enabled){Assert.IsNotNull(renderer.sharedMaterial);Assert.AreNotEqual("Hidden/InternalErrorShader",renderer.sharedMaterial.shader.name);if(renderer.sharedMaterial.IsKeywordEnabled("_NORMALMAP")){var mesh=renderer.GetComponent<MeshFilter>().sharedMesh;Assert.AreEqual(mesh.vertexCount,mesh.tangents.Length,"Normal texture missing tangent basis: "+renderer.name);}}

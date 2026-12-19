@@ -14,7 +14,7 @@ namespace MeltAntarctica
         }
         void UpdateTaskProgress(){
             if(State.machines.Count==0||clock<nextTaskProgress)return;if(navigation.incremental&&taskScanFrame==Time.frameCount)return;taskScanFrame=Time.frameCount;
-            if(taskScan==null){for(int i=0;i<State.machines.Count;i++){taskCursor=(taskCursor+1)%State.machines.Count;var m=State.machines[taskCursor];if(!m.IsRobot||!m.hasArea||m.packed)continue;taskMachine=m;scanArea=m.area;scanRadius=m.areaRadius;taskScan=ScanTask(m).GetEnumerator();break;}if(taskScan==null)return;}
+            if(taskScan==null){for(int i=0;i<State.machines.Count;i++){taskCursor=(taskCursor+1)%State.machines.Count;var m=State.machines[taskCursor];if(!m.IsMobile||!m.hasArea||m.packed)continue;taskMachine=m;scanArea=m.area;scanRadius=m.areaRadius;taskScan=ScanTask(m).GetEnumerator();break;}if(taskScan==null)return;}
             long began=System.Diagnostics.Stopwatch.GetTimestamp();do{if(!taskScan.MoveNext()){taskScan.Dispose();taskScan=null;if(taskMachine.hasArea&&taskMachine.area==scanArea&&taskMachine.areaRadius==scanRadius){taskMachine.taskRemaining=scanSum;taskMachine.taskInitial=System.Math.Max(taskMachine.taskInitial,scanSum);taskMachine.taskComplete=scanSum<=.00001;}nextTaskProgress=clock+.1f;break;}scanSum=taskScan.Current;
             }while(!navigation.incremental||(System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000.0/System.Diagnostics.Stopwatch.Frequency<.75);
         }
