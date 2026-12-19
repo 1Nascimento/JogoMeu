@@ -8,7 +8,7 @@ namespace MeltAntarctica
     // never yields ice or water resources.
     public sealed partial class AutomationEngine
     {
-        sealed class Flight {public bool hasTarget;public Vector3 target;public float nextSearch;}
+        sealed class Flight {public bool hasTarget;public Vector3 target;public float nextSearch,heat;}
         readonly Dictionary<int,Flight> flights=new Dictionary<int,Flight>();
         Flight FlightOf(MachineState m){if(!flights.TryGetValue(m.id,out var f)){f=new Flight();flights[m.id]=f;}return f;}
         public static Vector3 StationPad(MachineState station,int pad)=>station.Point(new Vector3(pad%2==0?-1.05f:1.05f,.34f,pad<2?-1.05f:1.05f));
@@ -91,7 +91,10 @@ namespace MeltAntarctica
             Vector3 flat=hover-m.position;flat.y=0;
             if(flat.magnitude>.25f||Mathf.Abs(m.position.y-hover.y)>.8f){Status(m,MachineMode.Travel,"Voando até a área");Fly(m,hover,dt,false);return;}
             Use(m,s.driveKW*dt/3600);
-            float available=Mathf.Max(0,m.battery-DroneReserve(m,home)),active=Mathf.Min(dt,available*3600/s.workKW);if(active<=0){m.returning=true;return;}
+            float available=Mathf.Max(0,m.battery-DroneReserve(m,home)),active=Mathf.Min(dt,available*3600/s.workKW);if(active<=0){m.returning=true;f.heat=0;return;}
+            // The beam melts in steps of at least 1/30 s: the same heat in total, but the voxel work no longer grows
+            // with the frame rate.
+            f.heat+=active;if(f.heat<1/30f)return;active=f.heat;f.heat=0;
             game.state.volume.heatingPlayer=m.owner;
             float removed=game.state.volume.Heat(m.position,Vector3.down,s.hoverHeight+2.5f,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m));
             if(removed>0){Use(m,s.workKW*active/3600);var owner=game.Player(m.owner)??game.Player(0);if(owner!=null)owner.meltedVolume+=removed;m.target=f.target;Status(m,MachineMode.Working,"Derretendo de cima para baixo");

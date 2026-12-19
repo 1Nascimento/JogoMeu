@@ -30,7 +30,7 @@ namespace MeltAntarctica
                 if(!jobs.TryGetValue(key,out var job)||job.done&&job.expires<Time.unscaledTime){job=new Job{iterator=FindRoute(from,to,radius,robotId).GetEnumerator()};jobs[key]=job;pending.Enqueue(job);GamePerformance.NavigationSearches++;}
                 if(advancedFrame!=Time.frameCount){advancedFrame=Time.frameCount;long began=System.Diagnostics.Stopwatch.GetTimestamp();
                     do{if(active==null&&pending.Count>0)active=pending.Dequeue();if(active==null)break;if(!active.iterator.MoveNext()){active.iterator.Dispose();active.done=true;active.expires=Time.unscaledTime+2;active=null;}else if(active.iterator.Current!=null)active.result=active.iterator.Current;
-                    }while((System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000.0/System.Diagnostics.Stopwatch.Frequency<2);
+                    }while((System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000.0/System.Diagnostics.Stopwatch.Frequency<1);
                 }
                 Deferred=!job.done;if(jobs.Count>128){var stale=new List<(int,Vector3,Vector3,float)>();foreach(var entry in jobs)if(entry.Value.done&&entry.Value.expires<Time.unscaledTime)stale.Add(entry.Key);foreach(var old in stale)jobs.Remove(old);}
                 return job.done?job.result:null;
