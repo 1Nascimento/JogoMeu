@@ -103,7 +103,7 @@ namespace MeltAntarctica
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
-            game.InfiniteMoney=true;state.Validate();
+            game.InfiniteMoney=true;game.InfiniteEnergy=true;state.Validate();
         }
     }
 
@@ -117,13 +117,13 @@ namespace MeltAntarctica
                 var game=new Expedition(catalog==null?null:catalog.tools);AutomationDemo.Prepare(game);
                 session=new LanSession();session.Host(game,false);session.status=Text("Demonstracao local - sem salvar","Local demo - not saved");
                 SetupWorld(game.state);world.automation.Sync(game.state);yaw=pitch=vertical=0;body.transform.rotation=Quaternion.identity;view.transform.localRotation=Quaternion.identity;
-                panel="";Lock(true);Notify(Text("Demonstracao pronta! F1 energia | F2 agua | F3 robos | B gestao","Demo ready! F1 energy | F2 water | F3 robots | B management"));
+                panel="";Lock(true);Notify(Text("Demonstracao pronta! F1 usinas | F2 agua | F3 maquinas | F4 energia | B gestao","Demo ready! F1 plants | F2 water | F3 machines | F4 energy | B management"));
             }catch(Exception e){Debug.LogException(e);StopGame();panel="main";Notify(e.Message);}
         }
         void DemoInput()
         {
             if(!demoMode||panel!=""||AutomationBusy||Keyboard.current==null)return;
-            var key=Keyboard.current;int index=key.f1Key.wasPressedThisFrame?0:key.f2Key.wasPressedThisFrame?1:key.f3Key.wasPressedThisFrame?2:-1;
+            var key=Keyboard.current;if(key.f4Key.wasPressedThisFrame&&session.IsHost){session.authority.InfiniteEnergy=!session.authority.InfiniteEnergy;Notify(session.authority.InfiniteEnergy?Text("Energia infinita ligada","Infinite energy on"):Text("Energia real das usinas","Real plant energy"));return;}int index=key.f1Key.wasPressedThisFrame?0:key.f2Key.wasPressedThisFrame?1:key.f3Key.wasPressedThisFrame?2:-1;
             if(index<0)return;
             Vector3 p=AutomationDemo.Viewpoint(index);body.enabled=false;body.transform.position=p;body.enabled=true;
             Me.position=p;yaw=pitch=vertical=0;body.transform.rotation=Quaternion.identity;view.transform.localRotation=Quaternion.identity;
@@ -132,10 +132,11 @@ namespace MeltAntarctica
         {
             if(!demoMode||panel!=""||session?.snapshot?.automation==null)return;
             var a=session.snapshot.automation;
-            Box(new Rect(400,24,490,106),new Color(.025f,.065f,.1f,.94f));
+            Box(new Rect(400,24,490,128),new Color(.025f,.065f,.1f,.94f));
             Label(414,31,462,Text("MUNDO DE DEMONSTRACAO - NAO SALVA","DEMO WORLD - NOT SAVED"),small);
             Label(414,53,462,Text("Agua vendida: ","Water sold: ")+a.waterSold.ToString("F1")+" L   |   $ "+a.waterRevenue.ToString("F2"),small);
-            Label(414,77,462,Text("F1 Energia    F2 Agua    F3 Robos    B Gestao","F1 Energy    F2 Water    F3 Robots    B Management"),small);
+            Label(414,77,462,Text("F1 Usinas  F2 Agua  F3 Robos, drones e canhoes  B Gestao","F1 Plants  F2 Water  F3 Robots, drones, cannons  B Management"),small);
+            Label(414,101,462,Text("F4 Energia: ","F4 Energy: ")+(session.IsHost&&session.authority.InfiniteEnergy?Text("infinita","infinite"):Text("real das usinas","real plant storage")),small);
         }
     }
 }

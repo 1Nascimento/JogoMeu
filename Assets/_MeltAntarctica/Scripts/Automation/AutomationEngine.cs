@@ -119,7 +119,7 @@ namespace MeltAntarctica
             if(!Expedition.Finite(elapsed)||elapsed<0||elapsed>30)throw new ArgumentOutOfRangeException(nameof(elapsed));if(elapsed==0)return;
             int steps=Mathf.Max(1,Mathf.CeilToInt(elapsed/.1f));float dt=elapsed/steps;
             for(int step=0;step<steps;step++){
-                clock+=dt;poweredBelts.Clear();foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)Power(plant,dt);
+                clock+=dt;poweredBelts.Clear();if(game.InfiniteEnergy)foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)plant.energy=Mathf.Max(plant.energy,Spec(plant).energy*.75f);foreach(var plant in State.machines)if(plant.IsPlant&&!plant.packed)Power(plant,dt);
                 Conveyors(dt);using(GamePerformance.Water.Auto())WaterTick(dt);foreach(var robot in State.machines)if(robot.IsRobot&&!robot.packed)Robot(robot,dt);
                 foreach(var station in State.machines)if(station.IsDroneStation&&!station.packed)Station(station,dt);foreach(var drone in State.machines)if(drone.IsDrone&&!drone.packed)Drone(drone,dt);foreach(var cannon in State.machines)if(cannon.IsCannon&&!cannon.packed)Cannon(cannon,dt);UpdateTaskProgress();
             }

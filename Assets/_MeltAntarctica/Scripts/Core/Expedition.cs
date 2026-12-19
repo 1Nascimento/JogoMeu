@@ -31,7 +31,7 @@ namespace MeltAntarctica
         [NonSerialized] public float[] surface;
         public string surfaceData,volumeData;public ThermalRules thermalRules;public FrozenFragment[] frozenFragments;
         public double[] removedVolume,removedCells;
-        [NonSerialized]public VolumeWorld volume;[NonSerialized]public bool infiniteMoney;
+        [NonSerialized]public VolumeWorld volume;[NonSerialized]public bool infiniteMoney;[NonSerialized]public bool infiniteEnergy;
         public void EnsureVolume(){if(volume!=null)return;volume=new VolumeWorld(thermalRules??CryosphereSettings.LoadRules());thermalRules=volume.rules;if(!string.IsNullOrEmpty(volumeData))volume.ApplyEdits(VolumeCodec.Decode(volumeData),1);volume.QueueSavedSupport();if(removedVolume!=null)Array.Copy(removedVolume,volume.removedByRegion,Math.Min(2,removedVolume.Length));if(removedCells!=null)Array.Copy(removedCells,volume.removedByCell,Math.Min(4096,removedCells.Length));if(frozenFragments!=null)foreach(var f in frozenFragments){f.cells=VolumeCodec.Decode(f.data);volume.fragments.Add(f);volume.nextFragment=Math.Max(volume.nextFragment,f.id+1);}}
 
         public bool secondRegion, coastReward, baseReward; public float elapsed;
@@ -44,6 +44,8 @@ namespace MeltAntarctica
     {
         public ExpeditionState state; public readonly ToolSpec[] tools;
         public bool InfiniteMoney {get=>state.infiniteMoney;set=>state.infiniteMoney=value;}
+        // Demo-only: plants never drop below 75% (ice still tops them up). Never saved, so it cannot leak into a normal match.
+        public bool InfiniteEnergy {get=>state.infiniteEnergy;set=>state.infiniteEnergy=value;}
         public Func<Vector3,Vector3,float,float> HeatObstacle;
         AutomationEngine automation;public AutomationEngine Automation=>automation??(automation=new AutomationEngine(this));
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }

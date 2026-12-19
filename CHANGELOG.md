@@ -1,5 +1,9 @@
 # Histórico
 
+## Mundo de demonstração
+
+O mundo de demonstração tem todas as máquinas atuais funcionando ao entrar: quebradores, drones, estações, canhões básico e avançado, usinas, esteiras e as duas linhas de água. A energia infinita vem ligada (as usinas nunca ficam abaixo de 75%) e alterna com F4 para testar as prioridades com a energia real. Esse modo nunca é salvo, então não afeta a partida normal.
+
 ## Prioridades de energia
 
 Esteiras, robôs, linhas de água, estações de drones e canhões têm prioridade de energia configurável no painel: alta, média ou baixa. O padrão automático é alta para extração e água, média para estações e canhão básico, e baixa para canhão avançado. Cada nível abaixo da alta deixa uma reserva na usina (25% para média, 50% para baixa), então as prioridades maiores continuam rodando quando falta energia. Quando falta energia, as máquinas pausam com segurança: robôs mantêm a tarefa, drones ficam na estação e canhões interrompem o disparo. Todos retomam o trabalho quando a energia volta. A tela mostra um aviso com o número de máquinas aguardando energia, e o painel da usina resume os consumidores por prioridade.

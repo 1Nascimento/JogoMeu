@@ -22,6 +22,8 @@ namespace MeltAntarctica.Tests
             g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);Assert.AreEqual(0,a.waterSold);foreach(var seller in sellers){g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=seller.id}));}g.Automation.Tick(10);
             Assert.Greater(g.Player(0).money,money);foreach(var seller in sellers)Assert.Greater(seller.soldLitres,0);
             Assert.Greater(a.processedIce,0);a.Validate();
+            Assert.IsTrue(g.InfiniteEnergy);foreach(var p in a.machines)if(p.IsPlant)Assert.GreaterOrEqual(p.energy,g.Automation.Spec(p).energy*.75f-1e-4f);
+            Assert.IsFalse(JsonUtility.FromJson<ExpeditionState>(JsonUtility.ToJson(g.state)).infiniteEnergy,"Demo energy never reaches a save");Assert.IsFalse(new Expedition().InfiniteEnergy);
         }
         static Expedition Fixture(){var g=new Expedition();g.state.volume=new VolumeWorld(new ThermalRules(),true);g.state.secondRegion=true;g.AddPlayer(0);g.InfiniteMoney=true;g.Automation.navigation.ground=(Vector3 p,out Vector3 floor,out bool firm)=>{floor=new Vector3(p.x,.16f,p.z);firm=true;return Mathf.Abs(p.x)<94&&p.z>-6&&p.z<180;};return g;}
         static MachineState Buy(Expedition g,MachineKind kind){var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)kind}));return g.state.automation.machines[g.state.automation.machines.Count-1];}
