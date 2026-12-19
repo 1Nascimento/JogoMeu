@@ -78,6 +78,37 @@ namespace MeltAntarctica
             yield return Site("mountain",mx,mz,Vector3.right);
             Destroy(beamGo);File.WriteAllLines(Path.Combine(directory,"report.txt"),report);Debug.Log("MELT_CAVITY frames="+frame);
         }
+        // A mountain top cut free: it must drop through the grid and land as terrain, visibly over several frames,
+        // with no rigid slab and every chunk it crosses shown together.
+        public IEnumerator MountainCapFallScenario(bool record=false){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/CapFall"),frames=Path.Combine(directory,"frames");
+            Directory.CreateDirectory(directory);if(record){if(Directory.Exists(frames))Directory.Delete(frames,true);Directory.CreateDirectory(frames);}
+            int frame=0;void Shot(){if(record)CaptureJpg(Path.Combine(frames,"f"+(frame++).ToString("000")+".jpg"),960,540);}
+            int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
+            // A high, broad snowy summit: a ring and a 4 m slab are melted out under its top, leaving a cap of
+            // ice and snow held by nothing, like a mountain top undercut from all sides.
+            int px=-1,pz=-1,best=0;const int R=6,Gap=4;
+            for(int z=40;z<180;z+=4)for(int x=16;x<176;x+=4){if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z);if(t<=best)continue;bool broad=true;for(int dz=-R-1;dz<=R+1&&broad;dz+=R+1)for(int dx=-R-1;dx<=R+1;dx+=R+1)if(Top(x+dx,z+dz)<t-4){broad=false;break;}if(broad){best=t;px=x;pz=z;}}
+            if(px<0)throw new Exception("No summit found");int cut=best-4-Gap;
+            int topBefore=Top(px,pz);var look=VolumeWorld.Center(VolumeWorld.Id(px,cut+2,pz));var eye=look+new Vector3(-13,best-cut+4,-9);
+            view.transform.position=eye;view.transform.LookAt(look);yield return null;Shot();
+            for(int z=pz-R-1;z<=pz+R+1;z++)for(int x=px-R-1;x<=px+R+1;x++){float d=Mathf.Sqrt((x-px)*(x-px)+(z-pz)*(z-pz));if(d>R+1.2f)continue;bool ring=d>R-.5f;
+                for(int y=cut;y<VolumeWorld.NY;y++)if((ring||y<cut+Gap)&&VolumeWorld.Valid(x,y,z)&&v.Get(x,y,z).Total>0)v.MeltCell(VolumeWorld.Id(x,y,z),float.MaxValue);}
+            int started=0,maxAge=0;var ages=new Dictionary<Vector3Int,int>();float worst=0;
+            for(float t=0;t<5;){float dt=Mathf.Min(.05f,Time.deltaTime);t+=dt;var clock=System.Diagnostics.Stopwatch.StartNew();g.Tick(dt);world.landscape.Sync(g.state);worst=Mathf.Max(worst,(float)clock.Elapsed.TotalMilliseconds);started=Mathf.Max(started,v.FallingMasses);
+                var keep=new Dictionary<Vector3Int,int>();foreach(var c in v.dirty){if(world.landscape.volumetric.IsPending(c))continue;int a=(ages.TryGetValue(c,out var old)?old:0)+1;keep[c]=a;maxAge=Mathf.Max(maxAge,a);}ages=keep;
+                view.transform.position=eye;view.transform.LookAt(look);yield return null;Shot();}
+            world.landscape.Sync(g.state,true);yield return null;CaptureWorldFrame(Path.Combine(directory,"cap-after.png"));
+            int topAfter=Top(px,pz);string line="peak="+px+","+pz+" cut="+cut+" top="+topBefore+"->"+topAfter+" fell="+started+" stillFalling="+v.FallingMasses+" fragments="+v.fragments.Count+" maxDirtyAge="+maxAge+" worstMs="+worst.ToString("F1")+" frames="+frame;
+            Debug.Log("CAP_FALL "+line);File.WriteAllText(Path.Combine(directory,"report.txt"),line);
+            if(started==0)throw new Exception("The cut-free top did not fall ("+line+")");
+            if(v.FallingMasses>0)throw new Exception("The top never landed ("+line+")");
+            if(topAfter>topBefore-2)throw new Exception("The top did not come down ("+line+")");
+            if(v.fragments.Count>0)throw new Exception("A rigid slab was spawned ("+line+")");
+            if(maxAge>6)throw new Exception("Chunks the mass crossed stayed out of date ("+line+")");
+        }
         // The player's own flame thrower held against an ice wall in real time, swept slowly side to side. The wall
         // must recede only where the flame reaches, every frame, with nothing breaking off or popping out.
         public IEnumerator FlameMeltScenario(bool record=false,bool palms=false){

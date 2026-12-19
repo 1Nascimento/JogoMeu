@@ -113,6 +113,9 @@ namespace MeltAntarctica
                 foreach(var c in volume.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);
                     foreach(var s in volume.heatSpots){float reach=s.w+.75f+5;float dx=Mathf.Max(0,Mathf.Max(min.x-s.x,s.x-min.x-8)),dy=Mathf.Max(0,Mathf.Max(min.y-s.y,s.y-min.y-8)),dz=Mathf.Max(0,Mathf.Max(min.z-s.z,s.z-min.z-8));if(dx*dx+dy*dy+dz*dz>reach*reach)continue;pick.Add(c);break;}}
                 volume.heatSpots.Clear();
+                // Other changes (a falling mass, sliding snow, edits from the host) join the same group, up to a
+                // budget, so neighbouring chunks of one change are always shown together.
+                if(pick.Count<40)foreach(var c in volume.dirty){if(pick.Count>=40)break;if(!pick.Contains(c))pick.Add(c);}
                 for(int i=0;i<pick.Count;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);System.Threading.Tasks.Task.Run(()=>VolumeSurfaceNets.Compute(job));}
             }
             if(force)volume.heatSpots.Clear();

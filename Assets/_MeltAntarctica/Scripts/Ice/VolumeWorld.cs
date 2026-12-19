@@ -226,8 +226,8 @@ namespace MeltAntarctica
                     if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;
                     // Loose snow is granular: it falls and slides cell by cell instead of breaking off as a body.
                     if(mass.ice<=0){WakeSnow(supportSeed);continue;}
-                    // Without structural breaks, ice only changes where heat reaches it: a cut-off piece stays put.
-                    if(!structuralCollapse)continue;checkingSnow=false;
+                    // A mass already falling is moved by StepFalling; finding it unsupported again would move it twice.
+                    if(fallingCells.Contains(supportSeed))continue;checkingSnow=false;
                     supportVisited=new HashSet<int>{supportSeed};supportStack=new Stack<int>();supportStack.Push(supportSeed);
                 }
                 bool anchored=false;
@@ -244,6 +244,10 @@ namespace MeltAntarctica
         {
             // Crumbs that lose support simply melt away instead of becoming tiny floating bodies.
             float mass=0;foreach(int id in cells)mass+=Get(id).Total;if(mass<SmallDebris){foreach(int id in cells)MeltCell(id,float.MaxValue);return;}
+            // In play a piece cut free falls through the grid a cell at a time, speeding up like a dropped body, and
+            // lands as part of the terrain: a cut mountain top visibly drops instead of hanging in the air, and no
+            // rigid slab is spawned. The lab's structural mode keeps rigid fragments and instant settling.
+            if(!structuralCollapse){var drop=new Falling{cells=cells};foreach(int id in cells)fallingCells.Add(id);falling.Add(drop);return;}
             Vector3Int minimum=new Vector3Int(191,71,191),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
             if(cells.Count<=rules.maxFragmentCells&&span.x*span.y*span.z<=4096){CreateFragment(new List<int>(cells));return;}
             // Large masses (an undercut mountain top) settle on the grid instead of
@@ -251,16 +255,32 @@ namespace MeltAntarctica
             // A mass already touching material (drop 0) stays where it rests.
             Settle(cells);
         }
-        public int lastSettledCells,lastSettledDrop;public int PendingSupport=>supportSeeds.Count;
-        bool Settle(HashSet<int> cells)
+        sealed class Falling{public HashSet<int> cells;public float speed,offset;}
+        readonly List<Falling> falling=new List<Falling>();readonly HashSet<int> fallingCells=new HashSet<int>();
+        public int FallingMasses=>falling.Count;
+        public void StepFalling(float elapsed)
         {
-            int drop=int.MaxValue;
-            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;if(Capacity(g.x,y,g.z)<.5f)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return false;}
-            if(drop==int.MaxValue)return false;
+            for(int i=falling.Count-1;i>=0;i--){
+                var f=falling[i];f.speed=Mathf.Min(f.speed+9.81f*elapsed,30);f.offset+=f.speed*elapsed;int want=Mathf.FloorToInt(f.offset);if(want<=0)continue;f.offset-=want;
+                var live=new HashSet<int>();foreach(int id in f.cells)if(Get(id).Total>0)live.Add(id);
+                var landed=live.Count==0?null:Settle(live,want);
+                foreach(int id in f.cells)fallingCells.Remove(id);
+                if(landed==null){falling.RemoveAt(i);continue;}
+                f.cells=landed;foreach(int id in landed)fallingCells.Add(id);
+            }
+        }
+        public int lastSettledCells,lastSettledDrop;public int PendingSupport=>supportSeeds.Count;
+        // Moves the mass down as far as it can fall, at most maxDrop cells; returns its new cells, or null when it rests.
+        HashSet<int> Settle(HashSet<int> cells,int maxDrop=int.MaxValue)
+        {
+            int drop=maxDrop;
+            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0&&fall<drop;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;if(Capacity(g.x,y,g.z)<.5f)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return null;}
+            if(drop==int.MaxValue)return null;
             var ordered=new List<int>(cells);ordered.Sort((a,b)=>Grid(a).y.CompareTo(Grid(b).y));
             var moved=new List<KeyValuePair<int,FrozenMass>>(ordered.Count);foreach(int id in ordered){var v=Get(id);if(v.Total<=0)continue;moved.Add(new KeyValuePair<int,FrozenMass>(id,v));Set(id,default,true);}
-            foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);}
-            lastSettledCells=moved.Count;lastSettledDrop=drop;return true;
+            var result=new HashSet<int>();
+            foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);result.Add(target);}
+            lastSettledCells=moved.Count;lastSettledDrop=drop;return result;
         }
         // A fragment that came to rest goes back into the grid at its resting cells, so settled debris costs no
         // rigid body, mesh or collider. Mass that would overfill a cell rises to the cells above it; nothing is lost

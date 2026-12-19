@@ -12,6 +12,8 @@ Ajuste: o gelo agora derrete só onde o fogo ou o ar quente passa, acompanhando 
 
 Correção: derretendo com as duas mãos do exoesqueleto aparecia um corte transparente na superfície. Parte dos pedaços em volta do calor ficava esperando na fila com a superfície antiga ao lado da nova. Agora todos os pedaços que o calor alcança são refeitos juntos, e um pedaço cuja reconstrução falhe volta para a fila em vez de ficar preso.
 
+Ajuste: um pedaço de gelo e neve que fica totalmente solto (por exemplo o topo de uma montanha cortado por baixo) não fica mais flutuando. Ele cai acelerando, uma célula por vez, e pousa como parte do terreno, onde continua derretível. Não é criada placa rígida, e as quebras de saliências por peso continuam desligadas.
+
 O deslizamento granular da neve e os desabamentos estruturais do gelo ficaram desligados por padrão (o código continua, atrás das opções `snowSliding` e `structuralCollapse`). A neve sem nada embaixo ainda cai reto, para nunca flutuar. Um teste novo derrete terreno plano e encosta de montanha e confere a profundidade ao longo do tempo, a ausência de migalhas, a colisão e o material mostrado.
 
 ## Física do gelo
