@@ -80,7 +80,7 @@ namespace MeltAntarctica
         }
         // The player's own flame thrower held against an ice wall in real time, swept slowly side to side. The wall
         // must recede only where the flame reaches, every frame, with nothing breaking off or popping out.
-        public IEnumerator FlameMeltScenario(bool record=false){
+        public IEnumerator FlameMeltScenario(bool record=false,bool palms=false){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
             var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/FlameMelt"),frames=Path.Combine(directory,"frames");
@@ -93,26 +93,33 @@ namespace MeltAntarctica
             var w=g.Player(0);int tool=g.tools.Length-1;int low=Top(bx-4,bz);
             var stand=VolumeWorld.Center(VolumeWorld.Id(bx-5,Mathf.Max(0,low),bz))+Vector3.up*.6f;var wall=VolumeWorld.Center(VolumeWorld.Id(bx,low+3,bz));
             var beamGo=new GameObject("Flame");var beam=beamGo.AddComponent<LineRenderer>();beam.material=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));beam.material.color=new Color(1,.5f,.12f);beam.startWidth=.15f;beam.endWidth=.9f;beam.positionCount=2;
-            VolumetricLandscape.BuildTicks=0;VolumetricLandscape.ColliderTicks=0;VolumetricLandscape.RebuildCount=0;VolumetricLandscape.GroupRefreshes=0;VolumetricLandscape.PrepareTicks=0;int fragmentsBefore=v.fragments.Count,lagFrames=0,frames2=0;float worst=0,removedTotal=0;var ticks=new List<float>();
+            VolumetricLandscape.BuildTicks=0;VolumetricLandscape.ColliderTicks=0;VolumetricLandscape.RebuildCount=0;VolumetricLandscape.GroupRefreshes=0;VolumetricLandscape.PrepareTicks=0;int fragmentsBefore=v.fragments.Count,lagFrames=0,frames2=0,staleFrames=0,maxAge=0;var ages=new Dictionary<Vector3Int,int>();var seen=new List<Vector3Int>();float worst=0,removedTotal=0;var ticks=new List<float>();
             for(float t=0;t<9;){
                 float dt=Mathf.Min(.05f,Time.deltaTime);t+=dt;
                 float yaw=Mathf.Sin(t*.7f)*22;var aim=Quaternion.Euler(0,yaw,0)*(wall-stand-Vector3.up*.65f);
-                w.position=stand;w.tool=tool;w.energy=1000;w.reload=false;w.heating=true;w.yaw=Quaternion.LookRotation(aim).eulerAngles.y;w.pitch=Quaternion.LookRotation(aim).eulerAngles.x;if(w.pitch>180)w.pitch-=360;
-                double before=v.removedByRegion[0]+v.removedByRegion[1];var clock=System.Diagnostics.Stopwatch.StartNew();g.Tick(dt);world.landscape.Sync(g.state);float spent=(float)clock.Elapsed.TotalMilliseconds;if(t>.5f)worst=Mathf.Max(worst,spent);ticks.Add(spent);
+                w.position=palms?stand+Vector3.ProjectOnPlane(wall-stand,Vector3.up).normalized*Mathf.Min(3,t*.35f):stand;w.tool=tool;w.energy=1000;w.reload=false;w.heating=true;w.yaw=Quaternion.LookRotation(aim).eulerAngles.y;w.pitch=Quaternion.LookRotation(aim).eulerAngles.x;if(w.pitch>180)w.pitch-=360;
+                double before=v.removedByRegion[0]+v.removedByRegion[1];var clock=System.Diagnostics.Stopwatch.StartNew();
+                // Exosuit-style: two palms beside the player, each heating where it points, as Exosuits does.
+                if(palms){var look=Quaternion.Euler(w.pitch,w.yaw,0);var aimAt=w.position+Vector3.up*.65f+look*Vector3.forward*6;foreach(float side in new[]{-.45f,.45f}){var palm=w.position+Vector3.up*.35f+look*new Vector3(side,0,.5f);g.state.volume.Heat(palm,(aimAt-palm).normalized,8,side<0?3.2f:3.6f,dt*60*.5f,g.state.secondRegion);}}
+                g.Tick(dt);world.landscape.Sync(g.state);float spent=(float)clock.Elapsed.TotalMilliseconds;if(t>.5f)worst=Mathf.Max(worst,spent);ticks.Add(spent);
                 removedTotal+=(float)(v.removedByRegion[0]+v.removedByRegion[1]-before);
                 var eye=w.position+Vector3.up*.65f;var dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;bool hitSomething=v.Trace(eye,dir,g.tools[tool].range,out var hit,out _);
                 // Any chunk around the flame still waiting for a rebuild after this frame means a visible delay.
+                // A chunk near the heat that stays dirty for several frames shows the old surface beside a new one: a seam.
+                if(hitSomething){seen.Clear();foreach(var c in v.dirty){if(world.landscape.volumetric.IsPending(c))continue;var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);float dx=Mathf.Max(0,Mathf.Max(min.x-hit.x,hit.x-min.x-8)),dy=Mathf.Max(0,Mathf.Max(min.y-hit.y,hit.y-min.y-8)),dz=Mathf.Max(0,Mathf.Max(min.z-hit.z,hit.z-min.z-8));if(dx*dx+dy*dy+dz*dz<8.5f*8.5f)seen.Add(c);}
+                    var keep=new Dictionary<Vector3Int,int>();bool stale=false;foreach(var c in seen){int a=(ages.TryGetValue(c,out var old)?old:0)+1;keep[c]=a;maxAge=Mathf.Max(maxAge,a);if(a>3)stale=true;}ages=keep;if(stale&&t>.5f)staleFrames++;}
                 if(hitSomething){frames2++;foreach(var c in v.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);if(hit.x>min.x-4&&hit.x<min.x+12&&hit.y>min.y-4&&hit.y<min.y+12&&hit.z>min.z-4&&hit.z<min.z+12){lagFrames++;break;}}}
                 beam.SetPosition(0,eye+Vector3.down*.35f+Quaternion.Euler(0,w.yaw,0)*Vector3.right*.25f);beam.SetPosition(1,hitSomething?hit:eye+dir*g.tools[tool].range);
                 view.transform.position=eye+Vector3.up*.3f-dir*1.2f;view.transform.rotation=Quaternion.LookRotation(dir);yield return null;Shot();
             }
             Destroy(beamGo);world.landscape.Sync(g.state,true);yield return null;CaptureWorldFrame(Path.Combine(directory,"flame-after.png"));
             int specks=0;for(int z=bz-8;z<=bz+8;z++)for(int y=Mathf.Max(0,low-2);y<Mathf.Min(VolumeWorld.NY,low+14);y++)for(int x=bx-8;x<=bx+8;x++){if(!VolumeWorld.Valid(x,y,z))continue;int id=VolumeWorld.Id(x,y,z);if(v.Get(id).Total<=0)continue;bool alone=true;foreach(int n in VolumeWorld.Neighbors(id))if(v.Get(n).Total>0){alone=false;break;}if(alone)specks++;}
-            double freq=System.Diagnostics.Stopwatch.Frequency/1000.0;float framesPerRefresh=frames2/(float)Mathf.Max(1,VolumetricLandscape.GroupRefreshes);string line="framesPerRefresh="+framesPerRefresh.ToString("F2")+" prepareMs="+(VolumetricLandscape.PrepareTicks/freq).ToString("F0")+" rebuilds="+VolumetricLandscape.RebuildCount+" buildMs="+(VolumetricLandscape.BuildTicks/freq).ToString("F0")+" colliderMs="+(VolumetricLandscape.ColliderTicks/freq).ToString("F0")+" wall="+bx+","+bz+" removed="+removedTotal.ToString("F1")+" fragments="+(v.fragments.Count-fragmentsBefore)+" specks="+specks+" lagFrames="+lagFrames+"/"+frames2+" worstMs="+worst.ToString("F1")+" medianMs="+Median(ticks).ToString("F1")+" frames="+frame;
+            double freq=System.Diagnostics.Stopwatch.Frequency/1000.0;float framesPerRefresh=frames2/(float)Mathf.Max(1,VolumetricLandscape.GroupRefreshes);string line="framesPerRefresh="+framesPerRefresh.ToString("F2")+" prepareMs="+(VolumetricLandscape.PrepareTicks/freq).ToString("F0")+" rebuilds="+VolumetricLandscape.RebuildCount+" buildMs="+(VolumetricLandscape.BuildTicks/freq).ToString("F0")+" colliderMs="+(VolumetricLandscape.ColliderTicks/freq).ToString("F0")+" wall="+bx+","+bz+" removed="+removedTotal.ToString("F1")+" fragments="+(v.fragments.Count-fragmentsBefore)+" specks="+specks+" lagFrames="+lagFrames+"/"+frames2+" staleFrames="+staleFrames+" maxDirtyAge="+maxAge+" worstMs="+worst.ToString("F1")+" medianMs="+Median(ticks).ToString("F1")+" frames="+frame;
             Debug.Log("FLAME_MELT "+line);File.WriteAllText(Path.Combine(directory,"report.txt"),line);
             if(removedTotal<2)throw new Exception("The flame did not melt the wall ("+line+")");
             if(v.fragments.Count>fragmentsBefore)throw new Exception("Ice broke off ("+line+")");
             if(specks>0)throw new Exception("Loose specks left ("+line+")");
+            if(staleFrames>0)throw new Exception("Chunks near the heat stayed out of date, leaving seams ("+line+")");
             if(framesPerRefresh>3)throw new Exception("The surface lagged behind the flame ("+line+")");
         }
     }

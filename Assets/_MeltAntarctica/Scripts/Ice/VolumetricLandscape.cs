@@ -22,9 +22,12 @@ namespace MeltAntarctica
         sealed class Lingering{public Body body;public readonly HashSet<Vector3Int> chunks=new HashSet<Vector3Int>();public float since;}
         public static long BuildTicks,ColliderTicks;public static int RebuildCount;
         readonly List<Vector3Int> heatChunks=new List<Vector3Int>();readonly List<VolumeSurfaceNets.Job> group=new List<VolumeSurfaceNets.Job>();readonly HashSet<Vector3Int> pending=new HashSet<Vector3Int>();
+        public bool IsPending(Vector3Int chunk)=>pending.Contains(chunk);
         bool GroupDone(){foreach(var j in group)if(!j.done)return false;return true;}
         public static int GroupRefreshes;public static long PrepareTicks;
-        void FinishGroup(){GroupRefreshes++;foreach(var j in group){while(!j.done)System.Threading.Thread.Yield();}foreach(var j in group)ApplyChunk(j);group.Clear();pending.Clear();}
+        void FinishGroup(){GroupRefreshes++;foreach(var j in group){while(!j.done)System.Threading.Thread.Yield();}pending.Clear();
+            // A failed build never leaves a chunk stuck on an old surface: it goes back to the dirty set and is rebuilt.
+            foreach(var j in group){try{ApplyChunk(j);}catch(System.Exception e){Debug.LogException(e);volume.dirty.Add(j.chunk);}}group.Clear();}
 
         readonly List<Lingering> lingering=new List<Lingering>();readonly List<Vector3Int> priorityChunks=new List<Vector3Int>();
         readonly Queue<Vector3Int> rebuildQueue=new Queue<Vector3Int>();readonly HashSet<Vector3Int> queuedChunks=new HashSet<Vector3Int>();
@@ -92,6 +95,8 @@ namespace MeltAntarctica
         }
         public void Sync(ExpeditionState state,bool force=false)
         {
+            // Builds started for a world that was replaced (a load, a new expedition) are dropped, not shown.
+            if(state.volume!=volume&&group.Count>0){foreach(var j in group)while(!j.done)System.Threading.Thread.Yield();group.Clear();pending.Clear();}
             volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
@@ -101,13 +106,14 @@ namespace MeltAntarctica
             // stays off the main thread.
             if(group.Count>0&&(force||GroupDone())){FinishGroup();}
             if(!force&&group.Count==0){
-                // Only chunks whose own surface the heat can change: within the brush plus the ~3 cells a chunk's
-                // mesh reads beyond its edge. Chunks dirtied further out only by that margin follow in the queue.
+                // Every chunk the heat can have dirtied (the brush plus the 4-cell margin a change marks around it)
+                // goes into the same group, all of them: leaving some to the slow queue showed an old surface
+                // beside a new one, a see-through seam.
                 var pick=heatChunks;pick.Clear();
                 foreach(var c in volume.dirty){var min=new Vector3(IceLandscape.MinX+c.x*8,c.y*8,IceLandscape.Front+c.z*8);
-                    foreach(var s in volume.heatSpots){float reach=s.w+.75f+3;float dx=Mathf.Max(0,Mathf.Max(min.x-s.x,s.x-min.x-8)),dy=Mathf.Max(0,Mathf.Max(min.y-s.y,s.y-min.y-8)),dz=Mathf.Max(0,Mathf.Max(min.z-s.z,s.z-min.z-8));if(dx*dx+dy*dy+dz*dz>reach*reach)continue;pick.Add(c);break;}}
+                    foreach(var s in volume.heatSpots){float reach=s.w+.75f+5;float dx=Mathf.Max(0,Mathf.Max(min.x-s.x,s.x-min.x-8)),dy=Mathf.Max(0,Mathf.Max(min.y-s.y,s.y-min.y-8)),dz=Mathf.Max(0,Mathf.Max(min.z-s.z,s.z-min.z-8));if(dx*dx+dy*dy+dz*dz>reach*reach)continue;pick.Add(c);break;}}
                 volume.heatSpots.Clear();
-                for(int i=0;i<pick.Count&&i<24;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);System.Threading.Tasks.Task.Run(()=>VolumeSurfaceNets.Compute(job));}
+                for(int i=0;i<pick.Count;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);System.Threading.Tasks.Task.Run(()=>VolumeSurfaceNets.Compute(job));}
             }
             if(force)volume.heatSpots.Clear();
             for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(pending.Contains(c)){i++;continue;}if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
