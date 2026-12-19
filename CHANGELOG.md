@@ -1,8 +1,20 @@
 # Histórico
 
+## Desempenho: sem limite de FPS e jogo bem mais leve
+
+O limite de FPS agora vem como "sem limite" (configurações antigas com 30, 60 ou 120 passam para sem limite uma vez); o botão nas opções alterna entre sem limite, 30, 60, 120, 144 e 240.
+
+Medido numa build de desenvolvimento a 1920x1080 com GTX 1060 3GB, na base de demonstração: na qualidade Alta o jogo foi de 64 para 113 FPS olhando as máquinas e de 55 para 97 FPS derretendo uma montanha com o lança-chamas. Na Ultra (o visual de antes) foi de 64 para 97 FPS.
+
+- Terreno de gelo: a leitura do volume para os pedaços que vão ser refeitos e o cozimento das colisões do PhysX rodam em paralelo nos núcleos livres. O custo no processador principal caiu de 5 ms para 1,3 ms por frame.
+- Shader do gelo: o ruído usa uma textura pequena em vez de oito cálculos por amostra, as rachaduras usam um hash sem seno, e grãos finos, bolhas e microfissuras menores que um pixel deixam de ser calculados ao longe (lá eles só tremiam). A aparência continua a mesma.
+- Simulação: os drones derretem em passos de 1/30 s (mesma quantidade de calor, mas o trabalho não cresce com o FPS), a busca de rota dos robôs usa no máximo 1 ms por frame e o laço do calor descarta primeiro as células fora do alcance. A automação caiu de 1,9 ms para 0,8 ms por frame.
+- Qualidade gráfica: Baixa, Média, Alta e Ultra agora mudam de verdade a renderização (antes só havia um nível no PC). Baixa: 70% da resolução com FSR, uma cascata de sombra. Média: 85% com FSR, duas cascatas. Alta: resolução cheia, duas cascatas, sem oclusão de ambiente. Ultra: o visual completo de antes, com oclusão de ambiente e quatro cascatas. As mudanças vão para uma cópia do pipeline em memória; os assets do projeto não são alterados.
+- Novo teste de desempenho (ProfileDemoFrame, ou o executável com -frameProfile) mede o frame sem limite e lista o custo de cada sistema.
+
 ## Visual novo dos equipamentos e robôs
 
-Máquinas, robôs, drones, carros térmicos, máquinas de água e ferramentas de mão trocaram as formas arredondadas por peças de acabamento industrial: chapas com chanfro e faces retas, carcaças facetadas, perfis quadrados em trilhos, alças e estruturas, e parafusos sextavados. Rodas, mangueiras, canos e cabos continuam redondos. As ferramentas de mão foram remodeladas (carcaça fundida, grade de entrada com aletas, aletas de refrigeração, gaiola quadrada no cano, empunhadura emborrachada com ressaltos, bateria e luzes de status), e os robôs ganharam barra de faróis, para-lamas, degraus, antena e placas de aviso.
+Máquinas, robôs, drones, carros térmicos, máquinas de água e ferramentas de mão trocaram as formas arredondadas por peças de acabamento industrial: chapas com chanfro, carcaças lisas e uniformes, perfis quadrados em trilhos, alças e estruturas, e parafusos sextavados. Rodas, mangueiras, canos e cabos continuam redondos. As ferramentas de mão foram remodeladas (carcaça fundida, grade de entrada com aletas, aletas de refrigeração, gaiola quadrada no cano, empunhadura emborrachada com ressaltos, bateria e luzes de status), e os robôs ganharam barra de faróis, para-lamas, degraus, antena e placas de aviso.
 
 As texturas novas (1024 px cobrindo 2 m) têm painéis com emendas e rebites, tampas de inspeção, tinta lascada mostrando o aço, primer nas bordas, riscos, sujeira escorrendo das emendas e pintura com textura de casca de laranja. O aço é escovado e a borracha é fosca. A cor fica gravada na textura e oclusão, metal e brilho vêm de um mapa só. Para desempenho, as chapas usam malhas compartilhadas por tamanho, as texturas são comprimidas e o número de materiais não mudou. Os 20 modelos passaram de 220 mil para 89 mil triângulos.
 
