@@ -1,6 +1,6 @@
 # Arquitetura 0.6
 
-A expansão recebida em 720cc37 usa catálogo de 16 tipos e protocolo 7. No refinamento, `AutomationPlumbing` é a fonte comum dos bocais e traçados para transferência e renderização; `WaterModels` gera os modelos específicos e `PlumbingWorld` cria tubos/colisões. `WaterTick` exige conexão física válida. `Robot` aplica apoio/gravidade antes de pausa/associação e usa somente navegação terrestre. `airborne` permanece apenas para ler estados antigos e é limpo pela autoridade. Campos de save/rede não mudaram nesta correção. O restante descreve a arquitetura base.
+A expansão recebida em 720cc37 usa catálogo de 16 tipos; desde a remoção da automação de neve o protocolo é 8 e os tipos 6–8 (aspiradores e estação de neve) estão reservados como descontinuados, convertidos com reembolso por `AutomationState.RetireDiscontinued` ao carregar o save. No refinamento, `AutomationPlumbing` é a fonte comum dos bocais e traçados para transferência e renderização; `WaterModels` gera os modelos específicos e `PlumbingWorld` cria tubos/colisões. `WaterTick` exige conexão física válida. `Robot` aplica apoio/gravidade antes de pausa/associação e usa somente navegação terrestre. `airborne` permanece apenas para ler estados antigos e é limpo pela autoridade. Campos de save/rede não mudaram nesta correção. O restante descreve a arquitetura base.
 
 ## Origem executada
 

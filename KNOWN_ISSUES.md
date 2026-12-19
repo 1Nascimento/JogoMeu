@@ -1,6 +1,6 @@
 # Limitações conhecidas — 0.6
 
-- Expansão de água: tubos e bocais são geometria real e bloqueiam passagem; fluxo depende do mesmo traçado desobstruído. A simulação usa litros/vazão, sem pressão hidráulica ou líquido físico dentro das curvas. Adaptadores são gerados entre nós próximos; intercale módulos para distâncias acima de 7 m. A associação elétrica permanece no painel, sem circuito por cabos físicos. Clientes da expansão precisam do protocolo 7.
+- Expansão de água: tubos e bocais são geometria real e bloqueiam passagem; fluxo depende do mesmo traçado desobstruído. A simulação usa litros/vazão, sem pressão hidráulica ou líquido físico dentro das curvas. Adaptadores são gerados entre nós próximos; intercale módulos para distâncias acima de 7 m. A associação elétrica permanece no painel, sem circuito por cabos físicos. Clientes precisam do protocolo 8.
 - Robôs usam somente navegação no solo. A seleção automática procura faces próximas acessíveis; alvos altos exigem abrir acesso ou marcar outra área. Estados de voo de saves antigos descem sob gravidade, sem descartar recursos. Isso não equivale a escalada de montanhas nem navegação global.
 
 - Navegação automática local: grade 0,8 m, degrau 0,4 m, normal de apoio ≥0,78 e até 2.400 nós por busca. Desvios grandes, alvos altos, passagens estreitas ou outros robôs podem bloquear operação. Mensagens explicam a pausa; prepare acesso ou recolha/reposicione preservando recursos. Não há escalada nem teleporte de navegação.

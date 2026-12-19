@@ -4,7 +4,7 @@ Para abrir e editar em outro computador, consulte [o guia de instalação](Docs/
 
 Automação glacial integrada: duas usinas, dois quebradores, esteiras modulares e derretedor polar. Extração mecânica retira gelo real para energia; o derretedor usa o calor e os relatórios existentes. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
 
-A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial, estação de neve, venda e aspiradores. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
+A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial alimentado por gelo, venda, quebradores e derretedores. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
 
 **Venda de água manual:** aproxime-se do terminal, abra **B**, selecione-o e clique em **Vender lote disponível**. Somente o lote autorizado será vendido; novas entradas ficam armazenadas. Sem autorização de venda, a água permanece armazenada. A demonstração usa a mesma regra.
 
@@ -40,7 +40,7 @@ WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; 
 
 ## Cooperativo e saves
 
-Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 7. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 8. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
 
 Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos, máquinas, vínculos e material em trânsito. Automação é um campo opcional do schema 5. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 

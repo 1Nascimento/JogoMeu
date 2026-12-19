@@ -1,5 +1,9 @@
 # Histórico
 
+## Remoção da automação exclusiva de neve
+
+Removidos o aspirador básico, o aspirador avançado, a estação de neve e a navegação de escalada criada só para eles, com loja, painéis, modelos, sons de sucção e linhas do mundo de demonstração. A neve continua no terreno e nas ferramentas manuais; os quebradores seguem descartando a neve e coletando apenas gelo. O derretedor industrial agora aceita só gelo sólido. Os números desses tipos ficam reservados: saves antigos carregam sem erro, as máquinas são retiradas, o preço volta uma única vez ao dono e a neve estocada é descartada sem pagamento. Protocolo de rede passa a 8.
+
 ## Refinamento da expansão de água
 
 Reservatório cilíndrico com escada/visor, purificador de membranas, câmara térmica horizontal, tremonha, terminal de medição, divisor em dois braços e canister de neve dos aspiradores substituem os recipientes genéricos. Tubos com bocais, curvas, flanges e colisões substituem linhas ilustrativas; transferência depende do mesmo caminho físico desobstruído. Corrigidas colisões de esteira indevidamente aplicadas aos módulos de tubo. Removida navegação aérea dos seis robôs; seleção de trabalho e deslocamento usam o solo, e saves antigos suspensos descem sem perder carga/bateria. Cena, operação, obstrução e save/reload validados, com capturas e regressão.
