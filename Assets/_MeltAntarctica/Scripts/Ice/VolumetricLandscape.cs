@@ -55,9 +55,26 @@ namespace MeltAntarctica
             tile.revision=MeshRevision;
             CollisionChanged?.Invoke(new Bounds(new Vector3(IceLandscape.MinX+start.x+sx*.5f,start.y+sy*.5f,IceLandscape.Front+start.z+sz*.5f),new Vector3(sx+1,sy+1,sz+1)));
         }
+        ParticleSystem powder;
+        // A puff of loose powder wherever the grid moved snow, so a fall reads as snow falling and not as the
+        // surface simply reshaping. One pooled particle system; nothing is spawned per voxel.
+        void EmitPowder()
+        {
+            var bursts=volume.snowBursts;if(bursts.Count==0)return;
+            if(powder==null){
+                var go=new GameObject("Falling snow powder");go.transform.SetParent(transform,false);powder=go.AddComponent<ParticleSystem>();powder.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main=powder.main;main.loop=false;main.playOnAwake=false;main.startLifetime=new ParticleSystem.MinMaxCurve(.7f,1.4f);main.startSpeed=new ParticleSystem.MinMaxCurve(.2f,1.1f);main.startSize=new ParticleSystem.MinMaxCurve(.18f,.5f);
+                main.startColor=new Color(.95f,.97f,1,.55f);main.gravityModifier=.35f;main.maxParticles=600;main.simulationSpace=ParticleSystemSimulationSpace.World;
+                var emission=powder.emission;emission.rateOverTime=0;var shape=powder.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=Vector3.one*.9f;
+                var renderer=powder.GetComponent<ParticleSystemRenderer>();var m=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));BetaWorld.ConfigureVapor(m);
+                var round=new Texture2D(32,32,TextureFormat.RGBA32,false);var pixels=new Color[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float a=Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(15.5f,15.5f))/15.5f);pixels[y*32+x]=new Color(1,1,1,a*a);}round.SetPixels(pixels);round.Apply();m.SetTexture("_BaseMap",round);renderer.sharedMaterial=m;
+                powder.Play();
+            }
+            var p=new ParticleSystem.EmitParams();foreach(var at in bursts){p.position=at;p.applyShapeToPosition=true;powder.Emit(p,6);}bursts.Clear();
+        }
         public void Sync(ExpeditionState state,bool force=false)
         {
-            volume=state.volume;if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
+            volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
             while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}

@@ -7,6 +7,24 @@ namespace MeltAntarctica
 {
     public sealed partial class BetaGame
     {
+        // Diagnostic in untouched terrain: carve under a steep snowy face with the player's beam and record the slide.
+        public IEnumerator SnowSlopeScenario(){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
+            int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
+            // The steepest face with pure snow on top, looking from the low side (-x).
+            int bx=-1,bz=-1,best=0;for(int z=34;z<90;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            if(bx<0)throw new Exception("No steep snowy face found");int top=Top(bx,bz);
+            Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-14,4,-6);
+            view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"slope-before.png"));
+            double moved0=v.snowMovedVolume;int lowest=Mathf.Max(0,top-best+1);var origin=Cell(bx-4,lowest+1,bz);
+            for(int i=0;i<90;i++){g.state.volume.Heat(origin,Vector3.right,9,1.4f,4,false);g.Tick(.1f);world.landscape.Sync(g.state);if(i==55){view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"slope-during.png"));}else yield return null;}
+            float until=Time.realtimeSinceStartup+30;while(Time.realtimeSinceStartup<until&&(v.SnowAwake>0||v.PendingSupport>0)){g.Tick(.1f);world.landscape.Sync(g.state);yield return null;}
+            world.landscape.Sync(g.state,true);yield return new WaitForSeconds(.3f);view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"slope-after.png"));
+            Debug.Log("SNOW_SLOPE face="+bx+","+bz+" drop="+best+" top="+top+" moved="+(v.snowMovedVolume-moved0).ToString("F1")+" awake="+v.SnowAwake);
+            if(v.snowMovedVolume-moved0<3)throw new Exception("Snow on the undercut face did not move");
+        }
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
         public IEnumerator SnowLabScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;

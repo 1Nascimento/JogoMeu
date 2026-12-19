@@ -22,7 +22,7 @@ namespace MeltAntarctica.Tests
         [Test] public void SnowSlidesOffSteepSidesAndPilesAtItsReposeAngle()
         {
             // Snow dumped from above (already loose) forms a cone.
-            var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<8;y++)v.Set(VolumeWorld.Id(40,y+12,40),new FrozenMass(0,1),false);
+            var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<8;y++){v.Set(VolumeWorld.Id(40,y+12,40),new FrozenMass(0,1),false);v.WakeSnow(VolumeWorld.Id(40,y+12,40));}
             Run(v,2000);Assert.AreEqual(8,Snow(v),1e-3,"Sliding conserves snow");Assert.Less(Column(v,40,40),8f,"The tower spread out");
             for(int z=34;z<=46;z++)for(int x=34;x<=46;x++){float h=Column(v,x,z);foreach(var d in new[]{new Vector2Int(1,0),new Vector2Int(0,1)})Assert.LessOrEqual(Mathf.Abs(h-Column(v,x+d.x,z+d.y)),1.05f,"Pile steeper than 45 degrees at "+x+","+z);}
             Assert.AreEqual(0,v.SnowAwake,"The pile comes to rest");
@@ -32,8 +32,8 @@ namespace MeltAntarctica.Tests
             var v=new VolumeWorld(new ThermalRules(),true);
             for(int x=50;x<=53;x++)for(int y=0;y<6;y++)v.Set(VolumeWorld.Id(x,y,50),new FrozenMass(1,0),false);for(int x=50;x<=53;x++)v.Set(VolumeWorld.Id(x,6,50),new FrozenMass(0,1),false);
             for(int y=1;y<6;y++)v.Set(VolumeWorld.Id(53,y,50),default);Run(v,800);
-            Assert.AreEqual(4,Snow(v),1e-3);float low=0;for(int x=53;x<=60;x++)for(int y=0;y<=2;y++)for(int z=46;z<=54;z++)low+=v.Get(x,y,z).snow;Assert.AreEqual(1,low,1e-3,"The undercut snow gathered at the foot of the ledge");Assert.AreEqual(1,v.Get(52,6,50).snow,1e-5,"Packed snow holds to the cliff edge");Assert.AreEqual(0,v.Get(53,6,50).Total,1e-5);
-            int target=-1;for(int x=53;x<=60&&target<0;x++)for(int y=0;y<=2&&target<0;y++)if(v.Get(x,y,50).snow>.05f)target=VolumeWorld.Id(x,y,50);Assert.GreaterOrEqual(target,0);float before=v.Get(target).snow;Assert.Greater(before,0);float melted=v.MeltCell(target,1000);Assert.AreEqual(before,melted,1e-4,"Fallen snow melts like any snow");Assert.Greater(v.removedByRegion[0],0);
+            Assert.AreEqual(4,Snow(v),1e-3);float low=0;for(int x=40;x<=66;x++)for(int y=0;y<=2;y++)for(int z=40;z<=60;z++)low+=v.Get(x,y,z).snow;Assert.AreEqual(3,low,1e-3,"The undercut snow and the disturbed snow near the cut gathered at the foot");for(int x=51;x<=53;x++)Assert.AreEqual(0,v.Get(x,6,50).Total,1e-5,"Nothing left perched near the cut");Assert.AreEqual(1,v.Get(50,6,50).snow,1e-5,"A disturbance only reaches a few cells");Assert.AreEqual(0,v.Get(53,6,50).Total,1e-5);
+            int target=-1;for(int x=40;x<=66&&target<0;x++)for(int y=0;y<=2&&target<0;y++)for(int z=40;z<=60&&target<0;z++)if(v.Get(x,y,z).snow>.05f)target=VolumeWorld.Id(x,y,z);Assert.GreaterOrEqual(target,0);float before=v.Get(target).snow;Assert.Greater(before,0);float melted=v.MeltCell(target,1000);Assert.AreEqual(before,melted,1e-4,"Fallen snow melts like any snow");Assert.Greater(v.removedByRegion[0],0);
         }
         [Test] public void DemoSnowLabStandsStillUntilUndercut()
         {
@@ -50,12 +50,18 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void LargeSnowfallIsSpreadOverBoundedPasses()
         {
-            var v=new VolumeWorld(new ThermalRules(),true);for(int z=60;z<90;z++)for(int x=60;x<90;x++)for(int y=10;y<16;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(0,1),false);
+            var v=new VolumeWorld(new ThermalRules(),true);for(int z=60;z<90;z++)for(int x=60;x<90;x++)for(int y=10;y<16;y++){v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(0,1),false);v.WakeSnow(VolumeWorld.Id(x,y,z));}
             double worst=0;int passes=0;var sw=new System.Diagnostics.Stopwatch();
             for(;passes<4000&&v.SnowAwake>0;passes++){sw.Restart();v.SnowPass();worst=System.Math.Max(worst,sw.Elapsed.TotalMilliseconds);}
             Debug.Log("SNOW_STRESS cells=5400 passes="+passes+" worstPassMs="+worst.ToString("F2"));
             Assert.AreEqual(0,v.SnowAwake,"The avalanche settles");Assert.AreEqual(5400,Snow(v),.05,"No snow is lost");Assert.Less(worst,40,"Each pass stays within its cell budget");
             for(int z=60;z<90;z++)for(int x=60;x<90;x++)Assert.AreEqual(0,v.Get(x,15,z).Total,1e-5,"Nothing left hanging");
+        }
+        [Test] public void PlacedSnowRestsUntilSomethingNearbyIsRemoved()
+        {
+            var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(70,y,70),new FrozenMass(1,0),false);v.Set(VolumeWorld.Id(70,4,70),new FrozenMass(0,1),false);v.Set(VolumeWorld.Id(71,4,70),new FrozenMass(0,1),false);
+            Run(v,50);Assert.AreEqual(1,v.Get(71,4,70).snow,1e-5,"Untouched snow keeps the shape it was built with");
+            v.MeltCell(VolumeWorld.Id(70,3,70),1000);Run(v);Assert.AreEqual(0,v.Get(71,4,70).Total,1e-5,"Once disturbed, unsupported snow comes down");Assert.AreEqual(2,Snow(v),1e-4);
         }
         [Test] public void AQuietWorldDoesNoSnowWork()
         {

@@ -4,6 +4,8 @@
 
 A neve agora é granular e simulada na própria grade de voxels, sem corpos rígidos. Quando o gelo abaixo some, ela cai, em vez de desaparecer ou ficar flutuando. A neve que já se moveu escorrega pelas encostas com mais de 45° e se acumula nas superfícies de baixo, formando montes. A neve compactada que nunca se moveu fica presa nas bordas e só cai quando perde o apoio. Só as células afetadas por uma mudança são processadas, em passadas de até 3000 células (20 por segundo); um mundo parado não custa nada. A neve caída continua removível e o deslocamento não conta como remoção, então não há recompensa duplicada. Ao carregar um save, a neve volta a se mover de onde parou.
 
+Ajuste: a neve perto de onde algo foi removido agora também desliza encosta abaixo quando o terreno cai de forma íngreme. O alcance é de poucas células, então abrir um buraco solta a neve em volta e não a montanha inteira. A neve que cai solta um pó visível (um único sistema de partículas).
+
 O mundo de demonstração ganhou um laboratório de neve (F5 leva até ele, F6 reconstrói) com pilar, beiral, escada de gelo e neve encostada numa parede, para derreter o gelo e ver a neve cair e deslizar.
 
 ## Desempenho em sessões longas

@@ -30,6 +30,7 @@ namespace MeltAntarctica
             for(int z=19;z<=22;z++)for(int s=0;s<7;s++){int x=30+s,h=7-s;for(int y=f;y<f+h;y++)Fill(v,x,y,z,ice);Fill(v,x,f+h,z,snow);}
             // Snow banked against an ice wall.
             for(int z=19;z<=23;z++){for(int y=f;y<f+6;y++)Fill(v,46,y,z,ice);for(int y=f;y<f+5;y++)Fill(v,45,y,z,snow);}
+            v.RestAllSnow();
         }
     }
 }
