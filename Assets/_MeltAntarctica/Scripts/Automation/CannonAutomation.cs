@@ -9,7 +9,7 @@ namespace MeltAntarctica
     public sealed partial class AutomationEngine
     {
         sealed class Turret {public float targetYaw,targetPitch,fireUntil,nextSearch;public bool hasTarget;public Vector3 target;}
-        readonly Dictionary<int,Turret> turrets=new Dictionary<int,Turret>();
+        readonly Dictionary<int,Turret> turrets=new Dictionary<int,Turret>();readonly List<KeyValuePair<float,Vector3>> cannonChoices=new List<KeyValuePair<float,Vector3>>();
         Turret TurretOf(MachineState m){if(!turrets.TryGetValue(m.id,out var t)){t=new Turret{targetYaw=m.aimYaw,targetPitch=m.aimPitch};turrets[m.id]=t;}return t;}
         public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
         public static Vector3 Pivot(MachineState m)=>m.position+Vector3.up*(m.kind==MachineKind.AdvancedThermalCannon?1.75f:1.45f);
@@ -38,11 +38,12 @@ namespace MeltAntarctica
                 var c=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(c,m.area)>m.areaRadius||!game.state.secondRegion&&c.z>=IceLandscape.Border-7)continue;
                 int top=-1;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>0){top=y;break;}if(top<0)continue;
                 var point=new Vector3(c.x,top+.5f,c.z);float distance=Vector3.Distance(pivot,point);if(distance>s.range-.5f)continue;
-                float score=top*3-distance*.05f;if(score<=best)continue;
-                var dir=(point-pivot)/distance;if(!v.Trace(pivot+dir*1.2f,dir,s.range,out var hit,out _)||Vector3.Distance(hit,point)>2.2f)continue;
-                best=score;chosen=point;
+                cannonChoices.Add(new KeyValuePair<float,Vector3>(top*3-distance*.05f,point));
             }
-            t.hasTarget=best>float.MinValue;if(t.hasTarget)t.target=chosen;return t.hasTarget;
+            // Only the best few columns pay for a long line-of-sight trace.
+            cannonChoices.Sort((a,b)=>b.Key.CompareTo(a.Key));
+            for(int i=0;i<cannonChoices.Count&&i<12;i++){var point=cannonChoices[i].Value;float distance=Vector3.Distance(pivot,point);var dir=(point-pivot)/distance;if(!v.Trace(pivot+dir*1.2f,dir,s.range,out var hit,out _)||Vector3.Distance(hit,point)>2.2f)continue;best=cannonChoices[i].Key;chosen=point;break;}
+            cannonChoices.Clear();t.hasTarget=best>float.MinValue;if(t.hasTarget)t.target=chosen;return t.hasTarget;
         }
         void Cannon(MachineState m,float dt)
         {

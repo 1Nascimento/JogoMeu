@@ -143,6 +143,7 @@ namespace MeltAntarctica
                 if(obstacle!=null&&obstacle(origin,(target-origin).normalized,Vector3.Distance(origin,target))<Vector3.Distance(origin,target)-.7f)continue;best=id;distance=d;
             }return best<0?default:ExtractCell(best,effort,capacity,fragment,snowOnly);
         }
+        readonly List<KeyValuePair<int,float>> heatCandidates=new List<KeyValuePair<int,float>>();
         bool VisibleCell(Vector3 origin,Vector3 target,int targetCell,FrozenFragment targetFragment)
         {
             float length=Vector3.Distance(origin,target);Vector3 direction=(target-origin)/Mathf.Max(.0001f,length);
@@ -155,14 +156,18 @@ namespace MeltAntarctica
             if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
             if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
             Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+1);
-            var candidates=new List<KeyValuePair<int,float>>();float weights=0;
+            var candidates=heatCandidates;candidates.Clear();float weights=0;
+            // The beam itself is known to be clear up to the hit, so each candidate's line of sight is checked from a
+            // point on the beam just short of the work zone. Marching from the emitter made long shots (cannons,
+            // drones) cost more every time the target moved further away.
+            float beam=Vector3.Distance(origin,hit),approach=radius+3;Vector3 near=beam>approach?hit-dir.normalized*approach:origin;
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
                 bool exposed=false;foreach(int n in Neighbors(id))if((fragment==null?Get(n):fragment.Get(n)).Total<=0){exposed=true;break;}if(!exposed)continue;
                 Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));if(workMask!=null&&!workMask(point))continue;float distance=Vector3.Distance(point,hit);if(distance>radius+.72f||Vector3.Distance(origin,point)>range+.7f)continue;
-                Vector3 direction=(point-origin).normalized;float target=Vector3.Distance(origin,point);
-                if(!VisibleCell(origin,point,id,fragment))continue;
-                if(obstacle!=null&&obstacle(origin,direction,target)<target-.72f)continue;
+                Vector3 direction=(point-near).normalized;float target=Vector3.Distance(near,point);
+                if(!VisibleCell(near,point,id,fragment))continue;
+                if(obstacle!=null&&obstacle(near,direction,target)<target-.72f)continue;
                 float weight=Mathf.Pow(Mathf.Clamp01(1-distance/(radius+.75f)),2);if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
             }
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
@@ -171,6 +176,8 @@ namespace MeltAntarctica
         HashSet<int> supportVisited;Stack<int> supportStack;int supportSeed;bool checkingSnow;
         public void ProcessSupport(int nodeBudget=25000,int seedBudget=16)
         {
+            // At the fragment cap, keep seeds queued without re-running the same flood fill every tick.
+            if(supportStack==null&&fragments.Count>=rules.maxFragments)return;
             while(nodeBudget>0&&seedBudget-->0){
                 if(supportStack==null){
                     if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;checkingSnow=mass.ice<=0;
@@ -195,7 +202,7 @@ namespace MeltAntarctica
             // A mass already touching material (drop 0) stays where it rests.
             Settle(cells);
         }
-        public int lastSettledCells,lastSettledDrop;
+        public int lastSettledCells,lastSettledDrop;public int PendingSupport=>supportSeeds.Count;
         bool Settle(HashSet<int> cells)
         {
             int drop=int.MaxValue;
@@ -205,6 +212,19 @@ namespace MeltAntarctica
             var moved=new List<KeyValuePair<int,FrozenMass>>(ordered.Count);foreach(int id in ordered){var v=Get(id);if(v.Total<=0)continue;moved.Add(new KeyValuePair<int,FrozenMass>(id,v));Set(id,default,true);}
             foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);}
             lastSettledCells=moved.Count;lastSettledDrop=drop;return true;
+        }
+        // A fragment that came to rest goes back into the grid at its resting cells, so settled debris costs no
+        // rigid body, mesh or collider. Mass that would overfill a cell rises to the cells above it; nothing is lost
+        // unless it rests outside the map. Returns the volume written back.
+        public float Embed(FrozenFragment f)
+        {
+            float written=0;if(f==null||!fragments.Contains(f))return 0;
+            var order=new List<KeyValuePair<int,FrozenMass>>(f.cells);order.Sort((a,b)=>f.ToWorld(Center(a.Key)).y.CompareTo(f.ToWorld(Center(b.Key)).y));
+            foreach(var pair in order){var p=f.ToWorld(Center(pair.Key));int x=Mathf.FloorToInt(p.x-IceLandscape.MinX),y=Mathf.Max(0,Mathf.FloorToInt(p.y)),z=Mathf.FloorToInt(p.z-IceLandscape.Front);
+                if(x<0||x>=NX||z<0||z>=NZ)continue;float ice=pair.Value.ice,snow=pair.Value.snow;
+                for(;y<NY&&ice+snow>.000001f;y++){int id=Id(x,y,z);var existing=Get(id);float room=Mathf.Max(0,1-existing.Total);if(room<=.000001f)continue;
+                    float total=ice+snow,share=Mathf.Min(1,room/total),addIce=ice*share,addSnow=snow*share;Set(id,new FrozenMass(existing.ice+addIce,existing.snow+addSnow),false);ice-=addIce;snow-=addSnow;written+=addIce+addSnow;}}
+            fragments.Remove(f);return written;
         }
         void CreateFragment(List<int> ids)
         {

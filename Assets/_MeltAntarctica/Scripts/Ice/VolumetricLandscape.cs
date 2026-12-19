@@ -6,8 +6,10 @@ namespace MeltAntarctica
     public sealed class VolumetricLandscape:MonoBehaviour
     {
         sealed class Tile{public GameObject go;public Mesh mesh;public MeshCollider collider;public int revision;}
-        sealed class Body{public GameObject go;public Mesh mesh;public Rigidbody rb;public int revision=-1;public bool waiting=true;public BoxCollider[] boxes;public readonly Dictionary<Vector3Int,int> requiredCollisions=new Dictionary<Vector3Int,int>();}
+        sealed class Body{public GameObject go;public Mesh mesh;public Rigidbody rb;public int revision=-1;public bool waiting=true;public float restedAt=-1;public BoxCollider[] boxes;public readonly Dictionary<Vector3Int,int> requiredCollisions=new Dictionary<Vector3Int,int>();}
         readonly Dictionary<Vector3Int,Tile> tiles=new Dictionary<Vector3Int,Tile>();readonly Dictionary<int,Body> bodies=new Dictionary<int,Body>();
+        readonly HashSet<int> aliveScratch=new HashSet<int>();readonly List<FrozenFragment> emptyScratch=new List<FrozenFragment>(),settled=new List<FrozenFragment>();readonly List<int> goneScratch=new List<int>();
+        public float restSeconds=1.5f;public int EmbeddedFragments{get;private set;}
         VolumeWorld volume;Material frozen,groundMaterial;Mesh floor,gate,rockEdge;GameObject gateObject;bool unlocked;public bool authority=true;
         public int MeshRevision{get;private set;}public int CollisionRevision{get;private set;}
         public event System.Action<Bounds> CollisionChanged;
@@ -59,17 +61,22 @@ namespace MeltAntarctica
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
             while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
-            var alive=new HashSet<int>();var empty=new List<FrozenFragment>();
+            var alive=aliveScratch;alive.Clear();var empty=emptyScratch;empty.Clear();
             foreach(var f in volume.fragments){if(f.cells.Count==0){empty.Add(f);continue;}alive.Add(f.id);if(!bodies.TryGetValue(f.id,out var b)){
                     var go=new GameObject("Detached frozen mass "+f.id);go.transform.SetParent(transform,false);go.transform.SetPositionAndRotation(f.position,f.rotation);go.AddComponent<MeltableVolume>();go.AddComponent<MeshFilter>();go.AddComponent<MeshRenderer>().sharedMaterial=frozen;var rb=go.AddComponent<Rigidbody>();rb.isKinematic=true;rb.interpolation=RigidbodyInterpolation.Interpolate;rb.collisionDetectionMode=CollisionDetectionMode.Discrete;rb.linearDamping=.15f;rb.angularDamping=.65f;rb.sleepThreshold=.05f;b=new Body{go=go,rb=rb};RememberLocalCollisions(b,f);bodies[f.id]=b;
                 }
                 if(b.revision!=f.revision)RebuildBody(b,f);
                 if(authority){bool waiting=b.waiting&&WaitingForLocalCollision(b);if(b.waiting&&!waiting){b.rb.isKinematic=false;b.rb.linearVelocity=f.velocity;if(f.sleeping)b.rb.Sleep();b.waiting=false;b.requiredCollisions.Clear();}
                     f.position=b.go.transform.position;f.rotation=b.go.transform.rotation;if(!b.waiting)f.velocity=b.rb.linearVelocity;f.sleeping=!b.waiting&&b.rb.IsSleeping();
+                    // Settled debris (or debris that left the map) returns to the grid after a short rest.
+                    bool resting=!b.waiting&&(f.sleeping||b.rb.linearVelocity.sqrMagnitude<.0025f&&b.rb.angularVelocity.sqrMagnitude<.0025f);if(!resting)b.restedAt=-1;else if(b.restedAt<0)b.restedAt=Time.time;
+                    if(resting&&Time.time-b.restedAt>=restSeconds||f.position.y<-20)settled.Add(f);
                 }else{b.rb.isKinematic=true;b.go.transform.position=force?f.position:Vector3.Lerp(b.go.transform.position,f.position,1-Mathf.Exp(-Time.deltaTime*15));b.go.transform.rotation=Quaternion.Slerp(b.go.transform.rotation,f.rotation,1-Mathf.Exp(-Time.deltaTime*15));}
             }
-            if(authority)foreach(var f in empty)volume.fragments.Remove(f);
-            var gone=new List<int>();foreach(var pair in bodies)if(!alive.Contains(pair.Key)){Destroy(pair.Value.go);if(pair.Value.mesh!=null)Destroy(pair.Value.mesh);gone.Add(pair.Key);}foreach(int id in gone)bodies.Remove(id);
+            if(authority){foreach(var f in empty)volume.fragments.Remove(f);if(settled.Count>0){foreach(var f in settled){volume.Embed(f);alive.Remove(f.id);EmbeddedFragments++;}
+                    // Rebuild the touched terrain now so the debris never blinks out between its body and the grid.
+                    foreach(var c in new List<Vector3Int>(volume.dirty)){volume.dirty.Remove(c);queuedChunks.Remove(c);Rebuild(c);}}}settled.Clear();
+            var gone=goneScratch;gone.Clear();foreach(var pair in bodies)if(!alive.Contains(pair.Key)){Destroy(pair.Value.go);if(pair.Value.mesh!=null)Destroy(pair.Value.mesh);gone.Add(pair.Key);}foreach(int id in gone)bodies.Remove(id);
         }
         void RememberLocalCollisions(Body body,FrozenFragment fragment)
         {

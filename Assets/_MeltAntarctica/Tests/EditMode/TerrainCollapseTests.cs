@@ -33,5 +33,22 @@ namespace MeltAntarctica.Tests
             var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<=3;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);for(int x=9;x<=14;x++)v.Set(VolumeWorld.Id(x,3,8),new FrozenMass(1,0),false);
             v.Set(VolumeWorld.Id(8,3,8),default);for(int i=0;i<20;i++)v.ProcessSupport();Assert.AreEqual(1,v.fragments.Count);Assert.AreEqual(0,v.lastSettledCells);
         }
+        [Test] public void RestingFragmentReturnsToTheGridWithAllItsMass()
+        {
+            var v=new VolumeWorld(new ThermalRules(),true);for(int y=0;y<=3;y++)v.Set(VolumeWorld.Id(8,y,8),new FrozenMass(1,0),false);for(int x=9;x<=14;x++)v.Set(VolumeWorld.Id(x,3,8),new FrozenMass(.6f,.4f),false);
+            v.Set(VolumeWorld.Id(8,3,8),default);for(int i=0;i<20;i++)v.ProcessSupport();var f=v.fragments[0];double before=Mass(v)+6;
+            // The piece fell three cells and came to rest on the floor, one cell of it overlapping the pillar.
+            f.position+=new Vector3(-1,-3,0);double written=v.Embed(f);
+            Assert.AreEqual(0,v.fragments.Count);Assert.AreEqual(6,written,1e-4);Assert.AreEqual(before,Mass(v),1e-4,"No mass is created or lost");
+            foreach(var e in v.edits)Assert.LessOrEqual(e.Value.Total,1.0001f,"Overlap rises instead of overfilling a cell");
+            Assert.Greater(v.Get(9,0,8).Total,0);for(int i=0;i<20;i++)v.ProcessSupport();Assert.AreEqual(0,v.fragments.Count,"Embedded debris rests on the floor");
+        }
+        [Test] public void SupportChecksPauseAtTheFragmentCapInsteadOfRepeating()
+        {
+            var rules=new ThermalRules{maxFragments=1};var v=new VolumeWorld(rules,true);
+            for(int k=0;k<2;k++){int z=8+k*6;for(int y=0;y<=3;y++)v.Set(VolumeWorld.Id(8,y,z),new FrozenMass(1,0),false);for(int x=9;x<=12;x++)v.Set(VolumeWorld.Id(x,3,z),new FrozenMass(1,0),false);v.Set(VolumeWorld.Id(8,3,z),default);}
+            for(int i=0;i<20;i++)v.ProcessSupport();Assert.AreEqual(1,v.fragments.Count);Assert.Greater(v.PendingSupport,0,"The second piece waits");
+            v.Embed(v.fragments[0]);for(int i=0;i<20;i++)v.ProcessSupport();Assert.AreEqual(1,v.fragments.Count,"Freed capacity lets the waiting piece detach");
+        }
     }
 }

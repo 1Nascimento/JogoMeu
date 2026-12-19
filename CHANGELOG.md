@@ -1,5 +1,9 @@
 # Histórico
 
+## Desempenho em sessões longas
+
+Corrigida a queda de FPS depois de alguns minutos de jogo. O derretimento à distância, de canhões e drones, verificava a linha de visão de cada célula desde o emissor, então ficava mais caro à medida que o alvo se afastava: num teste de 6 minutos a simulação ia de 8 ms para 63 ms por quadro. Agora a verificação parte de um ponto do próprio feixe, perto da zona de trabalho, e a busca de alvo do canhão só traça as melhores colunas, mantendo a simulação estável em 5 a 6 ms. Blocos de gelo soltos voltam ao terreno quando param, em vez de seguirem como corpos físicos para sempre, e a verificação de sustentação não repete o mesmo trabalho a cada quadro quando o limite de blocos soltos é atingido. Há um teste de desempenho longo, sob demanda, na categoria Performance.
+
 ## Mundo de demonstração
 
 O mundo de demonstração tem todas as máquinas atuais funcionando ao entrar: quebradores, drones, estações, canhões básico e avançado, usinas, esteiras e as duas linhas de água. A energia infinita vem ligada (as usinas nunca ficam abaixo de 75%) e alterna com F4 para testar as prioridades com a energia real. Esse modo nunca é salvo, então não afeta a partida normal.
