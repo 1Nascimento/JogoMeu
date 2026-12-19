@@ -1,5 +1,9 @@
 # Histórico
 
+## Correção do terreno
+
+A camada de neve agora é medida na vertical de cada coluna e fica mais espessa nas encostas íngremes, eliminando as faixas de gelo azul que apareciam entre colunas de neve nas montanhas. Massas grandes que perdem apoio (topo de montanha escavado por baixo) assentam na própria grade e descem até tocar o material abaixo, preservando gelo e neve; antes viravam dezenas de corpos físicos sobrepostos que eram arremessados e sumiam. Pedaços pequenos continuam caindo como fragmentos físicos.
+
 ## Remoção da automação exclusiva de neve
 
 Removidos o aspirador básico, o aspirador avançado, a estação de neve e a navegação de escalada criada só para eles, com loja, painéis, modelos, sons de sucção e linhas do mundo de demonstração. A neve continua no terreno e nas ferramentas manuais; os quebradores seguem descartando a neve e coletando apenas gelo. O derretedor industrial agora aceita só gelo sólido. Os números desses tipos ficam reservados: saves antigos carregam sem erro, as máquinas são retiradas, o preço volta uma única vez ao dono e a neve estocada é descartada sem pagamento. Protocolo de rede passa a 8.

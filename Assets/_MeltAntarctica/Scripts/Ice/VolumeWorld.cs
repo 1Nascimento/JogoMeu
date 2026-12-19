@@ -22,7 +22,11 @@ namespace MeltAntarctica
                 int c=z*NX+x;float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f;
                 ground[c]=IceLandscape.Bedrock(px,pz);tops[c]=ground[c]+IceLandscape.InitialDepth(px,pz);
                 float dx=(IceLandscape.InitialDepth(px+1,pz)-IceLandscape.InitialDepth(px-1,pz))*.5f,dz=(IceLandscape.InitialDepth(px,pz+1)-IceLandscape.InitialDepth(px,pz-1))*.5f;
-                float ny=1/Mathf.Sqrt(1+dx*dx+dz*dz),cover=Mathf.Lerp(.12f,rules.snowDepth,ny*ny*ny)*(.9f+.1f*Mathf.Sin(px*.13f+pz*.17f));
+                float slope=Mathf.Sqrt(dx*dx+dz*dz),ny=1/Mathf.Sqrt(1+slope*slope),cover=Mathf.Lerp(.12f,rules.snowDepth,ny*ny*ny)*(.9f+.1f*Mathf.Sin(px*.13f+pz*.17f));
+                // Cover is measured vertically per 1 m column. On steep faces the
+                // neighbouring columns step by `slope` metres, so a thin cap left
+                // bare ice bands between them; keep the layer continuous.
+                cover=Mathf.Max(cover/ny,.6f*slope+.2f);
                 snowBase[c]=Mathf.Max(ground[c],tops[c]-cover);
                 double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=96?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;
             }
@@ -45,8 +49,10 @@ namespace MeltAntarctica
         public float NodeDensity(int id)
         {
             if(id<0||id>=Count)return 0;if(emptyFixture)return Density(Get(id));var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
-            if(initial.Total<=0)return phi;
-            var mass=Get(id);if(mass.Total<=0)return 0;
+            var mass=Get(id);
+            // Settled collapse can move mass into cells that started as air.
+            if(initial.Total<=0)return mass.Total>0?Mathf.Max(phi,Density(mass)):phi;
+            if(mass.Total<=0)return 0;
             // Removing support must not inflate this sample or switch formulas.
             float ratio=Mathf.Clamp01(mass.Total/initial.Total);
             return phi>=.5f?.5f+(phi-.5f)*ratio:phi*ratio;
@@ -184,8 +190,21 @@ namespace MeltAntarctica
         {
             Vector3Int minimum=new Vector3Int(191,71,191),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
             if(cells.Count<=rules.maxFragmentCells&&span.x*span.y*span.z<=4096){CreateFragment(new List<int>(cells));return;}
-            var groups=new Dictionary<Vector3Int,List<int>>();foreach(int id in cells){var q=Grid(id);var key=new Vector3Int(q.x/8,q.y/8,q.z/8);if(!groups.TryGetValue(key,out var list)){list=new List<int>();groups[key]=list;}list.Add(id);}
-            foreach(var list in groups.Values)for(int i=0;i<list.Count;i+=rules.maxFragmentCells)CreateFragment(list.GetRange(i,Math.Min(rules.maxFragmentCells,list.Count-i)));
+            // Large masses (an undercut mountain top) settle on the grid instead of
+            // becoming many overlapping rigid bodies that were thrown out of the map.
+            // A mass already touching material (drop 0) stays where it rests.
+            Settle(cells);
+        }
+        public int lastSettledCells,lastSettledDrop;
+        bool Settle(HashSet<int> cells)
+        {
+            int drop=int.MaxValue;
+            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return false;}
+            if(drop==int.MaxValue)return false;
+            var ordered=new List<int>(cells);ordered.Sort((a,b)=>Grid(a).y.CompareTo(Grid(b).y));
+            var moved=new List<KeyValuePair<int,FrozenMass>>(ordered.Count);foreach(int id in ordered){var v=Get(id);if(v.Total<=0)continue;moved.Add(new KeyValuePair<int,FrozenMass>(id,v));Set(id,default,true);}
+            foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);}
+            lastSettledCells=moved.Count;lastSettledDrop=drop;return true;
         }
         void CreateFragment(List<int> ids)
         {
