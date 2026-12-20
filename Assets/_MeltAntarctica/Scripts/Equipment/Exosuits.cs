@@ -10,8 +10,8 @@ namespace MeltAntarctica
     }
     public static class ExosuitRules
     {
-        public static readonly ExosuitSpec Basic=new ExosuitSpec("EX-1 · Demolidor",45000,300,1500,18,3.2f,4.8f,8,18);
-        public static readonly ExosuitSpec Advanced=new ExosuitSpec("EX-2 · Colosso",95000,600,2800,24,3.6f,6,11,25);
+        public static readonly ExosuitSpec Basic=new ExosuitSpec("EX-1 · Demolidor",40000,300,1500,18,3.2f,4.8f,8,18);
+        public static readonly ExosuitSpec Advanced=new ExosuitSpec("EX-2 · Colosso",450000,600,2800,24,3.6f,6,11,25);
         public static ExosuitSpec Spec(int suit)=>suit==2?Advanced:Basic;
         public static readonly float[] HandSides={-1,1};
         public static Vector3 PalmOrigin(Worker w,float side)=>w.position+Vector3.up*.65f+Quaternion.Euler(w.pitch,w.yaw,0)*new Vector3(side*.26f,-.2f,.45f);

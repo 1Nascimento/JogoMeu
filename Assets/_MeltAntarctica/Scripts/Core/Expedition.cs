@@ -129,7 +129,8 @@ namespace MeltAntarctica
             if(c.kind=="recharge"){w.energy=100+25*w.Level(4);if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;return true;}
             return false;
         }
-        public int UpgradeCost(Worker w,int category) => (int)(65*(w.tool+1)*Math.Pow(1.8,w.upgrades[w.tool*6+category]));
+        // Balance (Dec 2026): upgrades grow with the tool tier, so each tool is worth upgrading before the next one.
+        public int UpgradeCost(Worker w,int category) => (int)(100*Math.Pow(w.tool+1,1.5)*Math.Pow(1.7,w.upgrades[w.tool*6+category]));
         // A local CharacterController is already authoritative. During a long frame it can
         // move farther than a remote packet's speed budget; rejecting that pose permanently
         // desynchronizes the ray origin, aim and heat button from the local camera.
