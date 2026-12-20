@@ -222,7 +222,11 @@ namespace MeltAntarctica
             if(fragment==null&&heatSpots.Count<32)heatSpots.Add(new Vector4(hit.x,hit.y,hit.z,radius));
             float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
         }
-        bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
+        bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;
+            // An untouched cell standing on an untouched column reaches the rock through it: deep ice no longer
+            // has to be flood-filled all the way down to prove it is supported.
+            if(!emptyFixture&&!edited[id])for(int y=g.y-1;y>=0;y--){if(edited[Id(g.x,y,g.z)])break;if(OnRock(g.x,y,g.z))return true;}
+            if(g.x!=0&&g.x!=NX-1&&g.z!=0&&g.z!=NZ-1)return false;var p=Center(id);float x=g.x==0?IceLandscape.MinX-.01f:g.x==NX-1?IceLandscape.MaxX+.01f:p.x,z=g.z==0?IceLandscape.Front-.01f:g.z==NZ-1?IceLandscape.Back+.01f:p.z;return p.y<=IceLandscape.OutsideHeight(x,z);}
         HashSet<int> supportVisited;Stack<int> supportStack;int supportSeed;bool checkingSnow;
         public void ProcessSupport(int nodeBudget=25000,int seedBudget=16)
         {
