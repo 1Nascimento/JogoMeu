@@ -27,7 +27,7 @@ namespace MeltAntarctica
                 if(game.state.volume.SampleDensity(p+Vector3.up*.7f)>=.5f)return false;
             }return true;
         }
-        bool DefaultGround(Vector3 p,out Vector3 point,out bool firm){point=p;firm=false;if(p.x<-95||p.x>95||p.z<-50||p.z>185)return false;float bed=IceLandscape.Bedrock(p.x,p.z);point.y=p.z<IceLandscape.Front?.22f:game.state.volume.SurfaceHeight(p.x,p.z);firm=point.y<bed+.16f;return true;}
+        bool DefaultGround(Vector3 p,out Vector3 point,out bool firm){point=p;firm=false;if(p.x<-95||p.x>95||p.z<-50||p.z>IceLandscape.Back-1)return false;float bed=IceLandscape.Bedrock(p.x,p.z);point.y=p.z<IceLandscape.Front?.22f:game.state.volume.SurfaceHeight(p.x,p.z);firm=point.y<bed+.16f;return true;}
         public MachineSpec Spec(MachineState m)=>State.rules.specs[(int)m.kind];
         Route Cache(MachineState m){if(!routes.TryGetValue(m.id,out var r)){r=new Route();routes[m.id]=r;}return r;}
         static void Status(MachineState m,MachineMode mode,string text){m.mode=mode;m.message=text;}
@@ -70,7 +70,7 @@ namespace MeltAntarctica
                 machine.plant=plant.id;machine.belt=machine.IsBreaker?belt.id:0;routes.Remove(machine.id);Status(machine,MachineMode.Idle,"Associação confirmada");return true;
             }
             if(c.kind=="auto/connect"&&machine.kind==MachineKind.Belt){var next=State.Find(c.target);if(next==null||(!next.AcceptsIce&&next.kind!=MachineKind.Belt)||next.id==machine.id||Vector3.Distance(AutomationPorts.Outlet(machine),AutomationPorts.Inlet(next))>.4f)return false;int old=machine.next;machine.next=next.id;if(Root(machine)==null){machine.next=old;return false;}return true;}
-            if(c.kind=="auto/area"&&machine.UsesArea&&(!machine.IsCannon||FlatDistance(c.position,machine.position)<=Spec(machine).range)&&AutomationRules.Good(c.radius,1,AutomationRules.MaxAreaRadius(machine.kind))&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<185&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);flights.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
+            if(c.kind=="auto/area"&&machine.UsesArea&&(!machine.IsCannon||FlatDistance(c.position,machine.position)<=Spec(machine).range)&&AutomationRules.Good(c.radius,1,AutomationRules.MaxAreaRadius(machine.kind))&&Expedition.ValidPosition(c.position+Vector3.up*.1f)&&c.position.x>-95&&c.position.x<95&&c.position.z>-6&&c.position.z<IceLandscape.Back-1&&(game.state.secondRegion||c.position.z+c.radius<IceLandscape.Border-7)){machine.area=c.position;machine.areaRadius=c.radius;machine.hasArea=true;machine.automaticArea=false;machine.taskComplete=false;machine.taskInitial=machine.taskRemaining=TaskMass(machine);routes.Remove(machine.id);flights.Remove(machine.id);Status(machine,MachineMode.Idle,"Área marcada");return true;}
             if(c.kind=="auto/feed"&&machine.IsPlant&&Near(w,machine)){
                 double amount=Math.Min(w.iceCargo,Spec(machine).stock-machine.stock);if(amount<=.00001f)return false;w.iceCargo-=amount;machine.stock+=amount;return true;
             }
@@ -254,7 +254,7 @@ namespace MeltAntarctica
                 if(game.HeatObstacle!=null&&game.HeatObstacle(origin,dir,3.5f)<Vector3.Distance(origin,hit)-.08f)return;
                 float cost=FlatDistance(m.position,stand);if(choices.Count>=10&&cost>=choices[choices.Count-1].cost)return;choices.Add((point,stand,cost));choices.Sort((a,b)=>a.cost.CompareTo(b.cost));if(choices.Count>10)choices.RemoveAt(10);
             }
-            int minX=Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),0,191),maxX=Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),0,191),minZ=Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),0,191),maxZ=Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),0,191);
+            int minX=Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),maxX=Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),minZ=Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1),maxZ=Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1);
             foreach(var p in new[]{Vector3.forward,Vector3.back,Vector3.left,Vector3.right}){
                 for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
                     if(FlatDistance(VolumeWorld.Center(VolumeWorld.Id(x,0,z)),m.area)>m.areaRadius)continue;

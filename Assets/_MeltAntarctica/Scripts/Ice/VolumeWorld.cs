@@ -5,14 +5,14 @@ namespace MeltAntarctica
 {
     public sealed partial class VolumeWorld
     {
-        public const int NX=192,NZ=192,NY=72,Count=NX*NZ*NY,Chunk=8;
+        public const int NX=IceLandscape.Columns*3,NZ=IceLandscape.Rows*3,NY=72,Count=NX*NZ*NY,Chunk=8;
         public readonly ThermalRules rules;public readonly Dictionary<int,FrozenMass> edits=new Dictionary<int,FrozenMass>();
         public readonly List<FrozenFragment> fragments=new List<FrozenFragment>();
         public readonly HashSet<Vector3Int> dirty=new HashSet<Vector3Int>();
         readonly Queue<int> supportSeeds=new Queue<int>();readonly HashSet<int> supportQueued=new HashSet<int>();
         readonly float[] tops=new float[NX*NZ],ground=new float[NX*NZ],snowBase=new float[NX*NZ];
         public readonly double[] initialByRegion=new double[2],removedByRegion=new double[2];
-        public readonly double[] initialByCell=new double[4096],removedByCell=new double[4096];
+        public readonly double[] initialByCell=new double[IceLandscape.Count],removedByCell=new double[IceLandscape.Count];
         public int revision,nextFragment=1,heatingPlayer;public readonly Dictionary<int,int> lastOperators=new Dictionary<int,int>();public bool emptyFixture;
         string cache;int cacheRevision=-1;
         public VolumeWorld(ThermalRules settings=null,bool empty=false)
@@ -85,7 +85,7 @@ namespace MeltAntarctica
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
-        public void Mark(int id){Changed?.Invoke(id);var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(23,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
+        public void Mark(int id){Changed?.Invoke(id);var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(NZ/Chunk-1,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
         public static IEnumerable<int> Neighbors(int id){var g=Grid(id);if(g.y>0)yield return Id(g.x,g.y-1,g.z);if(g.x>0)yield return id-1;if(g.x<NX-1)yield return id+1;if(g.z>0)yield return id-NX;if(g.z<NZ-1)yield return id+NX;if(g.y<NY-1)yield return id+NX*NZ;}
         public FrozenMass SampleMass(Vector3 p,Func<int,FrozenMass> get=null)
         {
@@ -252,7 +252,7 @@ namespace MeltAntarctica
             // lands as part of the terrain: a cut mountain top visibly drops instead of hanging in the air, and no
             // rigid slab is spawned. The lab's structural mode keeps rigid fragments and instant settling.
             if(!structuralCollapse){var drop=new Falling{cells=cells};foreach(int id in cells)fallingCells.Add(id);falling.Add(drop);return;}
-            Vector3Int minimum=new Vector3Int(191,71,191),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
+            Vector3Int minimum=new Vector3Int(NX-1,NY-1,NZ-1),maximum=Vector3Int.zero;foreach(int id in cells){var q=Grid(id);minimum=Vector3Int.Min(minimum,q);maximum=Vector3Int.Max(maximum,q);}var span=maximum-minimum+Vector3Int.one*3;
             if(cells.Count<=rules.maxFragmentCells&&span.x*span.y*span.z<=4096){CreateFragment(new List<int>(cells));return;}
             // Large masses (an undercut mountain top) settle on the grid instead of
             // becoming many overlapping rigid bodies that were thrown out of the map.

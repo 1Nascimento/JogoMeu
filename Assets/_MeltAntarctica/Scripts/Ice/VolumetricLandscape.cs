@@ -46,15 +46,17 @@ namespace MeltAntarctica
         }
         void CreateGround(bool open)
         {
-            const int n=97;var v=new Vector3[n*n];var color=new Color[v.Length];var tris=new int[96*96*6];int k=0;
-            for(int z=0;z<n;z++)for(int x=0;x<n;x++){float px=-96+x*2,pz=-6+z*2;v[z*n+x]=new Vector3(px,IceLandscape.Bedrock(px,pz),pz);color[z*n+x]=new Color(0,0,0,1);if(x<96&&z<96){int a=z*n+x;tris[k++]=a;tris[k++]=a+n;tris[k++]=a+1;tris[k++]=a+1;tris[k++]=a+n;tris[k++]=a+n+1;}}
+            const int n=VolumeWorld.NX/2+1,depth=VolumeWorld.NZ/2+1;var v=new Vector3[n*depth];var color=new Color[v.Length];var tris=new int[(n-1)*(depth-1)*6];int k=0;
+            for(int z=0;z<depth;z++)for(int x=0;x<n;x++){float px=-96+x*2,pz=-6+z*2;v[z*n+x]=new Vector3(px,IceLandscape.Bedrock(px,pz),pz);color[z*n+x]=new Color(0,0,0,1);if(x<n-1&&z<depth-1){int a=z*n+x;tris[k++]=a;tris[k++]=a+n;tris[k++]=a+1;tris[k++]=a+1;tris[k++]=a+n;tris[k++]=a+n+1;}}
             floor=new Mesh{name="Permanent undissolvable bedrock",vertices=v,colors=color,triangles=tris};floor.RecalculateNormals();var rock=new GameObject(floor.name);rock.transform.SetParent(transform,false);rock.AddComponent<MeshFilter>().sharedMesh=floor;rock.AddComponent<MeshRenderer>().sharedMaterial=groundMaterial;rock.AddComponent<MeshCollider>().sharedMesh=floor;rock.AddComponent<FootstepMaterial>().surface=FootSurface.Ground;
             var edgePoints=new List<Vector3>();var edgeColors=new List<Color>();var edgeIndices=new List<int>();
             void RockSegment(Vector3 a,Vector3 b){int first=edgePoints.Count;edgePoints.Add(new Vector3(a.x,IceLandscape.Bedrock(a.x,a.z)-.15f,a.z));edgePoints.Add(new Vector3(b.x,IceLandscape.Bedrock(b.x,b.z)-.15f,b.z));edgePoints.Add(a);edgePoints.Add(b);for(int i=0;i<4;i++)edgeColors.Add(Color.black);edgeIndices.AddRange(new[]{first,first+2,first+1,first+1,first+2,first+3,first+1,first+2,first,first+3,first+2,first+1});}
-            for(int i=0;i<96;i++){
-                float x=-96+i*2,z=-6+i*2;
+            for(int i=0;i<n-1;i++){
+                float x=IceLandscape.MinX+i*2;
                 RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,-6.01f),-6),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,-6.01f),-6));
-                RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,186.01f),186),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,186.01f),186));
+                RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,IceLandscape.Back+.01f),IceLandscape.Back),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,IceLandscape.Back+.01f),IceLandscape.Back));
+            }
+            for(int i=0;i<depth-1;i++){float z=IceLandscape.Front+i*2;
                 RockSegment(new Vector3(-96,IceLandscape.OutsideHeight(-96.01f,z),z),new Vector3(-96,IceLandscape.OutsideHeight(-96.01f,z+2),z+2));
                 RockSegment(new Vector3(96,IceLandscape.OutsideHeight(96.01f,z),z),new Vector3(96,IceLandscape.OutsideHeight(96.01f,z+2),z+2));
             }
@@ -67,7 +69,7 @@ namespace MeltAntarctica
             if(!ValidChunk(chunk))return;
             long t0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(chunk);VolumeSurfaceNets.Compute(job);BuildTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-t0;ApplyChunk(job);
         }
-        static bool ValidChunk(Vector3Int chunk)=>chunk.x>=0&&chunk.x<24&&chunk.z>=0&&chunk.z<24&&chunk.y>=0&&chunk.y<9;
+        static bool ValidChunk(Vector3Int chunk)=>chunk.x>=0&&chunk.x<VolumeWorld.NX/VolumeWorld.Chunk&&chunk.z>=0&&chunk.z<VolumeWorld.NZ/VolumeWorld.Chunk&&chunk.y>=0&&chunk.y<VolumeWorld.NY/VolumeWorld.Chunk;
         static void ChunkBox(Vector3Int chunk,out Vector3Int start,out int sx,out int sy,out int sz){start=chunk*VolumeWorld.Chunk;sx=8;sy=8;sz=8;if(chunk.y==0){start.y--;sy++;}if(chunk.x==0){start.x--;sx++;}if(chunk.z==0){start.z--;sz++;}}
         VolumeSurfaceNets.Job PrepareChunk(Vector3Int chunk,bool fill=true){ChunkBox(chunk,out var start,out int sx,out int sy,out int sz);var job=VolumeSurfaceNets.Prepare(volume,start,sx,sy,sz,null,default,fill);job.chunk=chunk;return job;}
         void ApplyChunk(VolumeSurfaceNets.Job job){var tile=ApplyMesh(job);if(tile!=null)ApplyCollider(tile,job.chunk);}
@@ -172,12 +174,12 @@ namespace MeltAntarctica
         }
         void RememberLocalCollisions(Body body,FrozenFragment fragment)
         {
-            foreach(int id in fragment.cells.Keys){var p=VolumeWorld.Grid(id);for(int z=Mathf.Max(0,(p.z-4)/8);z<=Mathf.Min(23,(p.z+4)/8);z++)for(int y=Mathf.Max(0,(p.y-4)/8);y<=Mathf.Min(8,(p.y+4)/8);y++)for(int x=Mathf.Max(0,(p.x-4)/8);x<=Mathf.Min(23,(p.x+4)/8);x++){var c=new Vector3Int(x,y,z);if(volume.dirty.Contains(c))body.requiredCollisions[c]=tiles.TryGetValue(c,out var tile)?tile.revision:-1;}}
+            foreach(int id in fragment.cells.Keys){var p=VolumeWorld.Grid(id);for(int z=Mathf.Max(0,(p.z-4)/8);z<=Mathf.Min(VolumeWorld.NZ/VolumeWorld.Chunk-1,(p.z+4)/8);z++)for(int y=Mathf.Max(0,(p.y-4)/8);y<=Mathf.Min(8,(p.y+4)/8);y++)for(int x=Mathf.Max(0,(p.x-4)/8);x<=Mathf.Min(23,(p.x+4)/8);x++){var c=new Vector3Int(x,y,z);if(volume.dirty.Contains(c))body.requiredCollisions[c]=tiles.TryGetValue(c,out var tile)?tile.revision:-1;}}
         }
         bool WaitingForLocalCollision(Body body){foreach(var pair in body.requiredCollisions){if(tiles.TryGetValue(pair.Key,out var tile)){if(tile.revision<=pair.Value)return true;}else if(volume.dirty.Contains(pair.Key))return true;}return false;}
         void RebuildBody(Body b,FrozenFragment f)
         {
-            var min=new Vector3Int(191,71,191);var max=Vector3Int.zero;foreach(int id in f.cells.Keys){var g=VolumeWorld.Grid(id);min=Vector3Int.Min(min,g);max=Vector3Int.Max(max,g);}min-=Vector3Int.one;
+            var min=new Vector3Int(VolumeWorld.NX-1,VolumeWorld.NY-1,VolumeWorld.NZ-1);var max=Vector3Int.zero;foreach(int id in f.cells.Keys){var g=VolumeWorld.Grid(id);min=Vector3Int.Min(min,g);max=Vector3Int.Max(max,g);}min-=Vector3Int.one;
             var mesh=VolumeMesher.Build(volume,min,max.x-min.x+2,max.y-min.y+2,max.z-min.z+2,f.Get,f.pivot,b.mesh);b.mesh=mesh;b.go.GetComponent<MeshFilter>().sharedMesh=mesh;
             if(b.boxes!=null)foreach(var box in b.boxes)Destroy(box);var groups=new Dictionary<int,Bounds>();Vector3 midpoint=(VolumeWorld.Center(VolumeWorld.Id(Mathf.Max(0,min.x),Mathf.Max(0,min.y),Mathf.Max(0,min.z)))+VolumeWorld.Center(VolumeWorld.Id(max.x,max.y,max.z)))*.5f;
             foreach(int id in f.cells.Keys){var p=VolumeWorld.Center(id)-f.pivot;var absolute=p+f.pivot;int bin=(absolute.x>midpoint.x?1:0)|(absolute.y>midpoint.y?2:0)|(absolute.z>midpoint.z?4:0);if(!groups.TryGetValue(bin,out var bounds))bounds=new Bounds(p,Vector3.one);else bounds.Encapsulate(new Bounds(p,Vector3.one));groups[bin]=bounds;}

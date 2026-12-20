@@ -23,7 +23,7 @@ namespace MeltAntarctica
         bool Surface(Vector3 requested,float normalY,out Vector3 point,out bool firm)
         {
             GamePerformance.GroundQueries++;
-            point=requested;firm=false;if(requested.x<-95||requested.x>95||requested.z<-58||requested.z>185)return false;
+            point=requested;firm=false;if(requested.x<-95||requested.x>95||requested.z<-58||requested.z>IceLandscape.Back-1)return false;
             var hits=groundHits;int count=Physics.RaycastNonAlloc(requested+Vector3.up*1.3f,Vector3.down,hits,160,~0,QueryTriggerInteraction.Ignore);if(count==hits.Length){hits=Physics.RaycastAll(requested+Vector3.up*1.3f,Vector3.down,160,~0,QueryTriggerInteraction.Ignore);count=hits.Length;}float highest=-100;
             for(int i=0;i<count;i++){var hit=hits[i];if(hit.collider.GetComponentInParent<AutomationActor>()!=null||hit.collider.GetComponentInParent<CharacterController>()!=null||hit.collider.attachedRigidbody!=null||hit.normal.y<normalY)continue;if(hit.point.y<=highest)continue;
                 if(hit.collider.GetComponentInParent<AutomationConnectionActor>()!=null)continue;highest=hit.point.y;point=hit.point;var foot=hit.collider.GetComponent<FootstepMaterial>();firm=foot!=null&&(foot.surface==FootSurface.Ground||foot.surface==FootSurface.Metal);

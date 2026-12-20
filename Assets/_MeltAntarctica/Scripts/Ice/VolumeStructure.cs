@@ -18,7 +18,7 @@ namespace MeltAntarctica
         public int PendingStructure=>structureQueue.Count;public int structureCollapses,structureChecks;public double structureWorstMs;readonly System.Diagnostics.Stopwatch structureWatch=new System.Diagnostics.Stopwatch();
         const int Side=StructureReach*2+1;
         readonly int[] structureDistance=new int[Side*Side*NY];readonly bool[] structureBearing=new bool[Side*Side*NY];int structureTop,highestEdit;readonly List<int> deque=new List<int>(),dequeNext=new List<int>();
-        static int Key(int id){var g=Grid(id);return ((g.y/6)*64+g.z/4)*64+g.x/4;}
+        static int Key(int id){var g=Grid(id);return ((g.y/6)*(NZ/4)+g.z/4)*(NX/4)+g.x/4;}
         void QueueStructure(int id){if(structuralCollapse&&structureKeys.Add(Key(id)))structureQueue.Enqueue(id);}
         // Ice sitting on rock (a mountain's bedrock core) is held by it, not only ice that reaches the map floor.
         bool OnRock(int x,int y,int z)=>y==0||(!emptyFixture&&ground[z*NX+x]>=y-.05f);

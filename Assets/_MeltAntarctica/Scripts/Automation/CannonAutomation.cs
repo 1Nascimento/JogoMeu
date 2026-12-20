@@ -50,7 +50,7 @@ namespace MeltAntarctica
             bool controls=driver!=null&&m.on&&m.battery>0&&clock<t.inputUntil&&!m.airborne;float throttle=controls?t.throttle:0,steer=controls?t.steer:0;
             var flatForward=Quaternion.Euler(0,m.yaw,0)*Vector3.forward;float speed=Vector3.Dot(m.driveVelocity,flatForward),target=t.brake?0:throttle*s.speed*(throttle<0?.45f:1);float acceleration=t.brake?8:throttle==0?2.5f:Mathf.Sign(speed)!=Mathf.Sign(target)&&Mathf.Abs(speed)>.1f?6:2.3f;speed=Mathf.MoveTowards(speed,target,acceleration*dt);
             m.steering=Mathf.MoveTowards(m.steering,steer,dt*3);m.yawVelocity=m.steering*(m.kind==MachineKind.AdvancedThermalCannon?30:42)*Mathf.Clamp01(Mathf.Abs(speed)/2)*Mathf.Sign(speed);float yaw=Mathf.Repeat(m.yaw+m.yawVelocity*dt,360);
-            Vector3 next=m.position+Quaternion.Euler(0,yaw,0)*Vector3.forward*speed*dt;next.x=Mathf.Clamp(next.x,-94+s.radius,94-s.radius);next.z=Mathf.Clamp(next.z,-48+s.radius,184-s.radius);
+            Vector3 next=m.position+Quaternion.Euler(0,yaw,0)*Vector3.forward*speed*dt;next.x=Mathf.Clamp(next.x,-94+s.radius,94-s.radius);next.z=Mathf.Clamp(next.z,-48+s.radius,IceLandscape.Back-2-s.radius);
             bool traversable=VehicleSupport(m,next,yaw,out var nextFloor,out var nextNormal)&&Mathf.Abs(nextFloor.y-m.position.y)<.9f+Mathf.Abs(speed)*dt*1.8f;
             if(!m.airborne&&traversable)next.y=nextFloor.y;float oldYaw=m.yaw;m.yaw=yaw;
             if(!traversable||m.airborne||vehicleClear!=null&&!vehicleClear(m.position,next,s.radius,m.id)){next=m.position;speed=0;m.yaw=oldYaw;m.yawVelocity=0;}else m.groundNormal=Vector3.Slerp(m.groundNormal,nextNormal,Mathf.Clamp01(dt*8)).normalized;

@@ -33,7 +33,7 @@ namespace MeltAntarctica
         public string surfaceData,volumeData;public ThermalRules thermalRules;public FrozenFragment[] frozenFragments;
         public double[] removedVolume,removedCells;
         [NonSerialized]public VolumeWorld volume;[NonSerialized]public bool infiniteMoney;[NonSerialized]public bool infiniteEnergy;
-        public void EnsureVolume(){if(volume!=null)return;volume=new VolumeWorld(thermalRules??CryosphereSettings.LoadRules());thermalRules=volume.rules;if(!string.IsNullOrEmpty(volumeData))volume.ApplyEdits(VolumeCodec.Decode(volumeData),1);volume.QueueSavedSupport();if(removedVolume!=null)Array.Copy(removedVolume,volume.removedByRegion,Math.Min(2,removedVolume.Length));if(removedCells!=null)Array.Copy(removedCells,volume.removedByCell,Math.Min(4096,removedCells.Length));if(frozenFragments!=null)foreach(var f in frozenFragments){f.cells=VolumeCodec.Decode(f.data);volume.fragments.Add(f);volume.nextFragment=Math.Max(volume.nextFragment,f.id+1);}}
+        public void EnsureVolume(){if(volume!=null)return;volume=new VolumeWorld(thermalRules??CryosphereSettings.LoadRules());thermalRules=volume.rules;if(!string.IsNullOrEmpty(volumeData))volume.ApplyEdits(VolumeCodec.Decode(volumeData),1);volume.QueueSavedSupport();if(removedVolume!=null)Array.Copy(removedVolume,volume.removedByRegion,Math.Min(2,removedVolume.Length));if(removedCells!=null)Array.Copy(removedCells,volume.removedByCell,Math.Min(IceLandscape.Count,removedCells.Length));if(frozenFragments!=null)foreach(var f in frozenFragments){f.cells=VolumeCodec.Decode(f.data);volume.fragments.Add(f);volume.nextFragment=Math.Max(volume.nextFragment,f.id+1);}}
 
         public bool secondRegion, coastReward, baseReward; public float elapsed;
     }
@@ -103,7 +103,7 @@ namespace MeltAntarctica
             return total>0?1-left/total:0;
         }
         public static bool Finite(float n) => !float.IsNaN(n)&&!float.IsInfinity(n);
-        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<300&&p.y>0&&p.y<150;
+        public static bool ValidPosition(Vector3 p) => Finite(p.x)&&Finite(p.y)&&Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<IceLandscape.Back+114&&p.y>0&&p.y<150;
         public bool Apply(int id, Command c, float budget=.1f)
         {
             var w=Player(id); if(w==null||c==null) return false;
@@ -189,11 +189,11 @@ namespace MeltAntarctica
         public void ApplyHeat(Worker w,Vector3 hit,ToolSpec tool,float dt,float radius)
         {
                 if(state.volume!=null){state.volume.heatingPlayer=w.id;Vector3 origin=hit+Vector3.up*(radius+1);float removed=state.volume.Heat(origin,Vector3.down,radius+3,radius,dt*tool.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);w.meltedVolume+=removed;RefreshVolumeProgress();return;}
-                int minX=Mathf.Clamp(Mathf.FloorToInt((hit.x-radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,511),maxX=Mathf.Clamp(Mathf.FloorToInt((hit.x+radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,511);
-                int minZ=Mathf.Clamp(Mathf.FloorToInt((hit.z-radius-IceLandscape.Front)/IceLandscape.FineWidth),0,511),maxZ=Mathf.Clamp(Mathf.FloorToInt((hit.z+radius-IceLandscape.Front)/IceLandscape.FineWidth),0,511);
+                int minX=Mathf.Clamp(Mathf.FloorToInt((hit.x-radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,IceLandscape.FineColumns-1),maxX=Mathf.Clamp(Mathf.FloorToInt((hit.x+radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,IceLandscape.FineColumns-1);
+                int minZ=Mathf.Clamp(Mathf.FloorToInt((hit.z-radius-IceLandscape.Front)/IceLandscape.FineWidth),0,IceLandscape.FineRows-1),maxZ=Mathf.Clamp(Mathf.FloorToInt((hit.z+radius-IceLandscape.Front)/IceLandscape.FineWidth),0,IceLandscape.FineRows-1);
                 var changed=new System.Collections.Generic.HashSet<int>();
                 for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++) {
-                    int id=z*512+x,parent=IceLandscape.ParentCell(id);var ice=state.ice[parent];
+                    int id=z*IceLandscape.FineColumns+x,parent=IceLandscape.ParentCell(id);var ice=state.ice[parent];
                     if(state.surface[id]<=0||(ice.region==1&&!state.secondRegion))continue;
                     float influence=IceLandscape.Influence(id,hit.x,hit.z,radius);
                     if(influence<=0)continue;
@@ -208,10 +208,32 @@ namespace MeltAntarctica
     }
     public static class SaveStore
     {
+        // Existing saves use the same X/Z origin, but a shorter Z stride in their voxel IDs.
+        static void ExpandLegacyMap(ExpeditionState state)
+        {
+            int oldCount=IceLandscape.Columns*IceLandscape.LegacyRows;
+            if(state==null||state.version<3||state.version>5||state.ice==null||state.ice.Length!=oldCount)return;
+            var expanded=Expedition.Create(state.version,false).ice;
+            Array.Copy(state.ice,expanded,oldCount);
+            if(state.version==5){
+                if(state.volume!=null)throw new InvalidDataException("Legacy map already decoded");
+                if(!string.IsNullOrEmpty(state.volumeData))state.volumeData=VolumeCodec.Encode(VolumeCodec.Decode(state.volumeData,true));
+                if(state.frozenFragments!=null)foreach(var f in state.frozenFragments)f.data=VolumeCodec.Encode(VolumeCodec.Decode(f.data,true));
+                if(state.removedCells!=null){if(state.removedCells.Length!=oldCount)throw new InvalidDataException("Invalid legacy counters");Array.Resize(ref state.removedCells,IceLandscape.Count);}
+            }
+            if(state.version==4){
+                int oldFine=oldCount*64;
+                var prior=state.surface??SurfaceCodec.Decode(state.surfaceData,null,oldFine);
+                if(prior.Length!=oldFine)throw new InvalidDataException("Invalid legacy surface");
+                state.surface=new float[IceLandscape.FineCount];Array.Fill(state.surface,1f);Array.Copy(prior,state.surface,oldFine);
+            }
+            state.ice=expanded;
+        }
         public static void Validate(ExpeditionState s)
         {
+            ExpandLegacyMap(s);
             if(s==null||(s.version<1||s.version>5)||s.ice==null||s.ice.Length!=(s.version==1?84:s.version==2?480:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
-            if(s.version==5){if((s.removedVolume!=null&&s.removedVolume.Length!=2)||(s.removedCells!=null&&s.removedCells.Length!=4096))throw new InvalidDataException("Invalid volume counters");s.EnsureVolume();s.thermalRules.Validate();VolumeSnapshot.From(s).Apply(Expedition.Create(5,false));}
+            if(s.version==5){if((s.removedVolume!=null&&s.removedVolume.Length!=2)||(s.removedCells!=null&&s.removedCells.Length!=IceLandscape.Count))throw new InvalidDataException("Invalid volume counters");s.EnsureVolume();s.thermalRules.Validate();VolumeSnapshot.From(s).Apply(Expedition.Create(5,false));}
             if(s.version==4){if(s.surface==null)s.surface=SurfaceCodec.Decode(s.surfaceData);if(s.surface.Length!=IceLandscape.FineCount)throw new InvalidDataException("Invalid fine surface");foreach(float f in s.surface)if(!Expedition.Finite(f)||f<0||f>1)throw new InvalidDataException("Invalid surface sample");}
             var canonical=Expedition.Create(s.version,false);
             for(int i=0;i<s.ice.Length;i++) {
@@ -230,7 +252,7 @@ namespace MeltAntarctica
                 foreach(int n in w.upgrades) if(n<0||n>5) throw new InvalidDataException("Invalid upgrade");if(!AutomationRules.Good(w.iceCargo,0,64))throw new InvalidDataException("Invalid manual ice cargo");
                 ExosuitRules.Validate(w);
                 if(double.IsNaN(w.meltedVolume)||double.IsInfinity(w.meltedVolume)||w.meltedVolume<0||w.meltedVolume>3000000||double.IsNaN(w.reportedVolume)||w.reportedVolume<0||w.reportedVolume>w.meltedVolume)throw new InvalidDataException("Invalid volumetric report");
-                if(double.IsNaN(w.cleanedArea)||double.IsInfinity(w.cleanedArea)||w.cleanedArea<0||w.cleanedArea>36865||double.IsNaN(w.reportedArea)||double.IsInfinity(w.reportedArea)||w.reportedArea<0||w.reportedArea>w.cleanedArea||w.pendingBonus<0||w.pendingBonus>1000000||w.reportsSent<0)throw new InvalidDataException("Invalid report counters");
+                if(double.IsNaN(w.cleanedArea)||double.IsInfinity(w.cleanedArea)||w.cleanedArea<0||w.cleanedArea>VolumeWorld.NX*VolumeWorld.NZ+1||double.IsNaN(w.reportedArea)||double.IsInfinity(w.reportedArea)||w.reportedArea<0||w.reportedArea>w.cleanedArea||w.pendingBonus<0||w.pendingBonus>1000000||w.reportsSent<0)throw new InvalidDataException("Invalid report counters");
             }
         }
         public static void Write(string path, ExpeditionState state)
@@ -247,6 +269,7 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Migrate(ExpeditionState old)
         {
+            ExpandLegacyMap(old);
             if(old.version==5){old.EnsureVolume();return old;}
             if(old.version==4){
                 Validate(old);var converted=Expedition.Create();converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;

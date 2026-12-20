@@ -6,7 +6,7 @@ namespace MeltAntarctica
     {
         public VolumetricLandscape volumetric;
         public void SetAuthority(bool value){if(volumetric!=null)volumetric.authority=value;}
-        const int Steps=32,Side=16;
+        const int Steps=32,Side=IceLandscape.Columns/4,Depth=IceLandscape.Rows/4;
         sealed class Chunk {public Mesh mesh;public MeshCollider collider;public Vector3[] points,normals;public Color[] colors;public float[] ground,depth,dx,dz,snow,snowDx,snowDz;public bool collisionDirty;public int cx,cz,resolution;}
         readonly List<Chunk> chunks=new List<Chunk>();Mesh surroundings;
         Vector3 viewer;bool hasViewer,lodChanged;float nextLod;int[] lowTriangles,highTriangles;
@@ -26,8 +26,8 @@ namespace MeltAntarctica
         }
         public void Generate(ExpeditionState state,Material shared)
         {
-            material=shared;if(state.volume!=null){CreateSurroundings();volumetric=gameObject.AddComponent<VolumetricLandscape>();volumetric.Generate(state,shared);return;}displayed=(float[])state.surface.Clone();dirty=new bool[Side*Side];bank=state.secondRegion?0:1;lowTriangles=Triangles(32);highTriangles=Triangles(64);
-            for(int cz=0;cz<Side;cz++)for(int cx=0;cx<Side;cx++) {
+            material=shared;if(state.volume!=null){CreateSurroundings();volumetric=gameObject.AddComponent<VolumetricLandscape>();volumetric.Generate(state,shared);return;}displayed=(float[])state.surface.Clone();dirty=new bool[Side*Depth];bank=state.secondRegion?0:1;lowTriangles=Triangles(32);highTriangles=Triangles(64);
+            for(int cz=0;cz<Depth;cz++)for(int cx=0;cx<Side;cx++) {
                 var g=new GameObject("Continuous ice mesh "+cx+","+cz);g.transform.SetParent(transform,false);
                 var c=new Chunk{cx=cx,cz=cz,collider=g.AddComponent<MeshCollider>(),mesh=new Mesh{name=g.name},resolution=32};c.mesh.MarkDynamic();FillGeometry(c);
                 g.AddComponent<MeshFilter>().sharedMesh=c.mesh;g.AddComponent<MeshRenderer>().sharedMaterial=material;chunks.Add(c);
@@ -59,7 +59,7 @@ namespace MeltAntarctica
         }
         void CreateSurroundings()
         {
-            const int nx=121,nz=121;var points=new Vector3[nx*nz];var colors=new Color[points.Length];var indices=new List<int>();
+            const int nx=121,nz=121+IceLandscape.Rows-IceLandscape.LegacyRows;var points=new Vector3[nx*nz];var colors=new Color[points.Length];var indices=new List<int>();
             for(int z=0;z<nz;z++)for(int x=0;x<nx;x++){float px=-180+x*3,pz=-90+z*3;points[z*nx+x]=new Vector3(px,IceLandscape.OutsideHeight(px,pz),pz);colors[z*nx+x]=Color.red;}
             for(int z=0;z<nz-1;z++)for(int x=0;x<nx-1;x++){float px=-180+x*3+1.5f,pz=-90+z*3+1.5f;if(IceLandscape.CellAt(px,pz)>=0)continue;int a=z*nx+x;indices.AddRange(new[]{a,a+nx,a+1,a+1,a+nx,a+nx+1});}
             surroundings=new Mesh{name="Physical snow boundary",vertices=points,colors=colors,triangles=indices.ToArray()};surroundings.RecalculateNormals();var g=new GameObject(surroundings.name);g.transform.SetParent(transform,false);g.AddComponent<MeshFilter>().sharedMesh=surroundings;g.AddComponent<MeshRenderer>().sharedMaterial=material;g.AddComponent<MeshCollider>().sharedMesh=surroundings;
@@ -67,7 +67,7 @@ namespace MeltAntarctica
         void Mark(int id)
         {
             int x=id%512,z=id/512;
-            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){int cx=Mathf.Clamp((x+dx)/Steps,0,15),cz=Mathf.Clamp((z+dz)/Steps,0,15);dirty[cz*Side+cx]=true;}
+            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){int cx=Mathf.Clamp((x+dx)/Steps,0,15),cz=Mathf.Clamp((z+dz)/Steps,0,Depth-1);dirty[cz*Side+cx]=true;}
         }
         public void SetHeat(Vector3 point,float radius,bool active)
         {

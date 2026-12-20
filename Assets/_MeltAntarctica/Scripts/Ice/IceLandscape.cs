@@ -3,22 +3,22 @@ namespace MeltAntarctica
 {
     public static class IceLandscape
     {
-        public const int Columns=64,Rows=64,CoastRows=32,Count=Columns*Rows;
-        public const float MinX=-96,MaxX=96,Front=-6,Border=90,Back=186,Width=3;
-        public const int FineColumns=512,FineCount=FineColumns*FineColumns;
+        public const int Columns=64,LegacyRows=64,Rows=128,CoastRows=32,Count=Columns*Rows;
+        public const float MinX=-96,MaxX=96,Front=-6,Border=90,Width=3,LegacyBack=Front+LegacyRows*Width,Back=Front+Rows*Width;
+        public const int FineColumns=Columns*8,FineRows=Rows*8,FineCount=FineColumns*FineRows;
         public const float FineWidth=(MaxX-MinX)/FineColumns;
         public static Vector3 FineCenter(int id)=>new Vector3(MinX+(id%FineColumns+.5f)*FineWidth,0,Front+(id/FineColumns+.5f)*FineWidth);
-        public static int FineAt(float x,float z)=>CellAt(x,z)<0?-1:Mathf.Clamp(Mathf.FloorToInt((z-Front)/FineWidth),0,FineColumns-1)*FineColumns+Mathf.Clamp(Mathf.FloorToInt((x-MinX)/FineWidth),0,FineColumns-1);
+        public static int FineAt(float x,float z)=>CellAt(x,z)<0?-1:Mathf.Clamp(Mathf.FloorToInt((z-Front)/FineWidth),0,FineRows-1)*FineColumns+Mathf.Clamp(Mathf.FloorToInt((x-MinX)/FineWidth),0,FineColumns-1);
         public static int ParentCell(int fine)=>((fine/FineColumns)/8)*Columns+(fine%FineColumns)/8;
         public static float Fraction(float[] surface,float x,float z)
         {
             if(surface==null)return 1;
-            float fx=Mathf.Clamp((x-MinX)/FineWidth-.5f,0,FineColumns-1),fz=Mathf.Clamp((z-Front)/FineWidth-.5f,0,FineColumns-1);
-            int ix=(int)fx,iz=(int)fz,bx=Mathf.Min(ix+1,FineColumns-1),bz=Mathf.Min(iz+1,FineColumns-1);
+            float fx=Mathf.Clamp((x-MinX)/FineWidth-.5f,0,FineColumns-1),fz=Mathf.Clamp((z-Front)/FineWidth-.5f,0,FineRows-1);
+            int ix=(int)fx,iz=(int)fz,bx=Mathf.Min(ix+1,FineColumns-1),bz=Mathf.Min(iz+1,FineRows-1);
             float tx=fx-ix,tz=fz-iz;
             float a=surface[iz*FineColumns+ix],b=surface[iz*FineColumns+bx],c=surface[bz*FineColumns+ix],d=surface[bz*FineColumns+bx];float lo=Mathf.Min(Mathf.Min(a,b),Mathf.Min(c,d)),hi=Mathf.Max(Mathf.Max(a,b),Mathf.Max(c,d));
             if(lo==hi)return lo;
-            float r0=Row(surface,Mathf.Max(0,iz-1),ix,tx),r1=Row(surface,iz,ix,tx),r2=Row(surface,bz,ix,tx),r3=Row(surface,Mathf.Min(FineColumns-1,iz+2),ix,tx);
+            float r0=Row(surface,Mathf.Max(0,iz-1),ix,tx),r1=Row(surface,iz,ix,tx),r2=Row(surface,bz,ix,tx),r3=Row(surface,Mathf.Min(FineRows-1,iz+2),ix,tx);
             return Mathf.Clamp(Cubic(r0,r1,r2,r3,tz),Mathf.Min(r1,r2),Mathf.Max(r1,r2));
         }
         static float Row(float[] s,int z,int x,float t)
@@ -46,6 +46,8 @@ namespace MeltAntarctica
         public static float InitialDepth(float x,float z)
         {
             float ridges=Peak(x,z,-62,39,21,34,25)+Peak(x,z,66,63,25,39,33)+Peak(x,z,-49,136,28,33,31)+Peak(x,z,64,155,25,37,28);
+            // Extend the interior without changing the original terrain or its snow slopes.
+            if(z>LegacyBack+1)ridges+=Mathf.SmoothStep(0,1,Mathf.InverseLerp(LegacyBack+1,LegacyBack+32,z))*(Peak(x,z,-55,248,25,39,29)+Peak(x,z,49,288,29,43,34)+Peak(x,z,-39,345,35,30,31));
             float fracture=.76f+.24f*Mathf.Abs(Mathf.Sin(x*.16f+z*.097f))+.14f*Mathf.Sin(z*.32f+x*.23f);
             float dunes=.5f*Mathf.Sin(z*.14f+x*.04f)+.3f*Mathf.Cos(x*.18f-z*.06f);
             return Mathf.Max(.12f,(2.4f+ridges*fracture+dunes)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
@@ -54,15 +56,15 @@ namespace MeltAntarctica
         {
             float irregular=1+.1f*Mathf.Sin(x*.17f+z*.11f)+.06f*Mathf.Cos(z*.29f-x*.13f);
             float side=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(Mathf.Abs(x)-108)/10),.8f);
-            float front=32*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z+60)/10),.8f),back=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-198)/10),.8f);
+            float front=32*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z+60)/10),.8f),back=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-(Back+12))/10),.8f);
             return Mathf.Max(side,Mathf.Max(front,back))*irregular;
         }
         public static float RegionSnow(float x,float z)=>18*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-Border)/7),.8f)*(1+.13f*Mathf.Sin(x*.22f));
         public static float OutsideHeight(float x,float z)
         {
             float height=z<Front?.22f:InitialDepth(x,z)+Bedrock(x,z);
-            float far=Mathf.Clamp01(Mathf.Max(Mathf.Abs(x)-111,z-203)/25);
-            float backdrop=Peak(x,z,-147,80,27,65,67)+Peak(x,z,145,117,32,65,76)+Peak(x,z,-25,246,78,35,70);
+            float far=Mathf.Clamp01(Mathf.Max(Mathf.Abs(x)-111,z-(Back+17))/25);
+            float backdrop=Peak(x,z,-147,80,27,65,67)+Peak(x,z,145,117,32,65,76)+Peak(x,z,-25,Back+60,78,35,70)+Peak(x,z,-147,270,27,65,67)+Peak(x,z,145,307,32,65,76);
             return Mathf.Max(height+backdrop*far,Bedrock(x,z)+SnowWall(x,z));
         }
         public static float Volume(IceState c)=>Width*Width*c.size;

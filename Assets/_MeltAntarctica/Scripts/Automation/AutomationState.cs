@@ -120,7 +120,7 @@ namespace MeltAntarctica
             var accounting=new[]{extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,retiredRefund,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste};
             for(int i=0;i<accounting.Length;i++){double d=accounting[i];if(double.IsNaN(d)||double.IsInfinity(d)||d<0||d>100000000)throw new InvalidDataException("Automation accounting["+i+"]="+d.ToString("R"));}
         }
-        static bool Point(Vector3 p)=>Expedition.Finite(p.x)&&Expedition.Finite(p.y)&&Expedition.Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<300&&p.y>=-1&&p.y<150;
+        static bool Point(Vector3 p)=>Expedition.Finite(p.x)&&Expedition.Finite(p.y)&&Expedition.Finite(p.z)&&Mathf.Abs(p.x)<250&&p.z>-120&&p.z<IceLandscape.Back+114&&p.y>=-1&&p.y<150;
     }
     public static class AutomationPorts
     {
