@@ -9,7 +9,7 @@ namespace MeltAntarctica
             if(exoSpectator)return false;var k=Keyboard.current;var mouse=Mouse.current;if(k==null||mouse==null||body==null)return false;var gun=OperatedCannon();
             if(panel==""&&!AutomationBusy&&k.gKey.wasPressedThisFrame){
                 if(gun!=null)session.Send(new Command{kind="auto/operate",value=gun.id});
-                else{MachineState candidate=null;float best=8;foreach(var m in session.snapshot.automation.machines)if((m.IsManualVehicle||m.IsSaucer)&&!m.packed){float d=Vector3.Distance(body.transform.position,m.position);if(d<best){best=d;candidate=m;}}if(candidate!=null)session.Send(new Command{kind="auto/operate",value=candidate.id});}
+                else{MachineState candidate=null;float best=8;foreach(var m in session.snapshot.automation.machines)if((m.IsManualVehicle||m.IsSaucer)&&!m.packed){float d=Vector3.Distance(body.transform.position,m.position)-(m.IsSaucer?AutomationEngine.SaucerScale*2.6f-2:0);if(d<best){best=d;candidate=m;}}if(candidate!=null)session.Send(new Command{kind="auto/operate",value=candidate.id});}
                 gun=OperatedCannon();
             }
             if(gun==null){if(pilotVehicle!=0){body.enabled=false;body.transform.position=Me.position;body.enabled=true;pilotVehicle=0;vertical=0;view.transform.localPosition=Vector3.up*.65f;view.transform.localRotation=Quaternion.Euler(pitch,0,0);toolRoot.gameObject.SetActive(true);}return false;}

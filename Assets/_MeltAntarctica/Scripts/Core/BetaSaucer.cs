@@ -18,8 +18,8 @@ namespace MeltAntarctica
         }
         // Camera behind and above the saucer along the mouse direction, pulled in where terrain would block it.
         void SaucerChaseCamera(MachineState saucer){
-            var focus=saucer.position+Vector3.up*1.2f;var look=Quaternion.Euler(pitch,yaw,0);var dir=look*Vector3.forward;
-            var back=-dir*12+Vector3.up*2.5f;float reach=back.magnitude;
+            const float k=AutomationEngine.SaucerScale;var focus=saucer.position+Vector3.up*1.2f*k;var look=Quaternion.Euler(pitch,yaw,0);var dir=look*Vector3.forward;
+            var back=-dir*11*k+Vector3.up*2.5f*k;float reach=back.magnitude;
             int count=Physics.SphereCastNonAlloc(focus,.35f,back/reach,chaseHits,reach,~0,QueryTriggerInteraction.Ignore);
             for(int i=0;i<count;i++){var hit=chaseHits[i];var actor=hit.collider.GetComponentInParent<AutomationActor>();if(actor!=null&&actor.id==saucer.id||hit.collider.GetComponentInParent<CharacterController>()!=null)continue;if(hit.distance>0)reach=Mathf.Min(reach,hit.distance);}
             view.transform.SetPositionAndRotation(focus+back.normalized*Mathf.Max(1.5f,reach-.2f),look);
