@@ -6,6 +6,7 @@ namespace MeltAntarctica
     public sealed partial class BetaWorld : MonoBehaviour
     {
         public GameObject[] loot;
+        readonly List<GameObject> lootVisuals=new List<GameObject>();
         public Material snow, metal, orange, dark, cyan, iceMaterial;
         public FrozenLandscape landscape;
         public MissionCentral central;public Material professional,heatRed;public AutomationWorld automation;
@@ -47,13 +48,13 @@ namespace MeltAntarctica
             }
 
             var machines=new GameObject("Glacial automation runtime");machines.transform.SetParent(transform,false);automation=machines.AddComponent<AutomationWorld>();
-            loot=new GameObject[state.ice.Length];
+            loot=new GameObject[state.ice.Length];lootVisuals.Clear();
             foreach(var c in state.ice) {
                 // Logical samples have no independent mesh, scale or renderer.
 
                 if(c.loot>0) {
                     var l=Shape(c.loot>=5?PrimitiveType.Sphere:PrimitiveType.Cube,"Buried expedition find "+c.loot,c.position+Vector3.up*.4f,new Vector3(.6f,.8f,.6f),c.loot>=5?cyan:orange,false);
-                    l.transform.rotation=Quaternion.Euler(0,c.id*47,12); loot[c.id]=l;
+                    l.transform.rotation=Quaternion.Euler(0,c.id*47,12); loot[c.id]=l;lootVisuals.Add(l);
                     if(c.id%12==0) { // A little buried expedition rover, built from original primitives.
                         l.transform.localScale=new Vector3(1.5f,.7f,2); Shape(PrimitiveType.Cube,"Rover cabin",new Vector3(0,.7f,0),new Vector3(.7f,1,.6f),metal,false,l.transform);
                         for(int k=0;k<4;k++) { var wheel=Shape(PrimitiveType.Cylinder,"Rover wheel",new Vector3(k%2==0?-.55f:.55f,-.3f,k<2?-.3f:.3f),new Vector3(.4f,.2f,.4f),dark,false,l.transform); wheel.transform.localRotation=Quaternion.Euler(0,0,90); }
@@ -65,10 +66,9 @@ namespace MeltAntarctica
         {
             automation.Sync(state);
             using(GamePerformance.Terrain.Auto())landscape.Sync(state);
-            foreach(var c in state.ice) {
-                // Finds already exist below the opaque surface; terrain deformation uncovers them.
-                if(loot[c.id]!=null)loot[c.id].SetActive(true);
-            }
+            // Only actual finds have render objects; there is no need to walk thousands of
+            // logical map cells or re-enable already active finds on every frame.
+            foreach(var find in lootVisuals)if(find!=null&&!find.activeSelf)find.SetActive(true);
             foreach(var w in state.players) {
                 if(w.id==local) continue;
                 if(!avatars.TryGetValue(w.id,out var a)) {

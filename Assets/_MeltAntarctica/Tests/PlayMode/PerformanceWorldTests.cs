@@ -31,6 +31,22 @@ namespace MeltAntarctica.Tests
             for(int i=0;i<70;i++){v.Mark(VolumeWorld.Id(150,0,150));world.landscape.Sync(g.state);yield return null;}
             var body=world.landscape.GetComponentInChildren<Rigidbody>();Assert.IsNotNull(body);Assert.IsFalse(body.isKinematic,"Distant edits must not keep a detached fragment suspended");float until=Time.realtimeSinceStartup+.7f;while(Time.realtimeSinceStartup<until){world.landscape.Sync(g.state);yield return null;}Assert.Less(fragment.position.y,initial-.4f);Object.Destroy(root);yield return null;
         }
+        [UnityTest] public IEnumerator RigidVisualBatchPreservesGeometryMaterialAndMovingParent(){
+            var root=new GameObject("Rigid wheel regression");var material=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var a=GameObject.CreatePrimitive(PrimitiveType.Cube);a.name="Fixed part A";a.transform.SetParent(root.transform,false);a.transform.localPosition=Vector3.left;a.GetComponent<MeshRenderer>().sharedMaterial=material;
+            var b=GameObject.CreatePrimitive(PrimitiveType.Cube);b.name="Fixed part B";b.transform.SetParent(root.transform,false);b.transform.localPosition=Vector3.right;b.GetComponent<MeshRenderer>().sharedMaterial=material;
+            var snow=GameObject.CreatePrimitive(PrimitiveType.Cube);snow.name="Roof snow";snow.transform.SetParent(root.transform,false);snow.GetComponent<MeshRenderer>().sharedMaterial=material;
+            int triangles=a.GetComponent<MeshFilter>().sharedMesh.triangles.Length+b.GetComponent<MeshFilter>().sharedMesh.triangles.Length;
+            Assert.AreEqual(1,IndustrialArt.BatchRigidChildren(root.transform));Assert.IsFalse(a.GetComponent<MeshRenderer>().enabled);Assert.IsFalse(b.GetComponent<MeshRenderer>().enabled);Assert.IsTrue(snow.GetComponent<MeshRenderer>().enabled);Assert.IsTrue(a.GetComponent<Collider>().enabled);
+            var batch=root.transform.Find("Rigid visual batch "+material.name);Assert.IsNotNull(batch);Assert.AreSame(material,batch.GetComponent<MeshRenderer>().sharedMaterial);Assert.AreEqual(triangles,batch.GetComponent<MeshFilter>().sharedMesh.triangles.Length);
+            root.transform.rotation=Quaternion.Euler(0,90,0);Assert.AreEqual(root.transform.rotation,batch.rotation);Object.Destroy(root);Object.Destroy(material);yield return null;
+        }
+        [UnityTest] public IEnumerator WorkAreaDoesNotRepeatUnchangedGroundQueriesAndRemapsImmediately(){
+            var root=new GameObject("Work ring cache regression");var world=root.AddComponent<AutomationWorld>();var game=new Expedition();var m=new MachineState{id=1,kind=MachineKind.Breaker,packed=false,position=new Vector3(0,1,20),hasArea=true,area=new Vector3(0,1,20),areaRadius=3};game.state.automation.machines.Add(m);
+            world.Sync(game.state);Assert.AreEqual(1,world.AreaRefreshes);long queries=GamePerformance.GroundQueries;
+            for(int i=0;i<5;i++)world.Sync(game.state);Assert.AreEqual(queries,GamePerformance.GroundQueries);Assert.AreEqual(1,world.AreaRefreshes);
+            m.areaRadius=4;world.Sync(game.state);Assert.AreEqual(2,world.AreaRefreshes);Assert.Greater(GamePerformance.GroundQueries,queries);Object.Destroy(root);yield return null;
+        }
         [UnityTearDown] public IEnumerator Cleanup(){foreach(var game in Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))Object.Destroy(game.gameObject);foreach(var world in Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))Object.Destroy(world.gameObject);yield return null;}
     }
 }

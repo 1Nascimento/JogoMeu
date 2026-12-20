@@ -15,8 +15,15 @@ namespace MeltAntarctica
         public void InvalidateConnections(){connectionVersion++;}
         void ObserveTerrain(){if(collisionTerrain!=null)return;var owner=GetComponentInParent<BetaWorld>();if(owner?.landscape?.volumetric!=null){collisionTerrain=owner.landscape.volumetric;collisionTerrain.CollisionChanged+=InvalidateArea;}}
         void ReleaseConnectionObserver(){if(collisionTerrain!=null)collisionTerrain.CollisionChanged-=InvalidateArea;}
-        void InvalidateArea(Bounds area){foreach(var cached in routeCache.Values)if(cached.bounds.Intersects(area)){cached.until=-1;connectionsDirty=true;}}
-        void UpdateConnectionLayout(AutomationState automation){ObserveTerrain();int hash=17;unchecked{foreach(var m in automation.machines)if(!m.packed&&!m.IsRobot){hash=hash*31+m.id;hash=hash*31+(int)m.kind;hash=hash*31+m.position.GetHashCode();hash=hash*31+m.yaw.GetHashCode();hash=hash*31+m.bend;hash=hash*31+m.output;hash=hash*31+m.alternate;}}if(hash!=layoutHash){layoutHash=hash;InvalidateConnections();}}
+        void InvalidateArea(Bounds area){
+            foreach(var cached in routeCache.Values)if(cached.bounds.Intersects(area)){cached.until=-1;connectionsDirty=true;}
+            // Work-ring raycasts only depend on nearby terrain. A distant collision rebuild must
+            // not make all marked areas run 65 extra physics queries at once.
+            foreach(var a in actors.Values)if(a.areaGeometry&&!a.areaDirty&&Mathf.Abs(a.renderedArea.x-area.center.x)<=a.renderedRadius+area.extents.x&&Mathf.Abs(a.renderedArea.z-area.center.z)<=a.renderedRadius+area.extents.z)a.areaDirty=true;
+        }
+        // Moving robots and drones are explicitly ignored by ConnectionClear; their motion
+        // therefore cannot invalidate a cached pipe route. Vehicles still can obstruct pipes.
+        void UpdateConnectionLayout(AutomationState automation){ObserveTerrain();int hash=17;unchecked{foreach(var m in automation.machines)if(!m.packed&&!m.IsMobile){hash=hash*31+m.id;hash=hash*31+(int)m.kind;hash=hash*31+m.position.GetHashCode();hash=hash*31+m.yaw.GetHashCode();hash=hash*31+m.bend;hash=hash*31+m.output;hash=hash*31+m.alternate;}}if(hash!=layoutHash){layoutHash=hash;InvalidateConnections();}}
         public bool TryConnection(MachineState from,MachineState to,int slot,out Vector3[] path,out string reason)
         {
             path=null;reason="Saída desconectada";if(from==null||to==null||from.packed||to.packed)return false;int key=from.id*2+slot;
@@ -58,7 +65,7 @@ namespace MeltAntarctica
                 links[key]=new PhysicalLink{go=go,points=path};Physics.SyncTransforms();
             }
             foreach(var m in automation.machines)if(!m.packed&&m.IsWater){Link(m,m.output,0);if(m.kind==MachineKind.Splitter)Link(m,m.alternate,1);}
-            var gone=retiredLinks;gone.Clear();foreach(var pair in links)if(!alive.Contains(pair.Key)){pair.Value.go.SetActive(false);Destroy(pair.Value.go);gone.Add(pair.Key);}foreach(int key in gone)links.Remove(key);
+            var gone=retiredLinks;gone.Clear();foreach(var pair in links)if(!alive.Contains(pair.Key)){pair.Value.go.SetActive(false);Destroy(pair.Value.go);gone.Add(pair.Key);}foreach(int key in gone)links.Remove(key);if(gone.Count>0)Physics.SyncTransforms();
         }
         static void UpdateWaterVisual(GameObject go,MachineState m,MachineSpec spec)
         {

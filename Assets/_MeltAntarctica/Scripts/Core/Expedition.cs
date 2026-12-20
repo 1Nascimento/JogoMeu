@@ -47,6 +47,10 @@ namespace MeltAntarctica
         public bool InfiniteMoney {get=>state.infiniteMoney;set=>state.infiniteMoney=value;}
         // Demo-only: plants never drop below 75% (ice still tops them up). Never saved, so it cannot leak into a normal match.
         public bool InfiniteEnergy {get=>state.infiniteEnergy;set=>state.infiniteEnergy=value;}
+        // Only the disposable demonstration enables this. It is not part of ExpeditionState
+        // or of any save/network message. F4 still restores real consumption immediately.
+        public bool DemoUnlimitedEquipment {get;set;}
+        public bool UnlimitedEquipmentEnergy=>DemoUnlimitedEquipment&&InfiniteEnergy;
         public Func<Vector3,Vector3,float,float> HeatObstacle;
         AutomationEngine automation;public AutomationEngine Automation=>automation??(automation=new AutomationEngine(this));
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
@@ -105,10 +109,7 @@ namespace MeltAntarctica
             var w=Player(id); if(w==null||c==null) return false;
             if(c.kind!=null&&c.kind.StartsWith("exo/",StringComparison.Ordinal))return ApplyExosuit(w,c);
             if(c.kind!=null&&c.kind.StartsWith("auto/",StringComparison.Ordinal))return state.volume!=null&&!(w.exosuit>0&&c.kind=="auto/collect")&&Automation.Apply(w,c);
-            if(c.kind=="input") {
-                if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||Vector3.Distance(w.position,c.position)>(w.exosuit>0?18:11)*budget+.3f) return false;
-                w.position=c.position; w.yaw=c.yaw%360; w.pitch=Mathf.Clamp(c.pitch,-85,85); w.heating=c.heat&&w.exosuit==0; w.reload=c.reload;w.exoMode=w.exosuit>0?Mathf.Clamp(c.mode,0,2):0;w.exoBoost=w.exosuit>0&&c.boost;return true;
-            }
+            if(c.kind=="input") return ApplyInput(w,c,budget,true);
             if(c.kind=="equip"&&c.value>=0&&c.value<tools.Length&&(w.owned&(1<<c.value))!=0) { w.tool=c.value; return true; }
             var station=c.kind=="buy"?CentralStation.Shop:c.kind=="upgrade"?CentralStation.Upgrades:c.kind=="sell"?CentralStation.Sales:c.kind=="report"?CentralStation.Reports:c.kind=="recharge"?CentralStation.Energy:CentralStation.None;
             if(!CentralLayout.CanUse(w.position,station))return false;
@@ -129,6 +130,14 @@ namespace MeltAntarctica
             return false;
         }
         public int UpgradeCost(Worker w,int category) => (int)(65*(w.tool+1)*Math.Pow(1.8,w.upgrades[w.tool*6+category]));
+        // A local CharacterController is already authoritative. During a long frame it can
+        // move farther than a remote packet's speed budget; rejecting that pose permanently
+        // desynchronizes the ray origin, aim and heat button from the local camera.
+        internal bool ApplyLocalInput(Command c){var w=Player(0);return w!=null&&c!=null&&c.kind=="input"&&ApplyInput(w,c,0,false);}
+        static bool ApplyInput(Worker w,Command c,float budget,bool limitRemoteMovement){
+            if(!ValidPosition(c.position)||!Finite(c.yaw)||!Finite(c.pitch)||limitRemoteMovement&&Vector3.Distance(w.position,c.position)>(w.exosuit>0?18:11)*budget+.3f)return false;
+            w.position=c.position;w.yaw=c.yaw%360;w.pitch=Mathf.Clamp(c.pitch,-85,85);w.heating=c.heat&&w.exosuit==0;w.reload=c.reload;w.exoMode=w.exosuit>0?Mathf.Clamp(c.mode,0,2):0;w.exoBoost=w.exosuit>0&&c.boost;return true;
+        }
         public void Tick(float dt)
         {
             if(state.volume!=null){TickVolume(dt);return;}
@@ -152,15 +161,18 @@ namespace MeltAntarctica
         void TickVolume(float elapsed)
         {
             if(!Finite(elapsed)||elapsed<0||elapsed>30)throw new ArgumentOutOfRangeException(nameof(elapsed));if(elapsed==0)return;state.elapsed+=elapsed;int steps=Mathf.Max(1,Mathf.CeilToInt(elapsed/.025f));float dt=elapsed/steps;
+            bool unlimited=UnlimitedEquipmentEnergy;
             for(int step=0;step<steps;step++)foreach(var w in state.players){
-                if(TickExosuit(w,dt))continue;
-                var t=tools[w.tool];float capacity=100+25*w.Level(4);
+                float capacity=100+25*w.Level(4);
+                if(unlimited){w.energy=capacity;if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;}
+                if(TickExosuit(w,dt)){if(unlimited)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;continue;}
+                var t=tools[w.tool];
                 if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f));continue;}
                 if(w.energy<=0||CentralLayout.Contains(w.position))continue;
                 Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=t.range+w.Level(1)*1.5f,radius=t.radius*(1+w.Level(2)*.22f);
                 state.volume.heatingPlayer=w.id;float activeDt=Mathf.Min(dt,w.energy*(1+w.Level(3)*.3f)/Mathf.Max(.01f,t.drain));
                 float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);
-                if(melted>0){w.meltedVolume+=melted;w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
+                if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
             }
             Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);RefreshVolumeProgress();
         }

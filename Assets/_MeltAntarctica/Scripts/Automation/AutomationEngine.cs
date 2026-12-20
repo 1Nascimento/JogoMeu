@@ -100,9 +100,10 @@ namespace MeltAntarctica
             }
             reason="Posição válida";return true;
         }
+        readonly HashSet<int> rootVisited=new HashSet<int>();
         public MachineState Root(MachineState belt)
         {
-            var visited=new HashSet<int>();var node=belt;
+            var visited=rootVisited;visited.Clear();var node=belt;
             while(node!=null&&!node.packed&&node.on&&visited.Add(node.id)){
                 if(node.IsPlant)return node;if(node.AcceptsIce){var power=State.Find(node.plant);return power!=null&&power.IsPlant&&!power.packed&&power.on?power:null;}if(node.kind!=MachineKind.Belt)return null;var next=State.Find(node.next);
                 if(next==null||Vector3.Distance(AutomationPorts.Outlet(node),AutomationPorts.Inlet(next))>.4f||Vector3.Dot(AutomationPorts.OutDirection(node),next.Forward)<.95f)return null;node=next;
@@ -151,9 +152,10 @@ namespace MeltAntarctica
             if(State.lots.Count>=256||BeltLoad(belt.id)+ice>State.rules.beltCapacity+.000001f||State.lots.Exists(l=>l.belt==belt.id&&l.progress<.17f))return false;
             State.lots.Add(new IceLot{id=State.nextLot++,belt=belt.id,ice=ice});return true;
         }
+        readonly List<IceLot> orderedLots=new List<IceLot>(),deliveredLots=new List<IceLot>();
         void Conveyors(float dt)
         {
-            var ordered=new List<IceLot>(State.lots);ordered.Sort((a,b)=>b.progress.CompareTo(a.progress));var delivered=new List<IceLot>();
+            var ordered=orderedLots;ordered.Clear();ordered.AddRange(State.lots);ordered.Sort((a,b)=>b.progress.CompareTo(a.progress));var delivered=deliveredLots;delivered.Clear();
             foreach(var belt in State.machines)if(belt.kind==MachineKind.Belt&&!belt.packed){var root=Root(belt);belt.message=!belt.on?"Pausada":root==null?"Conexão interrompida":IceReceiver(belt).stock>=Spec(IceReceiver(belt)).stock-State.rules.lotSize?"Depósito cheio":!poweredBelts.Contains(belt.id)?"Sem energia":"Transportando → usina";belt.mode=poweredBelts.Contains(belt.id)&&root!=null?MachineMode.Working:MachineMode.Waiting;if(belt.mode==MachineMode.Working)belt.animation=(belt.animation+dt*State.rules.beltSpeed)%10000;}
             foreach(var lot in ordered){var belt=State.Find(lot.belt);if(belt==null||belt.packed||!poweredBelts.Contains(belt.id))continue;var plant=Root(belt);if(plant==null)continue;
                 float limit=1;foreach(var front in State.lots)if(front!=lot&&front.belt==lot.belt&&front.progress>lot.progress)limit=Mathf.Min(limit,front.progress-.17f);
@@ -161,7 +163,7 @@ namespace MeltAntarctica
                 var next=State.Find(belt.next);if(next.AcceptsIce){if(next.stock+lot.ice<=Spec(next).stock+.000001f){next.stock+=lot.ice;delivered.Add(lot);}}
                 else if(BeltLoad(next.id)+lot.ice<=State.rules.beltCapacity+.000001f&&!State.lots.Exists(l=>l.belt==next.id&&l.progress<.17f)){lot.belt=next.id;lot.progress=0;}
             }
-            foreach(var lot in delivered)State.lots.Remove(lot);
+            foreach(var lot in delivered)State.lots.Remove(lot);ordered.Clear();delivered.Clear();
         }
         void Use(MachineState m,float energy){float used=Mathf.Min(m.battery,energy);m.battery-=used;State.spentEnergy+=used;}
         bool Move(MachineState m,Vector3 destination,float dt)

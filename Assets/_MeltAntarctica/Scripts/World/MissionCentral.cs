@@ -81,6 +81,7 @@ namespace MeltAntarctica
             CentralFinish.Apply(w,transform);displays=GetComponentsInChildren<SectorDisplay>();
             var mast=w.Shape(PrimitiveType.Cylinder,"Central radio mast",new Vector3(-8,9,-28),new Vector3(.09f,3,.09f),w.metal,true,transform);
             w.Shape(PrimitiveType.Sphere,"Radio beacon",new Vector3(-8,12,-28),Vector3.one*.3f,w.orange,false,transform);
+            IndustrialArt.BatchRigidChildren(transform,6);
         }
         void Sign(string text,Vector3 position,float yaw,float size,Color color)
         {
@@ -101,8 +102,8 @@ namespace MeltAntarctica
                 doorSound.pitch=direction>0?1:.86f;
                 doorSound.volume=(audioSettings==null?.24f:audioSettings.doorVolume)*effects*(.45f+.55f*Mathf.Sin(opening*Mathf.PI));
             }else if(doorDirection!=0){doorSound.Stop();doorMechanics.PlayOneShot(StationSounds.Stop,(audioSettings==null?.24f:audioSettings.doorVolume)*effects*.7f);}
-            doorDirection=direction;opening=Mathf.MoveTowards(opening,target,Time.deltaTime*2.2f);
-            leftDoor.localPosition=new Vector3(-.95f-opening*2.1f,2.15f,-13);rightDoor.localPosition=new Vector3(.95f+opening*2.1f,2.15f,-13);
+            doorDirection=direction;float previous=opening;opening=Mathf.MoveTowards(opening,target,Time.deltaTime*2.2f);
+            if(opening!=previous){leftDoor.localPosition=new Vector3(-.95f-opening*2.1f,2.15f,-13);rightDoor.localPosition=new Vector3(.95f+opening*2.1f,2.15f,-13);}
         }
     }
 }

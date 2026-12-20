@@ -67,6 +67,6 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "MeltAntartica.slnx",
+    "dotnet.defaultSolution": "JogoMeu.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }

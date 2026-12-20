@@ -81,7 +81,7 @@ namespace MeltAntarctica
         }
         public void Send(Command command)
         {
-            if(IsHost) authority.Apply(0,command,.1f);
+            if(IsHost){if(command?.kind=="input")authority.ApplyLocalInput(command);else authority.Apply(0,command,.1f);}
             else try { server?.Send(new WireMessage { type="command",command=command }); } catch(Exception e) { status=e.Message; server?.Dispose(); server=null; }
         }
         public void Pump(float now)

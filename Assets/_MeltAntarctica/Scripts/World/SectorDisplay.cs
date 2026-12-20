@@ -7,6 +7,7 @@ namespace MeltAntarctica
         public CentralStation station;public bool identification;
         TextMeshPro title,details,caption;Transform fill;float nextRefresh;ExpeditionState state;int localId;
         static Material background,accent;
+        static readonly ToolSpec[] displayTools=EquipmentCatalog.Defaults();
         public string Content=>details==null?"":details.text;
         public static string Name(CentralStation s)=>s==CentralStation.Shop?"EQUIPAMENTOS":s==CentralStation.Upgrades?"OFICINA":s==CentralStation.Sales?"RECUPERAÇÃO":s==CentralStation.Reports?"RELATÓRIOS":s==CentralStation.Collection?"ARQUIVO":s==CentralStation.Progress?"EXPEDIÇÃO":"ENERGIA";
         public static string Subtitle(CentralStation s)=>s==CentralStation.Shop?"01 / SUPRIMENTOS":s==CentralStation.Upgrades?"02 / MANUTENÇÃO":s==CentralStation.Sales?"03 / DESPACHO DE CARGA":s==CentralStation.Reports?"04 / COMANDO DA OPERAÇÃO":s==CentralStation.Collection?"05 / ACERVO CIENTÍFICO":s==CentralStation.Progress?"06 / REGIÕES DA MISSÃO":"07 / REABASTECIMENTO";
@@ -57,7 +58,8 @@ namespace MeltAntarctica
         void Refresh()
         {
             if(identification||state==null)return;var w=System.Array.Find(state.players,p=>p.id==localId);if(w==null)return;
-            string tool=EquipmentCatalog.Defaults()[w.tool].pt;float value=0;string graph="";int availableTypes=w.discoveries;foreach(var cell in state.ice)if(cell.loot>0)availableTypes|=1<<cell.loot;
+            string tool=displayTools[w.tool].pt;float value=0;string graph="";int availableTypes=w.discoveries;
+            if(station==CentralStation.Sales||station==CentralStation.Collection)foreach(var cell in state.ice)if(cell.loot>0)availableTypes|=1<<cell.loot;
             int totalTypes=Mathf.Max(1,Bits(availableTypes));
             switch(station){
                 case CentralStation.Shop:value=Bits(w.owned)/5f;graph="ADQUIRIDOS";details.text="EM USO\n"+tool+"\nFERRAMENTAS  "+Bits(w.owned)+" / 5\nSALDO  $ "+w.money+"\n[E] ABRIR LOJA";break;

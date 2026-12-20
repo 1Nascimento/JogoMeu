@@ -43,6 +43,7 @@ namespace MeltAntarctica
         void Cannon(MachineState m,float dt){var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
             if(m.vehicleVersion==0){m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;m.battery=Mathf.Max(m.battery,s.battery*.5f);m.groundNormal=Vector3.up;}
             var driver=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(driver==null)m.operatorSlot=0;
+            if(driver!=null&&game.UnlimitedEquipmentEnergy)m.battery=s.battery;
             if(m.docked){var station=State.Find(m.chargeStation);if(station==null||station.packed)m.docked=false;else{m.position=ThermalVehicleBerth(station);m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.airborne=false;if(driver!=null)driver.position=ThermalVehicleCabin(m);return;}}
             bool supported=VehicleSupport(m,m.position,m.yaw,out var floor,out var groundNormal);if(!supported&&Surface(m.position,out floor,out groundNormal))supported=true;
             if(supported){float gap=m.position.y-floor.y;if(gap>.08f){m.fallSpeed=Mathf.Min(25,m.fallSpeed+9.81f*dt);m.position.y=Mathf.Max(floor.y,m.position.y-m.fallSpeed*dt);m.airborne=m.position.y>floor.y+.08f;}else{m.position.y=floor.y;m.fallSpeed=0;m.airborne=false;}if(!m.airborne)m.groundNormal=Vector3.Slerp(m.groundNormal,groundNormal,Mathf.Clamp01(dt*8)).normalized;}

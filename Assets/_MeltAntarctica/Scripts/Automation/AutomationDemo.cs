@@ -107,7 +107,7 @@ namespace MeltAntarctica
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
-            game.InfiniteMoney=true;game.InfiniteEnergy=true;state.Validate();
+            game.InfiniteMoney=true;game.InfiniteEnergy=true;game.DemoUnlimitedEquipment=true;state.Validate();
         }
     }
 
@@ -127,7 +127,7 @@ namespace MeltAntarctica
         void DemoInput()
         {
             if(!demoMode||panel!=""||AutomationBusy||Keyboard.current==null)return;
-            var key=Keyboard.current;if(key.f4Key.wasPressedThisFrame&&session.IsHost){session.authority.InfiniteEnergy=!session.authority.InfiniteEnergy;Notify(session.authority.InfiniteEnergy?Text("Energia infinita ligada","Infinite energy on"):Text("Energia real das usinas","Real plant energy"));return;}if(key.f6Key.wasPressedThisFrame&&session.IsHost){SnowLab.Build(session.authority.state.volume);Notify(Text("Laboratorio de neve reconstruido","Snow lab rebuilt"));return;}
+            var key=Keyboard.current;if(key.f4Key.wasPressedThisFrame&&session.IsHost){session.authority.InfiniteEnergy=!session.authority.InfiniteEnergy;Notify(session.authority.InfiniteEnergy?Text("Energia infinita: usinas e equipamentos pilotados","Infinite energy: plants and piloted equipment"):Text("Consumo normal de energia","Normal energy consumption"));return;}if(key.f6Key.wasPressedThisFrame&&session.IsHost){SnowLab.Build(session.authority.state.volume);Notify(Text("Laboratorio de neve reconstruido","Snow lab rebuilt"));return;}
             int index=key.f1Key.wasPressedThisFrame?0:key.f2Key.wasPressedThisFrame?1:key.f3Key.wasPressedThisFrame?2:key.f5Key.wasPressedThisFrame?3:-1;
             if(index<0)return;
             Vector3 p=AutomationDemo.Viewpoint(index);body.enabled=false;body.transform.position=p;body.enabled=true;
@@ -142,7 +142,7 @@ namespace MeltAntarctica
             Label(414,53,462,Text("Agua vendida: ","Water sold: ")+a.waterSold.ToString("F1")+" L   |   $ "+a.waterRevenue.ToString("F2"),small);
             Label(414,77,462,Text("F1 Usinas  F2 Agua  F3 Robos, drones e dirigiveis  B Gestao","F1 Plants  F2 Water  F3 Robots, drones, vehicles  B Management"),small);
             Label(414,125,462,Text("F5 Laboratorio de neve    F6 Reconstruir laboratorio","F5 Snow lab    F6 Rebuild lab"),small);
-            Label(414,101,462,Text("F4 Energia: ","F4 Energy: ")+(session.IsHost&&session.authority.InfiniteEnergy?Text("infinita","infinite"):Text("real das usinas","real plant storage")),small);
+            Label(414,101,462,Text("F4 Energia: ","F4 Energy: ")+(session.IsHost&&session.authority.InfiniteEnergy?Text("infinita (usinas e equipamentos)","infinite (plants and equipment)"):Text("consumo normal","normal consumption")),small);
         }
     }
 }

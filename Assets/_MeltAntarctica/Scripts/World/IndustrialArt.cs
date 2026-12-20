@@ -54,6 +54,33 @@ namespace MeltAntarctica
             }
             foreach(var pair in groups){if(pair.Value.Count==0)continue;var mesh=new Mesh{name="Batched expedition parts",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(pair.Value.ToArray(),true,true);var g=new GameObject("Shared finish batch "+pair.Key.name);g.transform.SetParent(root,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=pair.Key;g.AddComponent<OwnedVisualMesh>();}
         }
+        // Combine rigid siblings only. Their parent still moves exactly as before; colliders,
+        // transparent parts, screens and independently animated pieces remain untouched.
+        // Spatial groups avoid making the whole central one always-visible mesh.
+        public static int BatchRigidChildren(Transform root,float sectionSize=0)
+        {
+            var groups=new Dictionary<(Material,Vector3Int,int,UnityEngine.Rendering.ShadowCastingMode,bool,UnityEngine.Rendering.LightProbeUsage,UnityEngine.Rendering.ReflectionProbeUsage,uint,MotionVectorGenerationMode,bool,int,int),List<MeshRenderer>>();
+            var inverse=root.worldToLocalMatrix;
+            foreach(Transform child in root){
+                if(!child.gameObject.activeSelf||child.name.StartsWith("Fan ")||child.name.StartsWith("Valve ")||child.name.StartsWith("Automatic door")||child.name.StartsWith("Load ")||child.name=="Roof snow")continue;
+                if(!child.TryGetComponent<MeshFilter>(out var filter)||!child.TryGetComponent<MeshRenderer>(out var renderer)||!renderer.enabled||filter.sharedMesh==null||!filter.sharedMesh.isReadable||filter.sharedMesh.subMeshCount!=1||renderer.sharedMaterials.Length!=1||renderer.HasPropertyBlock()||renderer.probeAnchor!=null||renderer.lightProbeProxyVolumeOverride!=null||child.GetComponent<SectorDisplay>()!=null)continue;
+                var material=renderer.sharedMaterial;if(material==null||material.renderQueue>=3000||material.name.Contains("Ice")||material.name.Contains("Snow")||material.shader.name.Contains("Frozen")||material.shader.name.Contains("Glacial"))continue;
+                if(material.IsKeywordEnabled("_NORMALMAP")&&!filter.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent))continue;
+                if(renderer.lightmapIndex>=0&&renderer.lightmapIndex<65534)continue;
+                var matrix=inverse*child.localToWorldMatrix;if(matrix.determinant<=0)continue;
+                var center=inverse.MultiplyPoint3x4(renderer.bounds.center);var section=sectionSize>0?Vector3Int.FloorToInt(center/sectionSize):Vector3Int.zero;
+                var key=(material,section,child.gameObject.layer,renderer.shadowCastingMode,renderer.receiveShadows,renderer.lightProbeUsage,renderer.reflectionProbeUsage,renderer.renderingLayerMask,renderer.motionVectorGenerationMode,renderer.allowOcclusionWhenDynamic,renderer.sortingLayerID,renderer.sortingOrder);
+                if(!groups.TryGetValue(key,out var list)){list=new List<MeshRenderer>();groups.Add(key,list);}list.Add(renderer);
+            }
+            int saved=0;
+            foreach(var pair in groups){var list=pair.Value;if(list.Count<2)continue;var combine=new CombineInstance[list.Count];
+                for(int i=0;i<list.Count;i++){var r=list[i];combine[i]=new CombineInstance{mesh=r.GetComponent<MeshFilter>().sharedMesh,transform=inverse*r.transform.localToWorldMatrix};}
+                var mesh=new Mesh{name="Rigid visual batch",indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};mesh.CombineMeshes(combine,true,true);
+                var first=list[0];var go=new GameObject("Rigid visual batch "+first.sharedMaterial.name);go.layer=first.gameObject.layer;go.transform.SetParent(root,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;var output=go.AddComponent<MeshRenderer>();output.sharedMaterial=first.sharedMaterial;output.shadowCastingMode=first.shadowCastingMode;output.receiveShadows=first.receiveShadows;output.lightProbeUsage=first.lightProbeUsage;output.reflectionProbeUsage=first.reflectionProbeUsage;output.renderingLayerMask=first.renderingLayerMask;output.motionVectorGenerationMode=first.motionVectorGenerationMode;output.allowOcclusionWhenDynamic=first.allowOcclusionWhenDynamic;output.sortingLayerID=first.sortingLayerID;output.sortingOrder=first.sortingOrder;go.AddComponent<OwnedVisualMesh>();
+                foreach(var r in list)r.enabled=false;saved+=list.Count-1;
+            }
+            return saved;
+        }
         // Hex-headed fastener facing +z.
         public static void Bolt(BetaWorld w,Transform parent,Vector3 pos,float size=.012f)
         {

@@ -46,6 +46,23 @@ namespace MeltAntarctica.Tests
         {
             var g=new Expedition();g.state.volume=Empty();g.state.secondRegion=true;foreach(var c in g.state.ice)c.loot=0;int id=VolumeWorld.Id(95,3,18);g.state.volume.Set(id,new FrozenMass(1,0));var w=g.AddPlayer(0);w.position=new Vector3(-.5f,2.85f,8.5f);w.heating=true;g.Tick(.1f);Assert.Greater(w.meltedVolume,0);Assert.Less(w.energy,100);Assert.AreEqual(0,w.money);
         }
+        [Test]public void LocalHeatInputRecoversAfterLongFrameWithoutRelaxingRemoteValidation()
+        {
+            var g=new Expedition();g.state.volume=Empty();g.state.secondRegion=true;g.state.volume.Set(VolumeWorld.Id(95,3,18),new FrozenMass(1,0));var w=g.AddPlayer(0);
+            w.position=new Vector3(-.5f,2.85f,0);var heat=new Command{kind="input",position=new Vector3(-.5f,2.85f,8.5f),yaw=0,pitch=0,heat=true};
+            Assert.IsFalse(g.Apply(0,heat,.1f),"A remote movement packet must still respect the speed limit");
+            using(var session=new LanSession()){session.Host(g,false);session.Send(heat);Assert.AreEqual(heat.position,w.position);Assert.IsTrue(w.heating);g.Tick(.1f);Assert.Greater(w.meltedVolume,0);
+                session.Send(new Command{kind="input",position=new Vector3(-.5f,2.85f,3),heat=false});Assert.IsFalse(w.heating,"The release must also arrive after a long frame");
+                var previous=w.position;session.Send(new Command{kind="input",position=new Vector3(float.NaN,2,3),heat=true});Assert.AreEqual(previous,w.position);Assert.IsFalse(w.heating);}
+        }
+        [Test]public void DemoToolsRecoverFromEmptyBatteryAndF4RestoresNormalConsumption()
+        {
+            var g=new Expedition();g.state.volume=Empty();g.state.secondRegion=true;g.state.volume.Set(VolumeWorld.Id(95,3,18),new FrozenMass(1,0));var w=g.AddPlayer(0);w.position=new Vector3(-.5f,2.85f,8.5f);w.heating=true;w.energy=0;
+            g.DemoUnlimitedEquipment=true;g.InfiniteEnergy=true;g.Tick(.1f);Assert.Greater(w.meltedVolume,0);Assert.AreEqual(100,w.energy,.0001);
+            double before=w.meltedVolume;g.InfiniteEnergy=false;w.energy=0;g.Tick(.1f);Assert.AreEqual(before,w.meltedVolume);Assert.AreEqual(0,w.energy);
+            g.InfiniteEnergy=true;w.exosuits=1;w.exosuit=1;w.exoMode=2;w.exoEnergy=0;g.Tick(.1f);Assert.AreEqual(ExosuitRules.Basic.capacity,w.exoEnergy,.0001);
+            Assert.IsFalse(new Expedition().UnlimitedEquipmentEnergy,"Normal games must not inherit demo equipment energy");
+        }
         [Test]public void CorruptVolumeSnapshotDoesNotMutateLiveState()
         {
             var g=new Expedition();g.AddPlayer(0);var snapshot=NetSnapshot.From(g.state);snapshot.volume.revision++;snapshot.volume.cells="invalid compressed data";int revision=g.state.volume.revision;Assert.Throws<InvalidDataException>(()=>snapshot.Apply(g.state));Assert.AreEqual(revision,g.state.volume.revision);

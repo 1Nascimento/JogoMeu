@@ -91,7 +91,9 @@ namespace MeltAntarctica
     {
         public int nextId=1,nextLot=1;public AutomationRules rules=AutomationCatalog.Load();public List<MachineState> machines=new List<MachineState>();public List<IceLot> lots=new List<IceLot>();public double extractedIce,discardedSnow,processedIce,generatedEnergy,spentEnergy,retiredRefund,waterProduced,waterPurified,waterSold,waterRevenue,waterWaste;
         public double SaleAvailable(MachineState terminal){double total=terminal.rawWater+terminal.pureWater;foreach(var m in machines)if(!m.packed&&m.transferTerminal==terminal.id)total+=m.transferRemaining;return total;}
-        public MachineState Find(int id)=>machines.Find(m=>m.id==id);
+        // This is a hot path for cargo, power and physical connections. Avoid a captured
+        // predicate allocation on every lookup; keep first-match semantics after save/load.
+        public MachineState Find(int id){for(int i=0;i<machines.Count;i++)if(machines[i].id==id)return machines[i];return null;}
         // Converts saves made before the snow-only machines were retired: removes them,
         // refunds their catalogue price to the owner once, discards stored snow without
         // payment and clears every link that pointed at them. Safe to run repeatedly.

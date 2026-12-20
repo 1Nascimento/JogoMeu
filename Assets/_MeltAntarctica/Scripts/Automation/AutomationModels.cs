@@ -157,7 +157,10 @@ namespace MeltAntarctica
         {
             var root=new GameObject("Polar automation "+kind);
             if(kind==MachineKind.Plant||kind==MachineKind.AdvancedPlant)Plant(root.transform,kind==MachineKind.AdvancedPlant);else if(kind==MachineKind.Belt)Belt(root.transform,bend);else if((int)kind>=(int)MachineKind.WaterMelter&&(int)kind<=(int)MachineKind.Pipe)WaterModel(root.transform,kind);else if(kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone)Drone(root.transform,kind==MachineKind.AdvancedThermalDrone);else if(kind==MachineKind.DroneStation)DroneStation(root.transform);else if(kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon)Cannon(root.transform,kind==MachineKind.AdvancedThermalCannon);else if(kind==MachineKind.VehicleDock)VehicleDockModel(root.transform);else Robot(root.transform,kind);
-            IndustrialArt.Batch(root.transform);if(kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon)root.AddComponent<ThermalVehiclePresentation>().Initialize(kind==MachineKind.AdvancedThermalCannon);return root;
+            IndustrialArt.Batch(root.transform);
+            // Each rotor/wheel retains its own transform and animation. Only the fixed pieces inside it share draws.
+            foreach(var pivot in root.GetComponentsInChildren<Transform>())if(pivot.name.StartsWith("Fan "))IndustrialArt.BatchRigidChildren(pivot);
+            if(kind==MachineKind.ThermalCannon||kind==MachineKind.AdvancedThermalCannon)root.AddComponent<ThermalVehiclePresentation>().Initialize(kind==MachineKind.AdvancedThermalCannon);return root;
         }
         public static GameObject Cargo(Transform parent){var g=Hull("Conveyed glacial batch",parent,Vector3.zero,new[]{new Vector4(-.27f,.28f,.3f,0),new Vector4(-.12f,.48f,.4f,.05f),new Vector4(.13f,.44f,.36f,.02f),new Vector4(.25f,.23f,.24f,-.03f)},Finish("Ice"));return g;}
     }
