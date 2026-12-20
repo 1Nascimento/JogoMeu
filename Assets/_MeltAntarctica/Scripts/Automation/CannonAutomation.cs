@@ -12,27 +12,29 @@ namespace MeltAntarctica
         public VehicleSurface vehicleSurface;public Func<Vector3,Vector3,float,int,bool> vehicleClear;
         public const float CannonMinPitch=-12,CannonMaxPitch=65;
         public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
-        public static Vector3 Pivot(MachineState m)=>m.Point(new Vector3(0,m.kind==MachineKind.AdvancedThermalCannon?3.6f:3.05f,-.65f));
-        public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*(m.kind==MachineKind.AdvancedThermalCannon?2.2f:1.8f);
-        public static Vector3 ThermalVehicleCabin(MachineState m)=>m.Point(new Vector3(0,m.kind==MachineKind.AdvancedThermalCannon?1.65f:1.3f,m.kind==MachineKind.AdvancedThermalCannon?2:1.35f));
+        public static Vector3 Pivot(MachineState m)=>m.Point(new Vector3(0,3.6f,-.65f));
+        public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*2.2f;
+        public static Vector3 ThermalVehicleCabin(MachineState m)=>m.Point(new Vector3(0,1.65f,2));
         public static Vector3 ThermalVehicleBerth(MachineState station)=>station.Point(new Vector3(0,.18f,0));
-        public static Vector3 ThermalVehicleEmitter(MachineState m,int index)=>Muzzle(m)+Quaternion.Euler(0,m.aimYaw,0)*new Vector3(m.kind==MachineKind.AdvancedThermalCannon?(index-1)*.6f:0,0,0);
+        public static Vector3 ThermalVehicleEmitter(MachineState m,int index)=>Muzzle(m)+Quaternion.Euler(0,m.aimYaw,0)*new Vector3((index-1)*.6f,0,0);
         bool Surface(Vector3 at,out Vector3 floor,out Vector3 normal){if(vehicleSurface!=null)return vehicleSurface(at,out floor,out normal);floor=new Vector3(at.x,game.state.volume.SurfaceHeight(at.x,at.z),at.z);normal=Vector3.up;return true;}
         readonly Vector3[] vehicleContacts=new Vector3[4];static readonly float[] vehicleSides={-1,1};
-        bool VehicleSupport(MachineState m,Vector3 at,float yaw,out Vector3 floor,out Vector3 normal){bool large=m.kind==MachineKind.AdvancedThermalCannon;float length=large?2.55f:1.7f,width=large?1.35f:1.05f;var rotation=Quaternion.Euler(0,yaw,0);floor=at;normal=Vector3.up;Vector3[] corners=vehicleContacts;int n=0;float high=-100,low=150;
+        bool VehicleSupport(MachineState m,Vector3 at,float yaw,out Vector3 floor,out Vector3 normal){const float length=2.55f,width=1.35f;var rotation=Quaternion.Euler(0,yaw,0);floor=at;normal=Vector3.up;Vector3[] corners=vehicleContacts;int n=0;float high=-100,low=150;
             foreach(float z in vehicleSides)foreach(float x in vehicleSides){if(!Surface(at+rotation*new Vector3(x*width,0,z*length),out var hit,out _))return false;corners[n++]=hit;high=Mathf.Max(high,hit.y);low=Mathf.Min(low,hit.y);}
             var forward=(corners[2]+corners[3]-corners[0]-corners[1])*.5f;var right=(corners[1]+corners[3]-corners[0]-corners[2])*.5f;normal=Vector3.Cross(forward,right).normalized;if(normal.y<0)normal=-normal;
-            // Steep climbs: up to ~58° (basic) and ~55° (advanced) slopes stay drivable.
-            if(normal.y<(large?.57f:.53f)||high-low>length*3.2f)return false;floor.y=(corners[0].y+corners[1].y+corners[2].y+corners[3].y)*.25f;return true;
+            if(normal.y<.57f||high-low>length*3.2f)return false;floor.y=(corners[0].y+corners[1].y+corners[2].y+corners[3].y)*.25f;return true;
         }
-        bool ApplyCannon(Worker w,MachineState m,Command c){var t=TurretOf(m);
+        bool ApplyCannon(Worker w,MachineState m,Command c){
+            if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station)||m.IsAutomaticVehicle&&m.docked&&m.chargeStation!=station.id)return false;m.chargeStation=station.id;return true;}
+            if(!m.IsManualVehicle)return false;
+            InitializeManualVehicle(m);
+            var t=TurretOf(m);
             if(c.kind=="auto/operate"){
                 if(m.operatorSlot==w.id+1){if(m.driveVelocity.magnitude>.5f||m.airborne){m.message="Pare o veículo antes de desembarcar";return false;}m.operatorSlot=0;t.throttle=t.steer=0;t.fireUntil=0;var exit=m.Point(new Vector3(Spec(m).radius+1,0,0));if(Surface(exit,out var floor,out _))exit.y=floor.y+1.15f;else return false;w.position=exit;Status(m,MachineMode.Idle,"Motorista desembarcou");return true;}
                 if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>3.5f)return false;w.exosuit=0;w.exoMode=0;w.exoBoost=false;w.heating=false;m.operatorSlot=w.id+1;m.on=true;w.position=ThermalVehicleCabin(m);Status(m,MachineMode.Idle,"Cabine ocupada · motorista "+(w.id+1));return true;
             }
             if(c.kind=="auto/drive"){if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.position.z)||!Expedition.Finite(c.yaw))return false;t.throttle=Mathf.Clamp(c.position.z,-1,1);t.steer=Mathf.Clamp(c.yaw,-1,1);t.brake=c.mode==1;t.inputUntil=clock+.3f;return true;}
             if(c.kind=="auto/aim"){if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.yaw)||!Expedition.Finite(c.pitch))return false;w.yaw=c.yaw;w.pitch=Mathf.Clamp(-c.pitch,-85,85);t.targetYaw=Mathf.Repeat(c.yaw,360);t.targetPitch=Mathf.Clamp(c.pitch,CannonMinPitch,CannonMaxPitch);t.fireUntil=c.heat?clock+.25f:0;return true;}
-            if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station))return false;m.chargeStation=station.id;return true;}
             if(c.kind=="auto/dock"){
                 if(m.operatorSlot!=w.id+1)return false;var station=State.Find(m.chargeStation);if(station==null||station.packed||!station.on){m.message="Associe uma estação de recarga ativa";return false;}if(m.docked){m.docked=false;Status(m,MachineMode.Idle,"Cabo liberado · pronto para dirigir");return true;}
                 if(State.machines.Exists(v=>v.id!=m.id&&v.IsVehicle&&v.docked&&v.chargeStation==station.id)){m.message="Vaga ocupada";return false;}
@@ -40,8 +42,13 @@ namespace MeltAntarctica
                 m.position=ThermalVehicleBerth(station);m.yaw=station.yaw;m.groundNormal=Vector3.up;m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.docked=true;t.throttle=0;Status(m,MachineMode.Charging,"Estacionado · cabo conectado");return true;
             }return false;
         }
-        void Cannon(MachineState m,float dt){var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
-            if(m.vehicleVersion==0){m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;m.battery=Mathf.Max(m.battery,s.battery*.5f);m.groundNormal=Vector3.up;}
+        void InitializeManualVehicle(MachineState m)
+        {
+            if(m.vehicleVersion!=0)return;
+            m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;
+            m.battery=Mathf.Max(m.battery,Spec(m).battery*.5f);m.groundNormal=Vector3.up;
+        }
+        void Cannon(MachineState m,float dt){InitializeManualVehicle(m);var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
             var driver=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(driver==null)m.operatorSlot=0;
             if(driver!=null&&game.UnlimitedEquipmentEnergy)m.battery=s.battery;
             if(m.docked){var station=State.Find(m.chargeStation);if(station==null||station.packed)m.docked=false;else{m.position=ThermalVehicleBerth(station);m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.airborne=false;if(driver!=null)driver.position=ThermalVehicleCabin(m);return;}}
@@ -49,17 +56,42 @@ namespace MeltAntarctica
             if(supported){float gap=m.position.y-floor.y;if(gap>.08f){m.fallSpeed=Mathf.Min(25,m.fallSpeed+9.81f*dt);m.position.y=Mathf.Max(floor.y,m.position.y-m.fallSpeed*dt);m.airborne=m.position.y>floor.y+.08f;}else{m.position.y=floor.y;m.fallSpeed=0;m.airborne=false;}if(!m.airborne)m.groundNormal=Vector3.Slerp(m.groundNormal,groundNormal,Mathf.Clamp01(dt*8)).normalized;}
             bool controls=driver!=null&&m.on&&m.battery>0&&clock<t.inputUntil&&!m.airborne;float throttle=controls?t.throttle:0,steer=controls?t.steer:0;
             var flatForward=Quaternion.Euler(0,m.yaw,0)*Vector3.forward;float speed=Vector3.Dot(m.driveVelocity,flatForward),target=t.brake?0:throttle*s.speed*(throttle<0?.45f:1);float acceleration=t.brake?8:throttle==0?2.5f:Mathf.Sign(speed)!=Mathf.Sign(target)&&Mathf.Abs(speed)>.1f?6:2.3f;speed=Mathf.MoveTowards(speed,target,acceleration*dt);
-            m.steering=Mathf.MoveTowards(m.steering,steer,dt*3);m.yawVelocity=m.steering*(m.kind==MachineKind.AdvancedThermalCannon?30:42)*Mathf.Clamp01(Mathf.Abs(speed)/2)*Mathf.Sign(speed);float yaw=Mathf.Repeat(m.yaw+m.yawVelocity*dt,360);
+            m.steering=Mathf.MoveTowards(m.steering,steer,dt*3);m.yawVelocity=m.steering*30*Mathf.Clamp01(Mathf.Abs(speed)/2)*Mathf.Sign(speed);float yaw=Mathf.Repeat(m.yaw+m.yawVelocity*dt,360);
             Vector3 next=m.position+Quaternion.Euler(0,yaw,0)*Vector3.forward*speed*dt;next.x=Mathf.Clamp(next.x,-94+s.radius,94-s.radius);next.z=Mathf.Clamp(next.z,-48+s.radius,IceLandscape.Back-2-s.radius);
             bool traversable=VehicleSupport(m,next,yaw,out var nextFloor,out var nextNormal)&&Mathf.Abs(nextFloor.y-m.position.y)<.9f+Mathf.Abs(speed)*dt*1.8f;
             if(!m.airborne&&traversable)next.y=nextFloor.y;float oldYaw=m.yaw;m.yaw=yaw;
             if(!traversable||m.airborne||vehicleClear!=null&&!vehicleClear(m.position,next,s.radius,m.id)){next=m.position;speed=0;m.yaw=oldYaw;m.yawVelocity=0;}else m.groundNormal=Vector3.Slerp(m.groundNormal,nextNormal,Mathf.Clamp01(dt*8)).normalized;
-            m.driveVelocity=Quaternion.Euler(0,m.yaw,0)*Vector3.forward*speed;m.position=next;m.animation=(m.animation+Mathf.Abs(speed)*dt)%10000;m.wheelAngle=Mathf.Repeat(m.wheelAngle+speed*dt/(m.kind==MachineKind.AdvancedThermalCannon?.62f:.5f)*Mathf.Rad2Deg,360);
+            m.driveVelocity=Quaternion.Euler(0,m.yaw,0)*Vector3.forward*speed;m.position=next;m.animation=(m.animation+Mathf.Abs(speed)*dt)%10000;m.wheelAngle=Mathf.Repeat(m.wheelAngle+speed*dt/.62f*Mathf.Rad2Deg,360);
             float drive=Mathf.Min(m.battery,s.driveKW*Mathf.Clamp01(Mathf.Abs(speed)/s.speed)*dt/3600);m.battery-=drive;State.spentEnergy+=drive;m.consumedKW=drive*3600/dt;if(driver!=null){driver.position=ThermalVehicleCabin(m);driver.heating=false;driver.exoMode=0;}
             m.aimYaw=Mathf.Repeat(Mathf.MoveTowardsAngle(m.aimYaw,t.targetYaw,65*dt),360);m.aimPitch=Mathf.MoveTowards(m.aimPitch,t.targetPitch,45*dt);
             if(!m.on||driver==null||clock>=t.fireUntil||m.battery<=0){Status(m,m.battery<=0?MachineMode.NoEnergy:Mathf.Abs(speed)>.1f?MachineMode.Travel:MachineMode.Idle,m.battery<=0?"Bateria vazia · conecte à estação":m.airborne?"Reacomodando as rodas no terreno":driver==null?"Estacionado · aguardando motorista":"Condução manual");return;}
-            float active=Mathf.Min(dt,m.battery*3600/s.workKW);int emitters=m.kind==MachineKind.AdvancedThermalCannon?3:1;float removed=0;game.state.volume.heatingPlayer=driver.id;for(int i=0;i<emitters;i++)removed+=game.state.volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),s.range,s.beamRadius,s.workPower*active/emitters,game.state.secondRegion,game.HeatObstacle);
-            float used=s.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/dt;State.spentEnergy+=used;driver.meltedVolume+=removed;m.target=ThermalVehicleImpact(game.state.volume,Muzzle(m),Aim(m),s.range);Status(m,MachineMode.Working,"Canhão térmico · disparo manual");
+            FireThermalVehicle(m,driver,dt,s.range);
+            m.target=ThermalVehicleImpact(game.state.volume,Muzzle(m),Aim(m),s.range);Status(m,MachineMode.Working,"Canhão térmico · disparo manual");
+        }
+        float FireThermalVehicle(MachineState m,Worker operatorAccount,float duration,float range,Func<Vector3,bool> workMask=null,int surfaceCell=-1)
+        {
+            var spec=Spec(m);float active=Mathf.Min(duration,m.battery*3600/spec.workKW),removed=0;
+            var volume=game.state.volume;volume.heatingPlayer=operatorAccount?.id??m.owner;
+            for(int i=0;i<3;i++)removed+=volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),range,spec.beamRadius,spec.workPower*active/3,game.state.secondRegion,game.HeatObstacle,workMask);
+            if(removed<=0&&surfaceCell>=0&&workMask!=null&&volume.Get(surfaceCell).Total>0&&volume.NodeDensity(surfaceCell)<.5f)
+            {
+                // A thin natural cap can remain below the surface tracer's density threshold.
+                // Apply the same thermal effort to that exposed top cell only if the ray reaches it.
+                var point=VolumeWorld.Center(surfaceCell);
+                var origin=Muzzle(m);
+                var offset=point-origin;
+                float distance=offset.magnitude;
+                if(distance>.1f&&distance<=range&&workMask(point))
+                {
+                    var direction=offset/distance;
+                    if((game.HeatObstacle==null||game.HeatObstacle(origin,direction,distance)>=distance-.08f)&&
+                       !volume.Trace(origin,direction,Mathf.Max(0,distance-.65f),out _,out _))
+                        removed=volume.MeltCell(surfaceCell,spec.workPower*active);
+                }
+            }
+            float used=spec.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/duration;State.spentEnergy+=used;
+            if(operatorAccount!=null)operatorAccount.meltedVolume+=removed;
+            return removed;
         }
         public static Vector3 ThermalVehicleImpact(VolumeWorld volume,Vector3 start,Vector3 direction,float range){if(volume.Trace(start,direction,range,out var hit,out _))return hit;var end=start+direction*range;float ground=IceLandscape.Bedrock(end.x,end.z);if(end.y<ground&&direction.y<-.001f)end=start+direction*Mathf.Max(0,(start.y-ground)/-direction.y);end.y=Mathf.Max(ground,end.y);return end;}
         void ThermalVehicleStation(MachineState station,float dt){station.consumedKW=station.generatedKW=0;var power=State.Find(station.plant);if(!station.on||power==null||!power.IsPlant||power.packed||!power.on){Status(station,MachineMode.Waiting,"Conecte a estação a uma usina ativa");return;}bool occupied=false,charging=false;

@@ -11,10 +11,11 @@ namespace MeltAntarctica.Tests
         {
             var g=new Expedition();AutomationDemo.Prepare(g);var a=g.state.automation;
             foreach(MachineKind kind in Enum.GetValues(typeof(MachineKind)))if(MachineState.Retired(kind))Assert.IsFalse(a.machines.Exists(m=>m.kind==kind),"Retired "+kind);else Assert.IsTrue(a.machines.Exists(m=>m.kind==kind&&!m.packed),"Missing "+kind);
-            Assert.AreEqual(2,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(3,a.machines.FindAll(m=>m.IsDrone).Count);Assert.IsTrue(a.machines.Exists(m=>m.kind==MachineKind.AdvancedThermalCannon&&m.autoMode&&m.hasArea));Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
+            Assert.AreEqual(2,a.machines.FindAll(m=>m.IsRobot).Count);Assert.AreEqual(3,a.machines.FindAll(m=>m.IsDrone).Count);Assert.IsTrue(a.machines.Exists(m=>m.IsAutomaticVehicle&&m.hasArea));Assert.IsTrue(a.machines.Exists(m=>m.IsManualVehicle&&!m.hasArea));Assert.AreEqual(2,a.machines.FindAll(m=>m.kind==MachineKind.Seller).Count);
             foreach(var m in a.machines){
                 if(m.kind==MachineKind.Belt)Assert.IsNotNull(g.Automation.Root(m),"Disconnected belt "+m.id);
-                if(m.IsRobot||m.IsWater||m.IsDroneStation||m.IsCannon)Assert.IsTrue(a.Find(m.plant).IsPlant);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
+                if(m.IsRobot||m.IsWater||m.IsDroneStation||m.IsVehicleDock)Assert.IsTrue(a.Find(m.plant)?.IsPlant==true);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
+                if(m.IsVehicle)Assert.IsTrue(a.Find(m.chargeStation)?.IsVehicleDock==true);
                 if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),7);
                 if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
             }
@@ -155,11 +156,11 @@ namespace MeltAntarctica.Tests
         [Test] public void FullNewFleetSurvivesSaveWithStateIntact()
         {
             var g=new Expedition();AutomationDemo.Prepare(g);g.Automation.Tick(5);var a=g.state.automation;
-            var cannon=a.machines.Find(m=>m.kind==MachineKind.AdvancedThermalCannon);cannon.priority=2;var drone=a.machines.Find(m=>m.IsDrone);
+            var cannon=a.machines.Find(m=>m.IsAutomaticVehicle);var drone=a.machines.Find(m=>m.IsDrone);
             string file=Path.Combine(Path.GetTempPath(),"MeltAutoTests",Guid.NewGuid()+".json");SaveStore.Write(file,g.state);var saved=SaveStore.Read(file);File.Delete(file);
             Assert.IsNotNull(saved);var b=saved.automation;b.Validate();Assert.AreEqual(a.machines.Count,b.machines.Count);
             foreach(var m in a.machines){var r=b.Find(m.id);Assert.AreEqual(m.kind,r.kind);Assert.AreEqual(m.position.x,r.position.x,1e-4);Assert.AreEqual(m.plant,r.plant);Assert.AreEqual(m.hasArea,r.hasArea);Assert.AreEqual(m.areaRadius,r.areaRadius,1e-4);Assert.AreEqual(m.battery,r.battery,1e-5);Assert.AreEqual(m.energy,r.energy,1e-5);Assert.AreEqual(m.stock,r.stock,1e-6);}
-            var c=b.Find(cannon.id);Assert.IsTrue(c.autoMode);Assert.AreEqual(2,c.priority);Assert.AreEqual(cannon.aimYaw,c.aimYaw,1e-4);Assert.AreEqual(0,c.operatorSlot);
+            var c=b.Find(cannon.id);Assert.IsTrue(c.IsAutomaticVehicle&&c.hasArea);Assert.AreEqual(cannon.area,c.area);Assert.AreEqual(cannon.chargeStation,c.chargeStation);Assert.AreEqual(cannon.aimYaw,c.aimYaw,1e-4);Assert.AreEqual(0,c.operatorSlot);
             Assert.AreEqual(drone.mode,b.Find(drone.id).mode);Assert.IsFalse(saved.infiniteEnergy);Assert.IsFalse(saved.infiniteMoney);
         }
         [Test] public void DroneFinishesAreaAndParksOnItsPad()

@@ -24,7 +24,7 @@ namespace MeltAntarctica
                 if(!ok)continue;float rise=prev-h0;float flat=Mathf.Abs(H(p-dir*6)-h0);if(flat>2.5f)continue;if(rise>bestRise){bestRise=rise;start=p-dir*6;heading=a*45;steepest=Mathf.Atan(maxStep/2)*Mathf.Rad2Deg;}}
             if(bestRise<6)throw new Exception("No steep slope found, best rise "+bestRise);
             start.y=H(start);
-            var ship=new MachineState{id=1,owner=0,kind=MachineKind.ThermalCannon,packed=false,on=true,position=start,yaw=heading,vehicleVersion=1,aimYaw=heading};ship.battery=g.Automation.Spec(ship).battery;data.machines.Add(ship);data.nextId=2;
+            var ship=new MachineState{id=1,owner=0,kind=MachineKind.AdvancedThermalCannon,packed=false,on=true,position=start,yaw=heading,vehicleVersion=1,aimYaw=heading};ship.battery=g.Automation.Spec(ship).battery;data.machines.Add(ship);data.nextId=2;
             w.position=ship.position+Quaternion.Euler(0,heading,0)*Vector3.right*3;
             RunFixture(g);panel="";Lock(false);yield return null;world.landscape.Sync(g.state,true);world.automation.Sync(g.state);Physics.SyncTransforms();yield return null;
             if(!g.Apply(0,new Command{kind="auto/operate",value=ship.id}))throw new Exception("Boarding refused: "+ship.message);

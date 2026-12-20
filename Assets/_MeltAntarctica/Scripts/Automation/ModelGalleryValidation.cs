@@ -7,7 +7,7 @@ namespace MeltAntarctica
 {
     public sealed partial class BetaGame
     {
-        static readonly MachineKind[] GalleryKinds={MachineKind.Breaker,MachineKind.AdvancedBreaker,MachineKind.Plant,MachineKind.AdvancedPlant,MachineKind.Belt,MachineKind.ThermalDrone,MachineKind.AdvancedThermalDrone,MachineKind.DroneStation,MachineKind.ThermalCannon,MachineKind.AdvancedThermalCannon,MachineKind.WaterMelter,MachineKind.Tank,MachineKind.Purifier,MachineKind.Seller,MachineKind.Splitter};
+        static readonly MachineKind[] GalleryKinds={MachineKind.Breaker,MachineKind.AdvancedBreaker,MachineKind.Plant,MachineKind.AdvancedPlant,MachineKind.Belt,MachineKind.ThermalDrone,MachineKind.AdvancedThermalDrone,MachineKind.DroneStation,MachineKind.AutomaticThermalVehicle,MachineKind.AdvancedThermalCannon,MachineKind.WaterMelter,MachineKind.Tank,MachineKind.Purifier,MachineKind.Seller,MachineKind.Splitter};
         static readonly string[] GalleryTools={"Soprador","Soprador industrial","Lanca termica","Maçarico","Lanca-chamas"};
         // Photographs every machine, robot and hand tool on the snow from a three-quarter view, so the look can be
         // compared before and after an art change. Fails if a model is missing or has no visible surface.

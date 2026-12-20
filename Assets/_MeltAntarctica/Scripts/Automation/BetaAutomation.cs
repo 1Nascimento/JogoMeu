@@ -9,7 +9,7 @@ namespace MeltAntarctica
         int shopPage,placementId,areaMachineId,autoSelected,selectedPlant,selectedBelt,previewConnection,previewBend;float previewYaw,markRadius=4,nextManual;
         GameObject placementGhost;Material ghostMaterial;LineRenderer markRing;AutomationEngine previewEngine;Vector2 autoScroll;Vector3 previewPosition;bool previewValid;string placementReason="";
         bool automationDiagnostic;float nextCannonAim;
-        MachineState OperatedCannon(){var data=session?.snapshot?.automation;if(data==null)return null;foreach(var m in data.machines)if(m.IsCannon&&!m.packed&&m.operatorSlot==session.localId+1)return m;return null;}
+        MachineState OperatedCannon(){var data=session?.snapshot?.automation;if(data==null)return null;foreach(var m in data.machines)if(m.IsManualVehicle&&!m.packed&&m.operatorSlot==session.localId+1)return m;return null;}
         // Manual cannon control: the barrel converges on the point under the crosshair. Returns true while operating,
         // so the hand tool stays idle.
         bool CannonInput(bool fire)=>ThermalVehicleInput(fire);
@@ -53,8 +53,8 @@ namespace MeltAntarctica
         {
             if(Me==null||panel!="")return;
             if(AutomationBusy){Box(new Rect(405,595,835,105),new Color(.025f,.065f,.1f,.96f));Label(425,607,795,placementReason);Label(425,655,795,placementId!=0?"Clique: confirmar · Q: girar · roda do mouse: curva da esteira · Esc: cancelar":"Clique: marcar área · roda do mouse: ajustar raio · Esc: cancelar",small);}
-            else if(OperatedCannon() is MachineState gun){Box(new Rect(405,600,835,90),new Color(.12f,.05f,.1f,.94f));Label(425,610,795,"DIRIGÍVEL #"+gun.id+" · "+gun.message);Label(425,650,795,"WASD · Espaço/Ctrl · Q/E · H estabilizar · R atracar · G sair · "+gun.consumedKW.ToString("F0")+" kW",small);}
-            else {var actor=AimedMachine();if(actor!=null){var m=session.snapshot.automation?.Find(actor.id);if(m!=null){Box(new Rect(430,560,610,60),new Color(.025f,.065f,.1f,.92f));Label(445,572,580,(m.IsCannon?"[G] operar  [E] ":"[E] ")+m.message+"  ·  #"+m.id,small);}}
+            else if(OperatedCannon() is MachineState gun){Box(new Rect(405,600,835,90),new Color(.12f,.05f,.1f,.94f));Label(425,610,795,"CARRO TÉRMICO #"+gun.id+" · "+gun.message);Label(425,650,795,"WASD dirigir · Espaço/H frear · R recarga · G sair · "+gun.consumedKW.ToString("F0")+" kW",small);}
+            else {var actor=AimedMachine();if(actor!=null){var m=session.snapshot.automation?.Find(actor.id);if(m!=null){Box(new Rect(430,560,610,60),new Color(.025f,.065f,.1f,.92f));Label(445,572,580,(m.IsManualVehicle?"[G] operar  [E] ":"[E] ")+m.message+"  ·  #"+m.id,small);}}
                 int starved=0;var all=session.snapshot.automation;if(all!=null)foreach(var n in all.machines)if(!n.packed&&n.on&&(n.mode==MachineMode.NoEnergy||(n.message??"").StartsWith("Energia reservada")||(n.message??"").StartsWith("Sem energia")||(n.message??"").StartsWith("Aguardando energia")))starved++;
                 if(starved>0){Box(new Rect(420,640,560,40),new Color(.35f,.12f,.04f,.92f));Label(435,648,540,"ENERGIA INSUFICIENTE · "+starved+" máquina(s) aguardando · B para prioridades",small);}
                 Label(420,688,820,Me.exosuit>0?"B · gestão glacial   |   EXO · fogo térmico nas duas palmas":"B · gestão glacial   |   F · coletar gelo à mão   |   gelo transportado: "+Me.iceCargo.ToString("F2")+" m³",small);
@@ -66,7 +66,7 @@ namespace MeltAntarctica
             var data=session?.snapshot?.automation;if(data==null||Me==null)return;var worker=Me;
             if(panel=="autoshop"){
                 Label(420,126,600,"AUTOMAÇÃO GLACIAL",heading);bool here=CentralLayout.CanUse(worker.position,CentralStation.Shop);
-                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,19,20,21}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*112;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);if(i==19||i==20)Label(x+76,y+24,275,"Dirigível · pilotagem manual",small);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
+                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,20,22,21}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*112;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);if(i==(int)MachineKind.AdvancedThermalCannon)Label(x+76,y+24,275,"Carro térmico · pilotagem manual",small);if(i==(int)MachineKind.AutomaticThermalVehicle)Label(x+76,y+24,275,"Carro térmico · área pelo mapa",small);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
                 if(Button(420,540,350,"Pagina anterior"))shopPage=(shopPage+5)%6;if(Button(800,540,350,"Proxima pagina"))shopPage=(shopPage+1)%6; Label(420,575,710,here?"Compra vira item no inventário. Posicione sobre rocha firme; não há energia ou gelo infinitos.":"Compre no balcão de equipamentos dentro da central.",small);
                 if(Button(420,620,730,"Inventário e operação da rede glacial"))panel="automation";return;
             }
@@ -110,13 +110,19 @@ namespace MeltAntarctica
                     if(Button(930,510,230,"Marcar limpeza"))OpenAutomationMap(machine.id,true);
                     Label(705,558,450,"Voa sobre o relevo e derrete de cima para baixo. Gera dinheiro e progresso, não gelo.",small);
                 }
-                if(machine.IsVehicle){
+                if(machine.IsAutomaticVehicle){
+                    var docks=data.machines.FindAll(m=>m.IsVehicleDock&&!m.packed);
+                    if(Button(705,416,450,"Estação de recarga: #"+machine.chargeStation))session.Send(new Command{kind="auto/vehicleLink",value=machine.id,target=Cycle(machine.chargeStation,docks)});
+                    if(Button(705,461,450,"Marcar área de degelo no mapa · M"))OpenAutomationMap(machine.id,true);
+                    Label(705,520,450,"Bateria: "+machine.battery.ToString("F2")+" / "+s.battery+" kWh\nTrabalha por camadas, a partir da rocha exposta.",small);
+                }
+                if(machine.IsManualVehicle){
                     var docks=data.machines.FindAll(m=>m.IsVehicleDock&&!m.packed);
                     if(Button(705,416,450,"Estação de atracação: #"+machine.chargeStation))session.Send(new Command{kind="auto/vehicleLink",value=machine.id,target=Cycle(machine.chargeStation,docks)});
                     GUI.enabled=near||machine.operatorSlot==worker.id+1;if(Button(705,461,450,machine.operatorSlot==worker.id+1?"Desembarcar · G":machine.operatorSlot>0?"Cabine ocupada":"Embarcar na cabine · G")){session.Send(new Command{kind="auto/operate",value=machine.id});panel="";Lock(true);}GUI.enabled=owner;
-                    Label(705,520,450,"Bateria própria: "+machine.battery.ToString("F2")+" / "+s.battery+" kWh\nWASD deslocar · Espaço subir · Ctrl descer · Q/E girar\nMouse mirar/disparar · H estabilizar · R atracar/soltar",small);
+                    Label(705,520,450,"Bateria própria: "+machine.battery.ToString("F2")+" / "+s.battery+" kWh\nWASD dirigir · mouse mirar/disparar\nR conectar/soltar recarga · G sair",small);
                 }
-                if(machine.IsVehicleDock){var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);if(Button(705,416,450,"Energia da usina: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});Label(705,470,450,"Um berço para dirigível básico ou avançado.\nRecarga física: "+s.chargeKW+" kW, limitada pela usina.\nAlinhe o dirigível e pressione R para atracar.",small);}
+                if(machine.IsVehicleDock){var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);if(Button(705,416,450,"Energia da usina: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});Label(705,470,450,"Uma vaga para carro térmico.\nRecarga física: "+s.chargeKW+" kW, limitada pela usina.\nNo carro manual, alinhe e pressione R para conectar.",small);}
                 if(machine.IsDroneStation){
                     var power=data.machines.FindAll(m=>m.IsPlant&&!m.packed);
                     if(Button(705,416,450,"Energia da usina: #"+machine.plant))session.Send(new Command{kind="auto/power",value=machine.id,target=Cycle(machine.plant,power)});

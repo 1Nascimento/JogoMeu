@@ -2,7 +2,9 @@
 
 Para abrir e editar em outro computador, consulte [o guia de instalação](Docs/OPEN_ON_ANOTHER_PC.md). O repositório contém o projeto Unity; a build Windows e o pacote completo de transferência ficam nos downloads de Releases.
 
-Automação glacial integrada: duas usinas, quebradores básico e avançado, esteiras modulares, drones térmicos com estações de recarga e canhões térmicos (básico manual, avançado manual ou automático). A extração mecânica retira gelo real para energia. Drones e canhões derretem o terreno e rendem dinheiro e progresso pelos relatórios, nunca gelo ou água. As áreas de trabalho são marcadas no mapa (M), cada máquina com um raio máximo, e a energia segue prioridades configuráveis (alta, média, baixa) no painel B. Canhões são operados com G. Máquinas, baterias, filas, estoque e lotes em trânsito persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
+As usinas abastecem os quebradores, os drones térmicos e as estações de recarga de veículos. A extração mecânica fornece gelo para energia. Drones e carros térmicos geram volume de degelo a relatar. As áreas de trabalho são marcadas no mapa com **M**, e as prioridades de energia ficam no painel **B**. Máquinas, baterias, tarefas e estoques persistem no save e são controlados pelo host. [Instruções, configuração e capturas](Docs/Automation/README.md).
+
+O carro térmico avançado manual continua disponível com **G**. Para usar o automático, compre-o no catálogo de automação, posicione-o sobre rocha exposta e marque a área pelo mapa. Ele mantém a base da montanha enquanto trabalha na camada superior e avança quando a rocha comporta todo o veículo. Se a bateria cair, ele pode voltar a uma estação de recarga associada. O carro básico foi retirado, e partidas antigas recebem o reembolso ao carregar.
 
 A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial alimentado por gelo, venda, quebradores, drones, estações e canhões. Na demonstração, F4 alterna entre energia infinita e a energia real das usinas. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
 
@@ -40,7 +42,7 @@ WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; 
 
 ## Cooperativo e saves
 
-Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam da versão 0.6 / protocolo 10. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. Mundo e perfil do host persistem; convidados continuam temporários, sem recuperação de identidade. O host encerra a sessão ao sair.
+Host + três convidados, TCP 28787, IP numérico (127.0.0.1 no mesmo PC). Todos precisam de uma build com o protocolo 13. A autoridade decide calor, queda, extração, máquinas, energia, compras e relatórios. Não há relay, voz ou Steam. O mundo e o perfil do host persistem, e os convidados continuam temporários. O host encerra a sessão ao sair.
 
 Saves 1–4 são convertidos para 5 com saldo, equipamentos e progresso preservados. Backup anterior é mantido. A continuação salva campo volumétrico, material restante, fragmentos, máquinas, vínculos e material em trânsito. Automação é um campo opcional do schema 5. O nome expedition-v1.json permanece para localizar o save existente. Uma nova expedição só substitui o save quando houver salvamento.
 

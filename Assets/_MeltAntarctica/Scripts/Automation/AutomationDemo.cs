@@ -99,14 +99,16 @@ namespace MeltAntarctica
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
             Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
             Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
-            // Piloted vehicles replace the two former stationary cannons.
-            var westMooring=Add(MachineKind.VehicleDock,Floor(-27,24));westMooring.plant=basic.id;
+            // The automatic vehicle starts with a work area beyond the cleared yard.
+            var westMooring=Add(MachineKind.VehicleDock,Floor(-27,16));westMooring.plant=basic.id;
             var eastMooring=Add(MachineKind.VehicleDock,Floor(0,25));eastMooring.plant=advanced.id;
-            foreach(var pair in new[]{(MachineKind.ThermalCannon,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
+            foreach(var pair in new[]{(MachineKind.AutomaticThermalVehicle,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
 
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
+            var automatic=state.machines.Find(m=>m.IsAutomaticVehicle);
+            game.Apply(worker.id,new Command{kind="auto/area",value=automatic.id,position=Floor(-23,36),radius=7});
             game.InfiniteMoney=true;game.InfiniteEnergy=true;game.DemoUnlimitedEquipment=true;state.Validate();
         }
     }
