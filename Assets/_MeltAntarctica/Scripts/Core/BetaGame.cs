@@ -23,7 +23,7 @@ namespace MeltAntarctica
         PersonalSettings settings=new PersonalSettings();
         string panel="main",address="127.0.0.1",notice="",savePath,settingsPath;
         float yaw,pitch,vertical,nextInput,nextSave,notifyUntil,stepAt; int displayedTool=-1,lastDiscoveries; bool wasUnlocked;
-        GUIStyle heading,bodyStyle,small,button,title,demoHeading; Texture2D pixel; float smokeEnd; bool smoke; int smokeMaxPlayers;
+        GUIStyle heading,bodyStyle,small,button; Texture2D pixel; float smokeEnd; bool smoke; int smokeMaxPlayers;
         int aimedCell=-1;float aimedRemaining;bool aimedGround;
         readonly ToolSpec[] fallbackTools=EquipmentCatalog.Defaults();
         EquipmentRig rig;AudioClip[,] footsteps;int stepSequence,lastReports;bool captureUsing;
@@ -108,7 +108,7 @@ namespace MeltAntarctica
         {
             string directory=Path.Combine(Application.dataPath,"../../TestResults");Directory.CreateDirectory(directory);
             yield return new WaitForSeconds(1);StartGame(false,false);smokeEnd=float.MaxValue;panel="capture";Lock(false);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);
-            view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-55,13,42));CaptureWorldFrame(Path.Combine(directory,"volume-mountains.png"));
+            view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-60,30,214));CaptureWorldFrame(Path.Combine(directory,"volume-mountains.png"));
             StopGame();yield return null;
             var game=VolumeFixture();var v=game.state.volume;
             for(int z=18;z<=30;z++)for(int y=0;y<=11;y++)for(int x=90;x<=100;x++)v.Set(VolumeWorld.Id(x,y,z),y>=10?new FrozenMass(0,1):new FrozenMass(1,0),false);
@@ -147,7 +147,7 @@ namespace MeltAntarctica
             }
             world.landscape.Sync(game.state,true);yield return null;CaptureWorldFrame(Path.Combine(directory,"terrain-close.png"));
             view.transform.position=new Vector3(4,oldHeight+1.7f,14);view.transform.LookAt(new Vector3(0,oldHeight-.35f,20));CaptureWorldFrame(Path.Combine(directory,"terrain-distance.png"));
-            view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-55,13,42));CaptureWorldFrame(Path.Combine(directory,"mountains.png"));
+            view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-60,30,214));CaptureWorldFrame(Path.Combine(directory,"mountains.png"));
             Debug.Log("FROZEN_SURFACE_REVEAL snowRemoved="+snowRemoved+" coreBefore="+iceBefore+" coreAfter="+iceAfter+" resistance="+v.rules.snowResistance+"/"+v.rules.iceResistance);
             StopGame();yield return null;game=VolumeFixture();v=game.state.volume;
             // A controlled cross-section plus tunnel: white cap and blue walls share lighting.
@@ -247,7 +247,11 @@ namespace MeltAntarctica
                 if(Time.realtimeSinceStartup>smokeEnd) {Debug.Log("SMOKE_RESULT maxPlayers="+smokeMaxPlayers+" local="+session.localId+" ice="+session.snapshot.ice.Length);Application.Quit(smokeMaxPlayers>=2?0:2);}
             }
             if(!exoSpectator&&!(smoke&&(panel=="capture"||automationDiagnostic))&&Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame) {if(panel=="automationmap")CloseAutomationMap();else if(AutomationBusy)CancelAutomationPlacement();else{panel=panel==""?"pause":"";Lock(panel=="");}}
-            if(!exoSpectator&&!(smoke&&(panel=="capture"||automationDiagnostic))&&!AutomationBusy&&Keyboard.current!=null&&Keyboard.current.tabKey.wasPressedThisFrame) {panel=panel==""?"collection":"";Lock(panel=="");}
+            if(!exoSpectator&&!(smoke&&(panel=="capture"||automationDiagnostic))&&!AutomationBusy&&Keyboard.current!=null&&Keyboard.current.tabKey.wasPressedThisFrame)
+            {
+                if(panel=="fieldinventory"){panel="";Lock(true);}
+                else if(panel==""&&OperatedCannon()==null)OpenFieldInventory();
+            }
             bool active=panel==""&&!exoLiveRunning&&!exoSpectator;
             ExosuitInput(me,active&&OperatedCannon()==null);
             if(active&&OperatedCannon()==null&&body.enabled)Move(me);
@@ -261,7 +265,12 @@ namespace MeltAntarctica
             }
             if(active&&Keyboard.current!=null&&OperatedCannon()==null) {
                 if(!AutomationBusy&&Keyboard.current.eKey.wasPressedThisFrame) {var station=CentralLayout.Nearby(body.transform.position);if(station!=CentralStation.None){panel=PanelFor(station);PlayClick();Lock(false);}else OpenAutomationAtAim();}
-                for(int i=0;i<5;i++)if(Keyboard.current[(Key)((int)Key.Digit1+i)].wasPressedThisFrame){if(me.exosuit>0)session.Send(new Command{kind="exo/equip",value=0});session.Send(new Command{kind="equip",value=i});}
+            }
+            if(!AutomationBusy&&!exoSpectator&&Keyboard.current!=null&&OperatedCannon()==null&&
+                (active&&panel==""||panel=="fieldinventory"))
+            {
+                if(Keyboard.current.digit1Key.wasPressedThisFrame)session.Send(new Command{kind="field/select",value=0});
+                else if(Keyboard.current.digit2Key.wasPressedThisFrame)session.Send(new Command{kind="field/select",value=1});
             }
             if(displayedTool!=me.tool)BuildTool(me.tool);
             wind.volume=.1f*settings.ambient;
@@ -328,7 +337,7 @@ namespace MeltAntarctica
         void StopGame() {pilotVehicle=0;ReleaseAutomationMap();CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
         static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":s==CentralStation.Upgrades?"upgrades":s==CentralStation.Sales?"sales":s==CentralStation.Reports?"report":s==CentralStation.Collection?"collection":s==CentralStation.Progress?"progress":"energy";
         void OnApplicationQuit() {if(!smoke)Save();session?.Dispose();}
-        void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
+        void OnDestroy() {if(menuShade!=null)Destroy(menuShade);ReleaseAutomationMap();session?.Dispose();Lock(false);}
         void ApplySettings()
         {
             AudioListener.volume=settings.master;QualitySettings.SetQualityLevel(Mathf.Min(settings.quality,QualitySettings.names.Length-1));RenderQuality.Apply(settings.quality);QualitySettings.vSyncCount=settings.vsync?1:0;Application.targetFrameRate=settings.fps<=0?-1:settings.fps;
@@ -338,62 +347,36 @@ namespace MeltAntarctica
         {
             if(pixel!=null)return;pixel=Texture2D.whiteTexture;
             bodyStyle=new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true,normal={textColor=new Color(.82f,.91f,.96f)}};
-            small=new GUIStyle(bodyStyle){fontSize=13};heading=new GUIStyle(bodyStyle){fontSize=26,fontStyle=FontStyle.Bold};title=new GUIStyle(heading){fontSize=58};demoHeading=new GUIStyle(heading){fontSize=22};
+            small=new GUIStyle(bodyStyle){fontSize=13};heading=new GUIStyle(bodyStyle){fontSize=26,fontStyle=FontStyle.Bold};
             button=new GUIStyle(GUI.skin.button){fontSize=17,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(18,12,7,7)};
         }
         void Box(Rect r,Color color) {GUI.color=color;GUI.DrawTexture(r,pixel);GUI.color=Color.white;}
-        void Label(float x,float y,float w,string text,GUIStyle style=null) {GUI.Label(new Rect(x,y,w,style==title?160:style==heading?65:300),text,style??bodyStyle);}
+        void Label(float x,float y,float w,string text,GUIStyle style=null) {GUI.Label(new Rect(x,y,w,style==heading?65:300),text,style??bodyStyle);}
         bool Button(float x,float y,float w,string text) {bool pressed=GUI.Button(new Rect(x,y,w,39),text,button)&&!exoSpectator;if(pressed)PlayClick();return pressed;}
         void Bar(float x,float y,float w,float value,Color color) {Box(new Rect(x,y,w,5),new Color(.12f,.23f,.3f));Box(new Rect(x,y,w*Mathf.Clamp01(value),5),color);}
         void OnGUI()
         {
             if(automationDiagnostic&&panel=="capture")return;
-            Styles();GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1280f,Screen.height/720f,1));
-            if(exoSpectator){DrawExosuitSpectator();return;}
-            if(panel=="automationmap"){DrawAutomationMap();return;}
-            Color orange=new Color(1,.4f,.15f),aqua=new Color(.27f,.9f,.89f);
+            Styles();
+            if(exoSpectator||panel=="automationmap")
+            {
+                GUI.matrix=Matrix4x4.Scale(new Vector3(Screen.width/1280f,Screen.height/720f,1));
+                if(exoSpectator)DrawExosuitSpectator();else DrawAutomationMap();
+                return;
+            }
+            var scale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
+            if(session==null)Box(new Rect(0,0,Screen.width,Screen.height),Ink);
+            GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*scale)/2,(Screen.height-720*scale)/2,0),
+                Quaternion.identity,new Vector3(scale,scale,1));
+            PrepareFieldInterface();
             if(exoTestStatus!=null){Box(new Rect(400,24,490,110),new Color(.025f,.065f,.1f,.96f));GUI.Label(new Rect(414,34,460,92),exoTestStatus,small);}
-            if(session==null) {
-                Box(new Rect(0,0,1280,720),new Color(.035f,.075f,.12f));
-                for(int i=0;i<16;i++)Box(new Rect(780+i*26,230+Mathf.Sin(i*.5f)*90,18,490),new Color(.07f+i*.002f,.19f+i*.004f,.27f+i*.006f));
-                Label(68,48,650,"OPERAÇÃO DEGELO  /  2087",small);Label(64,125,800,"MELT\nANTARCTICA",title);
-                Label(69,282,590,Text("O fim do mundo começa com um secador.","The end of the world starts with a hair dryer."));
-                Label(70,666,1000,Text("BETA DE DESENVOLVIMENTO  •  1–4 OPERADORES  •  FICÇÃO CLIMÁTICA","DEVELOPMENT BETA  •  1–4 WORKERS  •  CLIMATE FICTION"),small);
-            }
+            if(session==null)DrawExpeditionMenuBackdrop();
             var me=Me;
-            if(me!=null) {
-                Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,(session.snapshot.infiniteMoney?"∞  ":"$ ")+me.money+"   /   "+Text("CARGA ","CARGO ")+me.cargo,heading);
-                var tools=catalog==null?fallbackTools:catalog.tools;
-                var aircraft=OperatedCannon();Label(42,100,310,aircraft!=null?session.snapshot.automation.rules.specs[(int)aircraft.kind].title:me.exosuit>0?ExosuitRules.Spec(me.exosuit).name:(settings.english?tools[me.tool].en:tools[me.tool].pt));Bar(42,140,300,aircraft!=null?aircraft.battery/session.snapshot.automation.rules.specs[(int)aircraft.kind].battery:me.exosuit>0?me.exoEnergy/ExosuitRules.Spec(me.exosuit).capacity:me.energy/(100+me.Level(4)*25),aqua);
-                if(aircraft!=null)GUI.Label(new Rect(42,123,320,18),aircraft.battery.ToString("F2")+" kWh · "+aircraft.driveVelocity.magnitude.ToString("F1")+" m/s · "+aircraft.position.y.ToString("F1")+" m",small);
-                if(me.exosuit>0)GUI.Label(new Rect(42,123,320,18),Text("Bateria ","Battery ")+me.exoEnergy.ToString("F0")+" / "+ExosuitRules.Spec(me.exosuit).capacity+Text(" · fogo duplo"," · dual palm fire"),small);
-                Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ aguardando relatório"," m³ awaiting report"),small);
-                float p0=Progress(0),p1=Progress(1);
-                Box(new Rect(916,24,340,136),new Color(.025f,.065f,.1f,.92f));Label(934,34,305,Text("COSTA AURORA","AURORA COAST")+"   "+(p0*100).ToString("F1")+"%",small);Bar(934,64,300,p0,aqua);
-                Label(934,78,305,Text("ESTAÇÃO 02","STATION 02")+"   "+(p1*100).ToString("F1")+"%",small);Bar(934,108,300,p1,orange);Label(934,123,310,Text("Expedição ","Expedition ")+((p0+p1)*50).ToString("F1")+"% · "+session.snapshot.players.Length+"/4",small);
-                if(panel=="") {
-                    Box(new Rect(638,352,4,16),Color.white);Box(new Rect(632,358,16,4),Color.white);
-                    if(aimedCell>=0&&aimedGround)Label(520,397,260,Text("ÁREA LIMPA · terreno exposto","CLEARED · exposed ground"),small);
-                    Label(30,664,1200,me.exosuit>0?Text("EXO · segure o mouse: fogo nas duas mãos · segure Espaço: propulsores · R recarregar · 6/7 trocar · X guardar","EXO · hold mouse: fire from both hands · hold Space: thrust · R recharge · 6/7 switch · X store"):Text("WASD mover · Shift correr · Espaço pular · Mouse aquecer · R recarregar · 1–5 ferramentas · Tab coleção · Esc menu","WASD move · Shift sprint · Space jump · Mouse heat · R recharge · 1–5 tools · Tab collection · Esc menu"),small);
-                    var near=CentralLayout.Nearby(body.transform.position);if(near!=CentralStation.None)Label(350,550,800,"[E]  "+CentralLayout.Title(near,settings.english),heading);
-                }
-                int row=0;foreach(var w in session.snapshot.players)if(w.id!=session.localId)Label(32,180+row++*28,330,"● "+Text("Operador ","Worker ")+(w.id+1),small);
-            }
-            if(panel=="main") {
-                Box(new Rect(470,355,385,185),new Color(.05f,.14f,.19f,1));
-                GUI.Label(new Rect(490,369,345,58),Text("MUNDO DE\nDEMONSTRAÇÃO","DEMO WORLD"),demoHeading);
-                GUI.Label(new Rect(490,433,345,36),Text("Todas as maquinas e robos ja montados. Sua partida normal fica intacta.","All machines and robots prebuilt. Your normal save stays untouched."),small);
-                if(Button(490,481,345,Text("Entrar na demonstracao","Enter demonstration")))StartAutomationDemo();
-                if(Button(70,360,370,Text("Iniciar expedição solo","Start solo expedition")))StartGame(false,false);
-                if(Button(70,405,370,Text("Continuar expedição salva","Continue saved expedition")))StartGame(false,true);
-                if(Button(70,450,370,Text("Criar sala LAN / IP","Host LAN / IP session")))StartGame(true,false);
-                if(Button(70,495,370,Text("Entrar em sala","Join session")))panel="join";
-                if(Button(70,540,180,Text("Configurações","Settings")))panel="settings";
-                if(Button(260,540,180,Text("Créditos","Credits")))panel="credits";
-                if(Button(70,585,370,Text("Sair","Quit")))Application.Quit();
-            }
-            else if(panel!="") {
-                Box(new Rect(390,90,830,(panel=="automation"||panel=="autoshop")?620:550),new Color(.025f,.055f,.085f,.98f));
+            if(me!=null&&body!=null&&panel=="")DrawFieldHud(me);
+            if(panel=="main")DrawExpeditionMenu();
+            else if(panel=="fieldinventory"&&me!=null&&body!=null)DrawFieldInventory(me);
+            else if(panel!=""&&panel!="capture") {
+                FieldFrame(new Rect(390,90,830,(panel=="automation"||panel=="autoshop")?620:550),PanelInk);
                 if(Button(1110,102,90,"×")) {panel=session==null?"main":"";Lock(session!=null);}
                 if(panel=="join") {
                     Label(420,135,650,Text("CONEXÃO DIRETA / LAN","DIRECT CONNECTION / LAN"),heading);Label(420,210,680,Text("Endereço IP do host · porta TCP 28787 · até 4 jogadores","Host IP address · TCP port 28787 · up to 4 players"));address=GUI.TextField(new Rect(420,270,500,40),address,64);
@@ -431,7 +414,14 @@ namespace MeltAntarctica
                 var t=tools[i];int y=190+i*75;bool owned=(w.owned&(1<<i))!=0;
                 Label(420,y,470,(i+1)+" / "+(settings.english?t.en:t.pt),heading);
                 Label(420,y+35,500,t.power+"× · "+Text("alcance ","reach ")+t.range+" m · "+Text("raio ","radius ")+t.radius.ToString("F2")+" m",small);
-                GUI.enabled=owned||here;if(Button(950,y,210,owned?Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
+                bool carried=FieldLoadout.Contains(w,FieldLoadout.ToolItem(i));
+                GUI.enabled=owned||here;
+                if(Button(950,y,210,carried?Text("Equipar","Equip"):owned?Text("Abrir mochila","Open backpack"):"$ "+t.price))
+                {
+                    if(owned&&!carried)OpenFieldInventory();
+                    else session.Send(new Command{kind=owned?"equip":"buy",value=i});
+                }
+                GUI.enabled=true;
             }
             if(panel=="upgrades") {
                 string[] labels=settings.english?new[]{"Power +35%","Range +1.5m","Area radius +22%","Efficiency +30%","Capacity +25","Recharge +25%"}:new[]{"Potência +35%","Alcance +1,5m","Raio de limpeza +22%","Eficiência +30%","Capacidade +25","Recarga +25%"};

@@ -14,7 +14,7 @@ namespace MeltAntarctica
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
             // The steepest face with pure snow on top, looking from the low side (-x).
-            int bx=-1,bz=-1,best=0;for(int z=34;z<90;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            int bx=-1,bz=-1,best=0;for(int z=150;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
             if(bx<0)throw new Exception("No steep snowy face found");int top=Top(bx,bz);
             Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-14,4,-6);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"slope-before.png"));
@@ -38,7 +38,7 @@ namespace MeltAntarctica
             var g=session.authority;var v=g.state.volume;v.snowSliding=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics/frames");if(Directory.Exists(directory))Directory.Delete(directory,true);Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
-            int bx=-1,bz=-1,best=0;for(int z=34;z<90;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            int bx=-1,bz=-1,best=0;for(int z=150;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
             int top=Top(bx,bz);Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-12,3,-7);view.transform.position=eye;view.transform.LookAt(look);
             int lowest=Mathf.Max(0,top-best+1);var origin=Cell(bx-4,lowest+1,bz);

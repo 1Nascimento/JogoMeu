@@ -3,7 +3,7 @@ namespace MeltAntarctica
 {
     public static class IceLandscape
     {
-        public const int Columns=64,LegacyRows=64,Rows=128,CoastRows=32,Count=Columns*Rows;
+        public const int Columns=64,LegacyRows=64,Rows=88,CoastRows=32,Count=Columns*Rows;
         public const float MinX=-96,MaxX=96,Front=-6,Border=90,Width=3,LegacyBack=Front+LegacyRows*Width,Back=Front+Rows*Width;
         public const int FineColumns=Columns*8,FineRows=Rows*8,FineCount=FineColumns*FineRows;
         public const float FineWidth=(MaxX-MinX)/FineColumns;
@@ -43,14 +43,27 @@ namespace MeltAntarctica
         public static float Bedrock(float x,float z)=>.16f+.11f*Mathf.Sin(x*.09f)*Mathf.Sin(z*.12f);
         public static float Peak(float x,float z,float px,float pz,float sx,float sz,float h)
         {float dx=(x-px)/sx,dz=(z-pz)/sz;return h*Mathf.Exp(-(dx*dx+dz*dz));}
+        // A peak of radius (rx,rz) turned by `angle` degrees; `shape` below 1 gives a rounded massif, above 1 a sharp horn.
+        public static float Mount(float x,float z,float px,float pz,float rx,float rz,float angle,float h,float shape)
+        {
+            float a=angle*Mathf.Deg2Rad,c=Mathf.Cos(a),s=Mathf.Sin(a),u=((x-px)*c+(z-pz)*s)/rx,w=(-(x-px)*s+(z-pz)*c)/rz;
+            float d=Mathf.Sqrt(u*u+w*w);if(d>=1)return 0;float edge=Mathf.SmoothStep(0,1,Mathf.Min(1,(1-d)*4));return h*Mathf.Pow(1-d,shape)*edge;
+        }
+        // The terrain deepens with distance from the base: shallow snow on the coast, a growing ice
+        // sheet with low hills in the middle, and tall, distinct mountains at the back.
         public static float InitialDepth(float x,float z)
         {
-            float ridges=Peak(x,z,-62,39,21,34,25)+Peak(x,z,66,63,25,39,33)+Peak(x,z,-49,136,28,33,31)+Peak(x,z,64,155,25,37,28);
-            // Extend the interior without changing the original terrain or its snow slopes.
-            if(z>LegacyBack+1)ridges+=Mathf.SmoothStep(0,1,Mathf.InverseLerp(LegacyBack+1,LegacyBack+32,z))*(Peak(x,z,-55,248,25,39,29)+Peak(x,z,49,288,29,43,34)+Peak(x,z,-39,345,35,30,31));
-            float fracture=.76f+.24f*Mathf.Abs(Mathf.Sin(x*.16f+z*.097f))+.14f*Mathf.Sin(z*.32f+x*.23f);
             float dunes=.5f*Mathf.Sin(z*.14f+x*.04f)+.3f*Mathf.Cos(x*.18f-z*.06f);
-            return Mathf.Max(.12f,(2.4f+ridges*fracture+dunes)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
+            float snow=.95f+.12f*dunes;
+            float sheet=Mathf.SmoothStep(0,1,Mathf.InverseLerp(50,175,z))*(9+1.6f*dunes+1.2f*Mathf.Sin(x*.05f+z*.03f));
+            float hills=Mathf.SmoothStep(0,1,Mathf.InverseLerp(85,120,z))*(Mount(x,z,-58,128,26,18,20,7,1.6f)+Mount(x,z,44,140,22,30,-35,9,1.4f)+Mount(x,z,-6,165,18,14,0,6,2f));
+            float peaks=Mathf.SmoothStep(0,1,Mathf.InverseLerp(165,190,z))*(
+                Mount(x,z,-60,214,40,32,15,40,.8f)+   // broad, rounded massif
+                Mount(x,z,58,222,26,26,0,46,1.25f)+   // sharp horn
+                Mount(x,z,-4,250,78,13,4,34,.9f)+     // long ridge closing the back
+                Mount(x,z,-26,182,16,12,30,16,1.5f)+Mount(x,z,30,178,14,20,-20,13,1.6f)+Mount(x,z,84,196,14,22,0,22,1.2f));
+            float crag=.8f+.2f*Mathf.Abs(Mathf.Sin(x*.16f+z*.097f))+.12f*Mathf.Sin(z*.32f+x*.23f);
+            return Mathf.Max(.12f,(snow+sheet+(hills+peaks)*crag)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
         }
         public static float SnowWall(float x,float z)
         {
@@ -64,7 +77,7 @@ namespace MeltAntarctica
         {
             float height=z<Front?.22f:InitialDepth(x,z)+Bedrock(x,z);
             float far=Mathf.Clamp01(Mathf.Max(Mathf.Abs(x)-111,z-(Back+17))/25);
-            float backdrop=Peak(x,z,-147,80,27,65,67)+Peak(x,z,145,117,32,65,76)+Peak(x,z,-25,Back+60,78,35,70)+Peak(x,z,-147,270,27,65,67)+Peak(x,z,145,307,32,65,76);
+            float backdrop=Peak(x,z,-147,80,27,65,67)+Peak(x,z,145,117,32,65,76)+Peak(x,z,-25,Back+60,78,35,70)+Peak(x,z,-147,200,27,65,67)+Peak(x,z,145,215,32,65,76);
             return Mathf.Max(height+backdrop*far,Bedrock(x,z)+SnowWall(x,z));
         }
         public static float Volume(IceState c)=>Width*Width*c.size;

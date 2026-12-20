@@ -38,7 +38,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void MeltingMovesTheSurfaceThroughACellContinuously()
         {
-            var v=new VolumeWorld();int id=VolumeWorld.Id(40,4,40);var m=v.Get(id);Assert.Greater(m.ice,0);Assert.Greater(v.NodeDensity(id),.5f);
+            var v=new VolumeWorld();int id=VolumeWorld.Id(36,4,220);var m=v.Get(id);Assert.Greater(m.ice,0);Assert.Greater(v.NodeDensity(id),.5f);
             float last=v.NodeDensity(id);foreach(float left in new[]{.9f,.75f,.6f,.5f,.4f}){float d=v.NodeDensity(id,new FrozenMass(m.ice*left,0));Assert.LessOrEqual(d,last+1e-6f,"Density falls as mass is removed");Assert.Less(last-d,.2f,"No sudden jump");last=d;}
             Assert.Greater(v.NodeDensity(id,new FrozenMass(m.ice*.75f,0)),.5f,"A cell three quarters full is still solid");Assert.Less(v.NodeDensity(id,new FrozenMass(m.ice*.4f,0)),.5f,"A cell under half full is open");
             float melted=v.MeltCell(id,m.ice*.75f*24);Assert.AreEqual(0,v.Get(id).Total,1e-6,"What is left once a cell reads as air is cleared, not left as an invisible speck");Assert.AreEqual(m.ice,melted,1e-4);

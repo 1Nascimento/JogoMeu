@@ -22,7 +22,7 @@ namespace MeltAntarctica
             bool Pristine(int x,int z){for(int dz=-6;dz<=6;dz++)for(int dx=-6;dx<=6;dx++){int t=Top(x+dx,z+dz);if(t<0)return false;}return true;}
             // Flat: level snow over at least three metres of ice. Mountain: the steepest snowy face.
             int fx=-1,fz=-1,mx=-1,mz=-1,steepest=0;
-            for(int z=40;z<170;z+=3)for(int x=16;x<176;x+=3){
+            for(int z=40;z<VolumeWorld.NZ-8;z+=3)for(int x=16;x<176;x+=3){
                 if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z);if(t<6||!Pristine(x,z))continue;
                 if(v.Get(x,t,z).snow<.3f||v.Get(x,t-3,z).ice<.6f)continue;
                 int spread=0;for(int d=-4;d<=4;d+=4)spread=Mathf.Max(spread,Mathf.Max(Mathf.Abs(Top(x+d,z)-t),Mathf.Abs(Top(x,z+d)-t)));
@@ -90,7 +90,7 @@ namespace MeltAntarctica
             // A high, broad snowy summit: a ring and a 4 m slab are melted out under its top, leaving a cap of
             // ice and snow held by nothing, like a mountain top undercut from all sides.
             int px=-1,pz=-1,best=0;const int R=6,Gap=4;
-            for(int z=40;z<180;z+=4)for(int x=16;x<176;x+=4){if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z);if(t<=best)continue;bool broad=true;for(int dz=-R-1;dz<=R+1&&broad;dz+=R+1)for(int dx=-R-1;dx<=R+1;dx+=R+1)if(Top(x+dx,z+dz)<t-4){broad=false;break;}if(broad){best=t;px=x;pz=z;}}
+            for(int z=40;z<VolumeWorld.NZ-8;z+=4)for(int x=16;x<176;x+=4){if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z);if(t<=best)continue;bool broad=true;for(int dz=-R-1;dz<=R+1&&broad;dz+=R+1)for(int dx=-R-1;dx<=R+1;dx+=R+1)if(Top(x+dx,z+dz)<t-4){broad=false;break;}if(broad){best=t;px=x;pz=z;}}
             if(px<0)throw new Exception("No summit found");int cut=best-4-Gap;
             int topBefore=Top(px,pz);var look=VolumeWorld.Center(VolumeWorld.Id(px,cut+2,pz));var eye=look+new Vector3(-13,best-cut+4,-9);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;Shot();
@@ -119,7 +119,7 @@ namespace MeltAntarctica
             int frame=0;void Shot(){if(record)CaptureJpg(Path.Combine(frames,"f"+(frame++).ToString("000")+".jpg"),960,540);}
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
             // A steep face seen from its low side (-x).
-            int bx=-1,bz=-1,best=0;for(int z=40;z<170;z+=3)for(int x=16;x<176;x+=3){if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z),lo=Top(x-4,z);if(t<8||lo<0)continue;int d=t-lo;if(d>best&&d<12){best=d;bx=x;bz=z;}}
+            int bx=-1,bz=-1,best=0;for(int z=40;z<VolumeWorld.NZ-8;z+=3)for(int x=16;x<176;x+=3){if(x>=50&&x<=150&&z<=40)continue;int t=Top(x,z),lo=Top(x-4,z);if(t<8||lo<0)continue;int d=t-lo;if(d>best&&d<12){best=d;bx=x;bz=z;}}
             if(bx<0)throw new Exception("No wall found");
             var w=g.Player(0);int tool=g.tools.Length-1;int low=Top(bx-4,bz);
             var stand=VolumeWorld.Center(VolumeWorld.Id(bx-5,Mathf.Max(0,low),bz))+Vector3.up*.6f;var wall=VolumeWorld.Center(VolumeWorld.Id(bx,low+3,bz));

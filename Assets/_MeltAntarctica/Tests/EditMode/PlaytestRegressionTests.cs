@@ -20,7 +20,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void CoveredOriginalMountainSamplesDoNotAlternateToBareIce(){
             var v=new VolumeWorld();int samples=0,missing=0;string missingPoints="";
-            for(float z=32.25f;z<76;z+=2.7f)for(float x=30.25f;x<76;x+=2.7f){float depth=IceLandscape.InitialDepth(x,z);if(depth<2||depth>69)continue;float height=IceLandscape.Bedrock(x,z)+depth;float dx=IceLandscape.InitialDepth(x+.25f,z)-IceLandscape.InitialDepth(x-.25f,z),dz=IceLandscape.InitialDepth(x,z+.25f)-IceLandscape.InitialDepth(x,z-.25f);var normal=new Vector3(-dx*2,1,-dz*2).normalized;if(v.SurfaceSnowCoverage(new Vector3(x,height,z),normal)<.16f){missing++;missingPoints+=" "+new Vector3(x,height,z)+" normal="+normal;}samples++;}
+            for(float z=190.25f;z<236;z+=2.7f)for(float x=-83.75f;x<-38;x+=2.7f){float depth=IceLandscape.InitialDepth(x,z);if(depth<2||depth>69)continue;float height=IceLandscape.Bedrock(x,z)+depth;float dx=IceLandscape.InitialDepth(x+.25f,z)-IceLandscape.InitialDepth(x-.25f,z),dz=IceLandscape.InitialDepth(x,z+.25f)-IceLandscape.InitialDepth(x,z-.25f);var normal=new Vector3(-dx*2,1,-dz*2).normalized;if(v.SurfaceSnowCoverage(new Vector3(x,height,z),normal)<.16f){missing++;missingPoints+=" "+new Vector3(x,height,z)+" normal="+normal;}samples++;}
             Assert.Greater(samples,100);Assert.AreEqual(0,missing,"Unremoved snow must remain a continuous cover on the original mountain:"+missingPoints);
         }
     }

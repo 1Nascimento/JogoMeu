@@ -24,9 +24,23 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void MaterialSettledIntoInitialAirIsRenderedSolid()
         {
-            var v=new VolumeWorld{structuralCollapse=true};int x=161,z=80,top=0;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Initial(VolumeWorld.Id(x,y,z)).Total>0){top=y;break;}
+            var v=new VolumeWorld{structuralCollapse=true};int x=154,z=228,top=0;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Initial(VolumeWorld.Id(x,y,z)).Total>0){top=y;break;}
             int air=VolumeWorld.Id(x,top+2,z);Assert.AreEqual(0,v.Initial(air).Total);Assert.Less(v.NodeDensity(air),.5f);
             v.Set(air,new FrozenMass(1,0),false);Assert.GreaterOrEqual(v.NodeDensity(air),.5f);
+        }
+        [Test] public void ABlockHangingFromMeltedInvisibleRemainsFalls()
+        {
+            var v=new VolumeWorld();int x=154,z=228,top=0;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Initial(VolumeWorld.Id(x,y,z)).ice>0){top=y;break;}
+            int neck=top-6;Assert.Greater(neck,2,"The test column is tall enough");
+            // Cut a 3x3 pillar free on every side above the neck.
+            for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++)if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))==2)for(int y=neck;y<VolumeWorld.NY;y++)v.Set(VolumeWorld.Id(x+dx,y,z+dz),default,false);
+            int probe=VolumeWorld.Id(x,neck+3,z);var r=new ThermalRules();
+            // Melt 60% of the neck: what is left would be drawn as air, so it must not stay behind holding the block.
+            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){int id=VolumeWorld.Id(x+dx,neck,z+dz);var m=v.Get(id);v.MeltCell(id,(m.snow*r.snowResistance+m.ice*.6f*r.iceResistance)*r.heatPerCubicMeter);Assert.AreEqual(0,v.Get(id).Total,1e-6,"Remains drawn as air are cleared");}
+            var before=v.Get(probe);
+            for(int i=0;i<200;i++){v.ProcessSupport();v.ProcessStructure();v.ProcessSnow(.1f);if(i>10&&v.PendingSupport==0&&v.FallingMasses==0)break;}
+            Assert.AreEqual(0,v.fragments.Count,"No rigid slab");
+            Assert.AreEqual(before.ice,v.Get(VolumeWorld.Id(x,neck+2,z)).ice,1e-4,"The block dropped one cell onto the ice below the neck");
         }
         [Test] public void SmallDetachedPiecesStillFallAsBodies()
         {
