@@ -43,24 +43,39 @@ namespace MeltAntarctica
         public static float Bedrock(float x,float z)=>.16f+.11f*Mathf.Sin(x*.09f)*Mathf.Sin(z*.12f);
         public static float Peak(float x,float z,float px,float pz,float sx,float sz,float h)
         {float dx=(x-px)/sx,dz=(z-pz)/sz;return h*Mathf.Exp(-(dx*dx+dz*dz));}
-        // A broad, rounded mountain of radius (rx,rz) turned by `angle` degrees: a full dome, not a spike.
-        public static float Dome(float x,float z,float px,float pz,float rx,float rz,float angle,float h)
+        // Deterministic value noise, so every machine (host and clients) builds the same terrain.
+        static float Hash(int x,int z){unchecked{uint h=(uint)(x*374761393+z*668265263);h=(h^(h>>13))*1274126177u;h^=h>>16;return h/4294967295f;}}
+        static float Smooth(float t)=>t*t*(3-2*t);
+        static float Noise(float x,float z)
         {
-            float a=angle*Mathf.Deg2Rad,c=Mathf.Cos(a),s=Mathf.Sin(a),u=((x-px)*c+(z-pz)*s)/rx,w=(-(x-px)*s+(z-pz)*c)/rz;
-            float d2=u*u+w*w;return d2>=1?0:h*Mathf.Pow(1-d2,1.6f);
+            int ix=Mathf.FloorToInt(x),iz=Mathf.FloorToInt(z);float fx=Smooth(x-ix),fz=Smooth(z-iz);
+            float a=Hash(ix,iz),b=Hash(ix+1,iz),c=Hash(ix,iz+1),d=Hash(ix+1,iz+1),top=a+(b-a)*fx;return top+(c+(d-c)*fx-top)*fz;
         }
-        static readonly float[] Hills={-70,30,16,13,0,4.5f, 60,42,15,18,30,5.5f, -35,62,14,12,0,4, 22,70,18,12,-20,5, 82,14,12,15,0,4, -86,10,11,15,0,4, -5,95,16,12,0,5, 45,120,18,14,0,6, -75,140,20,16,0,7};
-        static readonly float[] Mountains={-62,92,30,24,25,18, 66,106,28,32,-15,22, -15,150,26,20,0,15, 80,170,22,26,0,20, -60,214,44,36,15,32, 58,222,34,32,0,38, -4,252,80,16,4,26, -30,186,22,16,30,14};
-        static float Sum(float[] list,float x,float z){float h=0;for(int i=0;i<list.Length;i+=6)h+=Dome(x,z,list[i],list[i+1],list[i+2],list[i+3],list[i+4],list[i+5]);return h;}
-        // A ramp from shallow ice by the base to deep ice at the back, rolling rather than straight,
-        // with low hills along the way and broad, rounded mountains from the middle of the map on.
+        static float Fbm(float x,float z,int octaves)
+        {
+            float sum=0,amp=.5f,freq=1,norm=0;for(int i=0;i<octaves;i++){sum+=amp*Noise(x*freq+i*17.3f,z*freq-i*11.7f);norm+=amp;amp*=.5f;freq*=2.03f;}return sum/norm;
+        }
+        // Ridged noise: sharp-ish crests that join into ranges, with smaller ridges only where a big one is.
+        static float Ridged(float x,float z,int octaves)
+        {
+            float sum=0,amp=.5f,freq=1,norm=0,weight=1;
+            for(int i=0;i<octaves;i++){float v=2*Noise(x*freq+i*31.1f,z*freq+i*7.9f)-1,r=1-Mathf.Sqrt(v*v+.01f);r*=r;sum+=amp*r*weight;norm+=amp;weight=Mathf.Min(1,r*1.6f);amp*=.5f;freq*=2.1f;}
+            return sum/norm;
+        }
+        static float Band(float a,float b,float v)=>Smooth(Mathf.Clamp01((v-a)/(b-a)));
+        // A ramp from shallow ice by the base to deep ice from the middle on, rolling rather than straight.
+        // Mountain ranges rise out of it from about a fifth of the way in, with a valley left over the buried
+        // village at (0,212); low hills dot the shallow part near the base.
         public static float InitialDepth(float x,float z)
         {
-            float dunes=.5f*Mathf.Sin(z*.14f+x*.04f)+.3f*Mathf.Cos(x*.18f-z*.06f);
-            float n=Mathf.Sin(x*.045f+1.3f)*Mathf.Cos(z*.038f)+.5f*Mathf.Sin(x*.09f-z*.07f+2);
-            float t=Mathf.InverseLerp(Front,Back,z),ramp=1.6f+13*t*t*(1.5f-.5f*t)+(1.2f+2.4f*t)*n+.3f*dunes;
-            float rough=.93f+.07f*Mathf.Sin(x*.16f+z*.097f);
-            return Mathf.Max(.12f,(ramp+Sum(Hills,x,z)+Sum(Mountains,x,z)*rough)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
+            float t=Mathf.Clamp01((z-Front)/(Back-Front));
+            float ramp=1.6f+24*Band(.2f,.85f,t)+2*t;
+            float roll=(Fbm(x/38,z/38,3)-.5f)*(2.5f+5*t);
+            float mask=Band(.18f,.45f,t)*(.3f+1.1f*Fbm(x/70+7,z/70,2));
+            float mountains=mask*36*Ridged(x/50+7,z/50,4);
+            float vx=x/34,vz=(z-212)/26,valley=vx*vx+vz*vz;mountains*=Mathf.Min(1,valley);
+            float hills=(1-Band(.3f,.6f,t))*4.5f*Band(.45f,.8f,Fbm(x/22+9,z/22,2));
+            return Mathf.Max(.12f,(ramp+roll+mountains+hills)*Band(Front,3,z));
         }
         // Snow is a thin layer near the base, so ice shows up right away, and reaches its full depth inland.
         public static float SnowCover(float z)=>Mathf.Lerp(.3f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,140,z)));
