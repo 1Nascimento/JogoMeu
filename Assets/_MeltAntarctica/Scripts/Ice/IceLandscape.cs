@@ -43,27 +43,27 @@ namespace MeltAntarctica
         public static float Bedrock(float x,float z)=>.16f+.11f*Mathf.Sin(x*.09f)*Mathf.Sin(z*.12f);
         public static float Peak(float x,float z,float px,float pz,float sx,float sz,float h)
         {float dx=(x-px)/sx,dz=(z-pz)/sz;return h*Mathf.Exp(-(dx*dx+dz*dz));}
-        // A peak of radius (rx,rz) turned by `angle` degrees; `shape` below 1 gives a rounded massif, above 1 a sharp horn.
-        public static float Mount(float x,float z,float px,float pz,float rx,float rz,float angle,float h,float shape)
+        // A broad, rounded mountain of radius (rx,rz) turned by `angle` degrees: a full dome, not a spike.
+        public static float Dome(float x,float z,float px,float pz,float rx,float rz,float angle,float h)
         {
             float a=angle*Mathf.Deg2Rad,c=Mathf.Cos(a),s=Mathf.Sin(a),u=((x-px)*c+(z-pz)*s)/rx,w=(-(x-px)*s+(z-pz)*c)/rz;
-            float d=Mathf.Sqrt(u*u+w*w);if(d>=1)return 0;float edge=Mathf.SmoothStep(0,1,Mathf.Min(1,(1-d)*4));return h*Mathf.Pow(1-d,shape)*edge;
+            float d2=u*u+w*w;return d2>=1?0:h*Mathf.Pow(1-d2,1.6f);
         }
-        // Shallow ground near the base with scattered snow mounds, an uneven ice sheet that thickens inland,
-        // medium mountains from the middle of the map and the tallest ones at the back.
+        static readonly float[] Hills={-70,30,16,13,0,4.5f, 60,42,15,18,30,5.5f, -35,62,14,12,0,4, 22,70,18,12,-20,5, 82,14,12,15,0,4, -86,10,11,15,0,4, -5,95,16,12,0,5, 45,120,18,14,0,6, -75,140,20,16,0,7};
+        static readonly float[] Mountains={-62,92,30,24,25,18, 66,106,28,32,-15,22, -15,150,26,20,0,15, 80,170,22,26,0,20, -60,214,44,36,15,32, 58,222,34,32,0,38, -4,252,80,16,4,26, -30,186,22,16,30,14};
+        static float Sum(float[] list,float x,float z){float h=0;for(int i=0;i<list.Length;i+=6)h+=Dome(x,z,list[i],list[i+1],list[i+2],list[i+3],list[i+4],list[i+5]);return h;}
+        // A ramp from shallow ice by the base to deep ice at the back, rolling rather than straight,
+        // with low hills along the way and broad, rounded mountains from the middle of the map on.
         public static float InitialDepth(float x,float z)
         {
             float dunes=.5f*Mathf.Sin(z*.14f+x*.04f)+.3f*Mathf.Cos(x*.18f-z*.06f);
             float n=Mathf.Sin(x*.045f+1.3f)*Mathf.Cos(z*.038f)+.5f*Mathf.Sin(x*.09f-z*.07f+2);
-            float ground=.6f+.1f*dunes;
-            float sheet=Mathf.SmoothStep(0,1,Mathf.InverseLerp(20,190,z+25*n))*(8+3*n+1.2f*dunes);
-            float mounds=Mount(x,z,-70,30,12,10,0,5,1.6f)+Mount(x,z,62,40,10,14,30,6,1.5f)+Mount(x,z,-40,55,9,9,0,4,1.8f)+Mount(x,z,25,62,14,9,-20,5,1.6f)
-                +Mount(x,z,80,12,10,12,0,4.5f,1.5f)+Mount(x,z,-12,46,8,7,0,3,2)+Mount(x,z,0,80,11,8,0,3.5f,1.8f)+Mount(x,z,-86,8,8,12,0,4,1.6f);
-            float peaks=Mount(x,z,-62,88,24,20,25,22,1.1f)+Mount(x,z,66,104,22,26,-15,28,1.3f)+Mount(x,z,-18,130,16,14,0,15,1.4f)+Mount(x,z,30,152,18,14,40,18,1.2f)
-                +Mount(x,z,-60,214,40,32,15,40,.8f)+Mount(x,z,58,222,26,26,0,46,1.25f)+Mount(x,z,-4,250,78,13,4,34,.9f)+Mount(x,z,-26,182,16,12,30,16,1.5f)+Mount(x,z,84,196,14,22,0,22,1.2f);
-            float crag=.8f+.2f*Mathf.Abs(Mathf.Sin(x*.16f+z*.097f))+.12f*Mathf.Sin(z*.32f+x*.23f);
-            return Mathf.Max(.12f,(ground+sheet+mounds+peaks*crag)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
+            float t=Mathf.InverseLerp(Front,Back,z),ramp=1.6f+13*t*t*(1.5f-.5f*t)+(1.2f+2.4f*t)*n+.3f*dunes;
+            float rough=.93f+.07f*Mathf.Sin(x*.16f+z*.097f);
+            return Mathf.Max(.12f,(ramp+Sum(Hills,x,z)+Sum(Mountains,x,z)*rough)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
         }
+        // Snow is a thin layer near the base, so ice shows up right away, and reaches its full depth inland.
+        public static float SnowCover(float z)=>Mathf.Lerp(.3f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,140,z)));
         public static float SnowWall(float x,float z)
         {
             float irregular=1+.1f*Mathf.Sin(x*.17f+z*.11f)+.06f*Mathf.Cos(z*.29f-x*.13f);

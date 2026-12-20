@@ -22,7 +22,7 @@ namespace MeltAntarctica
                 int c=z*NX+x;float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f;
                 ground[c]=IceLandscape.Bedrock(px,pz);tops[c]=ground[c]+IceLandscape.InitialDepth(px,pz);
                 float dx=(IceLandscape.InitialDepth(px+1,pz)-IceLandscape.InitialDepth(px-1,pz))*.5f,dz=(IceLandscape.InitialDepth(px,pz+1)-IceLandscape.InitialDepth(px,pz-1))*.5f;
-                float slope=Mathf.Sqrt(dx*dx+dz*dz),ny=1/Mathf.Sqrt(1+slope*slope),cover=Mathf.Lerp(.12f,rules.snowDepth,ny*ny*ny)*(.9f+.1f*Mathf.Sin(px*.13f+pz*.17f));
+                float slope=Mathf.Sqrt(dx*dx+dz*dz),ny=1/Mathf.Sqrt(1+slope*slope),cover=Mathf.Lerp(.12f,rules.snowDepth,ny*ny*ny)*(.9f+.1f*Mathf.Sin(px*.13f+pz*.17f))*IceLandscape.SnowCover(pz);
                 // Cover is measured vertically per 1 m column. On steep faces the
                 // neighbouring columns step by `slope` metres, so a thin cap left
                 // bare ice bands between them; keep the layer continuous.
