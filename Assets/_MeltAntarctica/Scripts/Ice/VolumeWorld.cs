@@ -155,8 +155,11 @@ namespace MeltAntarctica
             float ice=Mathf.Min(v.ice,Mathf.Max(0,heat)/(rules.iceResistance*rules.heatPerCubicMeter));v.ice-=ice;
             if(v.ice<.000001f)v.ice=0;if(v.snow<.000001f)v.snow=0;
             // Do not leave mass that is already drawn as air (well below the surface threshold): it would be
-            // invisible yet still block beams, count as uncleared work and float as specks.
-            if(v.Total>0&&(v.Total<MinRemainder||fragment==null&&NodeDensity(id,v)<AirDensity||fragment!=null&&Density(v)<AirDensity)){v.ice=0;v.snow=0;}
+            // invisible yet still block beams, count as uncleared work and float as specks. Inside the ice the
+            // limit is the surface threshold itself: remains there that are drawn as air held up whatever rested
+            // on them, so a block melted free underneath looked like it floated.
+            float air=fragment==null&&!emptyFixture&&NodeDensity(id,Initial(id))>=.5f?.5f:AirDensity;
+            if(v.Total>0&&(v.Total<MinRemainder||fragment==null&&NodeDensity(id,v)<air||fragment!=null&&Density(v)<AirDensity)){v.ice=0;v.snow=0;}
             float melted=before-v.Total;if(melted<=0)return 0;
             if(fragment==null)Set(id,v);else{if(v.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=v;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=melted;removedByCell[Parent(id)]+=melted;return melted;
