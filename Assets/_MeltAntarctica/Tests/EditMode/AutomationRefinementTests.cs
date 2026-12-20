@@ -15,7 +15,7 @@ namespace MeltAntarctica.Tests
         [Test] public void ChargedRobotResumesItsMarkedWorkInsteadOfReturningToTheDock(){
             var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};
             var belt=Belt(p,9);var m=new MachineState{id=2,kind=MachineKind.AdvancedBreaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Charging,position=AutomationPorts.Dock(p,0),hasArea=true,area=new Vector3(14,1,52),areaRadius=5};a.machines.AddRange(new[]{p,belt,m});a.nextId=10;
-            for(int z=55;z<=59;z++)for(int x=108;x<=111;x++)for(int y=0;y<2;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
+            for(int z=127;z<=131;z++)for(int x=108;x<=111;x++)for(int y=0;y<2;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
             bool charged=false,resumed=false;for(int i=0;i<1600;i++){g.Automation.Tick(.1f);charged|=m.battery>.76f;resumed|=charged&&a.extractedIce>0;}
             Assert.IsTrue(charged);Assert.IsTrue(resumed,m.message);Assert.Greater(a.extractedIce,0);
         }

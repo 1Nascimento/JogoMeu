@@ -214,18 +214,20 @@ namespace MeltAntarctica
             int oldCount=IceLandscape.Columns*IceLandscape.LegacyRows;
             if(state==null||state.version<3||state.version>5||state.ice==null||state.ice.Length!=oldCount)return;
             var expanded=Expedition.Create(state.version,false).ice;
-            Array.Copy(state.ice,expanded,oldCount);
+            // Legacy saves start at the old front edge (Shore): their cells sit ShoreRows further in now.
+            int shift=IceLandscape.Columns*IceLandscape.ShoreRows;
+            for(int i=0;i<oldCount;i++){var c=state.ice[i];if(c!=null)expanded[i+shift].remaining=c.remaining;}
             if(state.version==5){
                 if(state.volume!=null)throw new InvalidDataException("Legacy map already decoded");
                 if(!string.IsNullOrEmpty(state.volumeData))state.volumeData=VolumeCodec.Encode(VolumeCodec.Decode(state.volumeData,true));
                 if(state.frozenFragments!=null)foreach(var f in state.frozenFragments)f.data=VolumeCodec.Encode(VolumeCodec.Decode(f.data,true));
-                if(state.removedCells!=null){if(state.removedCells.Length!=oldCount)throw new InvalidDataException("Invalid legacy counters");Array.Resize(ref state.removedCells,IceLandscape.Count);}
+                if(state.removedCells!=null){if(state.removedCells.Length!=oldCount)throw new InvalidDataException("Invalid legacy counters");var cells=new double[IceLandscape.Count];Array.Copy(state.removedCells,0,cells,shift,oldCount);state.removedCells=cells;}
             }
             if(state.version==4){
                 int oldFine=oldCount*64;
                 var prior=state.surface??SurfaceCodec.Decode(state.surfaceData,null,oldFine);
                 if(prior.Length!=oldFine)throw new InvalidDataException("Invalid legacy surface");
-                state.surface=new float[IceLandscape.FineCount];Array.Fill(state.surface,1f);Array.Copy(prior,state.surface,oldFine);
+                state.surface=new float[IceLandscape.FineCount];Array.Fill(state.surface,1f);Array.Copy(prior,0,state.surface,shift*64,oldFine);
             }
             state.ice=expanded;
         }

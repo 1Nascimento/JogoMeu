@@ -28,7 +28,7 @@ namespace MeltAntarctica
                 // bare ice bands between them; keep the layer continuous.
                 cover=Mathf.Max(cover/ny,.6f*slope+.2f);
                 snowBase[c]=Mathf.Max(ground[c],tops[c]-cover);
-                double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=96?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;
+                double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=RegionStart?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;
             }
         }
         public static bool Valid(int x,int y,int z)=>x>=0&&x<NX&&z>=0&&z<NZ&&y>=0&&y<NY;
@@ -37,7 +37,8 @@ namespace MeltAntarctica
         public static Vector3 Center(int id){var g=Grid(id);return new Vector3(IceLandscape.MinX+g.x+.5f,g.y+.5f,IceLandscape.Front+g.z+.5f);}
         public static int At(Vector3 p){int x=Mathf.FloorToInt(p.x-IceLandscape.MinX),y=Mathf.FloorToInt(p.y),z=Mathf.FloorToInt(p.z-IceLandscape.Front);return Valid(x,y,z)?Id(x,y,z):-1;}
         public static int Parent(int id){var g=Grid(id);return g.z/3*64+g.x/3;}
-        public static int Region(int id)=>Grid(id).z>=96?1:0;
+        public static int Region(int id)=>Grid(id).z>=RegionStart?1:0;
+        public const int RegionStart=(int)(IceLandscape.Border-IceLandscape.Front);
         public FrozenMass Initial(int id)
         {
             if(id<0||id>=Count||emptyFixture)return default;var g=Grid(id);int c=g.z*NX+g.x;float low=Mathf.Max(g.y,ground[c]),top=Mathf.Min(g.y+1,tops[c]);if(top<=low)return default;
@@ -206,7 +207,7 @@ namespace MeltAntarctica
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 // Cheapest rejections first: outside the reach, then the locked region, then empty cells.
                 int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+.75f;if(distance>=reach)continue;
-                if(!regionTwo&&(z>=96||Mathf.Abs(IceLandscape.Front+z+.5f-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
+                if(!regionTwo&&(z>=RegionStart||Mathf.Abs(IceLandscape.Front+z+.5f-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
                 // Heat melts the surface it reaches, layer by layer: only cells that touch visible air take heat,
                 // with a soft falloff around the hit, so the face recedes evenly as each cell shrinks. Heating the
                 // whole sphere at once emptied the inside unseen and then whole parts vanished when it opened.

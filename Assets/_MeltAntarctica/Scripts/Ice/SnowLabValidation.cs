@@ -14,7 +14,7 @@ namespace MeltAntarctica
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
             // The steepest face with pure snow on top, looking from the low side (-x).
-            int bx=-1,bz=-1,best=0;for(int z=150;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            int bx=-1,bz=-1,best=0;for(int z=222;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=108)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
             if(bx<0)throw new Exception("No steep snowy face found");int top=Top(bx,bz);
             Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-14,4,-6);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"slope-before.png"));
@@ -38,7 +38,7 @@ namespace MeltAntarctica
             var g=session.authority;var v=g.state.volume;v.snowSliding=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics/frames");if(Directory.Exists(directory))Directory.Delete(directory,true);Directory.CreateDirectory(directory);
             int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
-            int bx=-1,bz=-1,best=0;for(int z=150;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=36)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
+            int bx=-1,bz=-1,best=0;for(int z=222;z<VolumeWorld.NZ-6;z+=2)for(int x=12;x<180;x+=2){if(x>=56&&x<=146&&z<=108)continue;int t=Top(x,z),lo=Top(x-3,z);if(t<8||lo<0)continue;var cap=v.Get(x,t+1,z).snow>.3f?v.Get(x,t+1,z):v.Get(x,t,z);if(cap.snow<.3f)continue;int d=t-lo;if(d>best&&d<14){best=d;bx=x;bz=z;}}
             int top=Top(bx,bz);Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var look=Cell(bx,top-2,bz);var eye=look+new Vector3(-12,3,-7);view.transform.position=eye;view.transform.LookAt(look);
             int lowest=Mathf.Max(0,top-best+1);var origin=Cell(bx-4,lowest+1,bz);
@@ -60,7 +60,7 @@ namespace MeltAntarctica
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
             var g=session.authority;var v=g.state.volume;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/IcePhysics");Directory.CreateDirectory(directory);
-            int f=Mathf.CeilToInt(v.GroundHeight(38,17));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
+            int f=Mathf.CeilToInt(v.GroundHeight(38,89));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(41,f+10,7);var look=Cell(51,f+3,18);void Aim(){view.transform.position=eye;view.transform.LookAt(look);}
             Aim();for(float t=0;t<1.5f;t+=Time.deltaTime){yield return null;}CaptureWorldFrame(Path.Combine(directory,"bridge-before.png"));
             double gridBefore=0;foreach(var e in v.edits)gridBefore+=e.Value.ice;
@@ -71,7 +71,7 @@ namespace MeltAntarctica
             // Baseline: the same scene with nothing breaking, to tell engine hitches from fracture cost.
             phase="idle";for(float t=0;t<5;t+=Time.deltaTime){Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}float idleWorst=worst;string idleAt=worstAt;worst=0;sum=0;frames=3;phase="melt";
             // Melt the far pillar from the bottom up over about three seconds.
-            var pillar=new System.Collections.Generic.List<int>();for(int y=f;y<f+5;y++)for(int z=23;z<=24;z++)for(int x=50;x<=52;x++)pillar.Add(VolumeWorld.Id(x,y,z));
+            var pillar=new System.Collections.Generic.List<int>();for(int y=f;y<f+5;y++)for(int z=95;z<=96;z++)for(int x=50;x<=52;x++)pillar.Add(VolumeWorld.Id(x,y,z));
             int next=0;float clock=0;
             while(next<pillar.Count){clock+=Time.deltaTime;while(next<pillar.Count&&next<clock*10)v.MeltCell(pillar[next++],1000);Tick(.1f);Sync();Aim();yield return null;Frame();}
             int collapsedFragments=v.fragments.Count;
@@ -81,7 +81,7 @@ namespace MeltAntarctica
             double removedBefore=v.removedByRegion[0];var above=Cell(51,f+9,21);
             for(float t=0;t<3;t+=Time.deltaTime){v.Heat(above,Vector3.down,12,1.6f,30,false);Tick(Mathf.Min(.1f,Time.deltaTime));Sync();Aim();yield return null;Frame();}
             world.landscape.Sync(g.state,true);for(float t=0;t<1.5f;t+=Time.deltaTime)yield return null;CaptureWorldFrame(Path.Combine(directory,"bridge-cleaned.png"));
-            Debug.Log("ICE_BRIDGE worstTickMs="+worstTick.ToString("F1")+" idleWorstMs="+(idleWorst*1000).ToString("F1")+" ("+idleAt+") structureWorstMs="+v.structureWorstMs.ToString("F2")+" worstSyncMs="+worstSync.ToString("F1")+" checks="+v.structureChecks+" pending="+v.PendingStructure+" liveFragments="+v.fragments.Count+" slab="+v.Get(51,f+5,23).ice+" f="+f+" fragments="+collapsedFragments+" collapses="+v.structureCollapses+" embedded="+world.landscape.volumetric.EmbeddedFragments+" cleaned="+(v.removedByRegion[0]-removedBefore).ToString("F1")+" avgFrameMs="+(sum/Mathf.Max(1,frames)*1000).ToString("F1")+" worstFrameMs="+(worst*1000).ToString("F1")+" at "+worstAt);
+            Debug.Log("ICE_BRIDGE worstTickMs="+worstTick.ToString("F1")+" idleWorstMs="+(idleWorst*1000).ToString("F1")+" ("+idleAt+") structureWorstMs="+v.structureWorstMs.ToString("F2")+" worstSyncMs="+worstSync.ToString("F1")+" checks="+v.structureChecks+" pending="+v.PendingStructure+" liveFragments="+v.fragments.Count+" slab="+v.Get(51,f+5,95).ice+" f="+f+" fragments="+collapsedFragments+" collapses="+v.structureCollapses+" embedded="+world.landscape.volumetric.EmbeddedFragments+" cleaned="+(v.removedByRegion[0]-removedBefore).ToString("F1")+" avgFrameMs="+(sum/Mathf.Max(1,frames)*1000).ToString("F1")+" worstFrameMs="+(worst*1000).ToString("F1")+" at "+worstAt);
             if(v.structureCollapses==0)throw new Exception("The bridge did not break");if(v.removedByRegion[0]-removedBefore<1)throw new Exception("Fallen ice could not be cleaned");
         }
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
@@ -89,21 +89,21 @@ namespace MeltAntarctica
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
             var g=session.authority;var v=g.state.volume;v.snowSliding=true;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
-            int f=Mathf.CeilToInt(v.GroundHeight(38,17));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
+            int f=Mathf.CeilToInt(v.GroundHeight(38,89));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(38,f+9,1);var look=Cell(38,f+3,17);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"snow-lab-before.png"));
             double snowBefore=0;for(int z=SnowLab.MinZ;z<=SnowLab.MaxZ;z++)for(int x=SnowLab.MinX;x<=SnowLab.MaxX;x++)for(int y=0;y<VolumeWorld.NY;y++)snowBefore+=v.Get(x,y,z).snow;
             // Undercut: pillar base, ledge overhang, top steps, and the wall holding the banked snow.
-            for(int z=11;z<=13;z++)for(int x=31;x<=33;x++)for(int y=f;y<f+3;y++)v.MeltCell(VolumeWorld.Id(x,y,z),1000);
-            for(int z=11;z<=15;z++)for(int x=37;x<=39;x++)v.MeltCell(VolumeWorld.Id(x,f+6,z),1000);
-            for(int z=19;z<=22;z++)for(int y=f+3;y<f+7;y++)v.MeltCell(VolumeWorld.Id(30,y,z),1000);
-            for(int z=19;z<=23;z++)for(int y=f;y<f+6;y++)v.MeltCell(VolumeWorld.Id(46,y,z),1000);
+            for(int z=83;z<=85;z++)for(int x=31;x<=33;x++)for(int y=f;y<f+3;y++)v.MeltCell(VolumeWorld.Id(x,y,z),1000);
+            for(int z=83;z<=87;z++)for(int x=37;x<=39;x++)v.MeltCell(VolumeWorld.Id(x,f+6,z),1000);
+            for(int z=91;z<=94;z++)for(int y=f+3;y<f+7;y++)v.MeltCell(VolumeWorld.Id(30,y,z),1000);
+            for(int z=91;z<=95;z++)for(int y=f;y<f+6;y++)v.MeltCell(VolumeWorld.Id(46,y,z),1000);
             float until=Time.realtimeSinceStartup+40;int ticks=0;
             while(Time.realtimeSinceStartup<until&&(ticks<20||v.SnowAwake>0||v.PendingSupport>0||v.fragments.Count>0)){g.Tick(.1f);world.landscape.Sync(g.state);ticks++;yield return null;}
             world.landscape.Sync(g.state,true);yield return new WaitForSeconds(.5f);world.landscape.Sync(g.state,true);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"snow-lab-after.png"));
             double snowAfter=0;for(int z=SnowLab.MinZ-3;z<=SnowLab.MaxZ+3;z++)for(int x=SnowLab.MinX-3;x<=SnowLab.MaxX+3;x++)for(int y=0;y<VolumeWorld.NY;y++)snowAfter+=v.Get(x,y,z).snow;
-            bool floating=false;for(int z=11;z<=15;z++)for(int x=37;x<=39;x++)floating|=v.Get(x,f+7,z).Total>.001f;for(int z=11;z<=13;z++)for(int x=31;x<=33;x++)floating|=v.Get(x,f+7,z).Total>.001f;
+            bool floating=false;for(int z=83;z<=87;z++)for(int x=37;x<=39;x++)floating|=v.Get(x,f+7,z).Total>.001f;for(int z=83;z<=85;z++)for(int x=31;x<=33;x++)floating|=v.Get(x,f+7,z).Total>.001f;
             Debug.Log("SNOW_LAB ticks="+ticks+" before="+snowBefore.ToString("F2")+" after="+snowAfter.ToString("F2")+" moved="+v.snowMovedVolume.ToString("F1")+" awake="+v.SnowAwake+" fragments="+v.fragments.Count+" floating="+floating);
             if(floating)throw new Exception("Snow left floating in the lab");if(v.snowMovedVolume<5)throw new Exception("Lab snow did not move");
         }

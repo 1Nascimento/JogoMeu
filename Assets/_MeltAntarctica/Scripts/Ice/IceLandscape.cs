@@ -3,8 +3,10 @@ namespace MeltAntarctica
 {
     public static class IceLandscape
     {
-        public const int Columns=64,LegacyRows=64,Rows=88,CoastRows=32,Count=Columns*Rows;
-        public const float MinX=-96,MaxX=96,Front=-6,Border=90,Width=3,LegacyBack=Front+LegacyRows*Width,Back=Front+Rows*Width;
+        // The grid starts 72 m in front of the old edge so the base yard is part of it. ShoreRows is that
+        // extension; legacy saves (which started at Shore) are shifted by it on load.
+        public const int Columns=64,LegacyRows=64,ShoreRows=24,Rows=112,CoastRows=56,Count=Columns*Rows;
+        public const float MinX=-96,MaxX=96,Front=-78,Shore=-6,Border=90,Width=3,LegacyBack=Shore+LegacyRows*Width,Back=Front+Rows*Width;
         public const int FineColumns=Columns*8,FineRows=Rows*8,FineCount=FineColumns*FineRows;
         public const float FineWidth=(MaxX-MinX)/FineColumns;
         public static Vector3 FineCenter(int id)=>new Vector3(MinX+(id%FineColumns+.5f)*FineWidth,0,Front+(id/FineColumns+.5f)*FineWidth);
@@ -41,7 +43,7 @@ namespace MeltAntarctica
             return Mathf.FloorToInt((z-Front)/Width)*Columns+Mathf.FloorToInt((x-MinX)/Width);
         }
         // The whole map is an oval: base yard and ice field sit inside one snow barrier that replaces the old
-        // straight walls. The base is near its front end; the ice fills everything inside it from z=Front on.
+        // straight walls. The base is near its front end; the ice fills everything inside it from z=Shore on.
         public const float OvalCentre=99,OvalHalfLength=159,OvalHalfWidth=96,OvalPower=2.2f;
         public static float OvalEdge(float x,float z)
         {
@@ -82,7 +84,7 @@ namespace MeltAntarctica
         // village at (0,212); low hills dot the shallow part near the base.
         public static float InitialDepth(float x,float z)
         {
-            float t=Mathf.Clamp01((z-Front)/(Back-Front));
+            float t=Mathf.Clamp01((z-Shore)/(Back-Shore));
             float ramp=1.6f+24*Band(.2f,.85f,t)+2*t;
             float roll=(Fbm(x/38,z/38,3)-.5f)*(2.5f+5*t);
             float mask=Band(.18f,.45f,t)*(.3f+1.1f*Fbm(x/70+7,z/70,2));
@@ -90,10 +92,17 @@ namespace MeltAntarctica
             float vx=x/34,vz=(z-212)/26,valley=vx*vx+vz*vz;mountains*=Mathf.Min(1,valley);
             float hills=(1-Band(.3f,.6f,t))*4.5f*Band(.45f,.8f,Fbm(x/22+9,z/22,2));
             float inside=1-Band(.93f,1,OvalEdge(x,z));
-            return Mathf.Max(.12f*inside,(ramp+roll+mountains+hills)*Band(Front,3,z)*inside);
+            float field=Mathf.Max(.12f,ramp+roll+mountains+hills);
+            return Mathf.Lerp(YardSnow(x,z),field,Band(Shore-2,3,z))*inside;
+        }
+        // The base yard is covered by a layer of loose snow right up to the walls of the central building.
+        static float YardSnow(float x,float z)
+        {
+            float outside=Mathf.Max(Band(13.5f,14.5f,Mathf.Abs(x)),Mathf.Max(Band(-34.5f,-35.5f,z),Band(-13.5f,-12.5f,z)));
+            return .8f*outside*(1+.12f*(Fbm(x/12,z/12,2)-.5f));
         }
         // Snow is a thin layer near the base, so ice shows up right away, and reaches its full depth inland.
-        public static float SnowCover(float z)=>Mathf.Lerp(.3f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,140,z)));
+        public static float SnowCover(float z)=>Mathf.Lerp(1.2f,Mathf.Lerp(.3f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,140,z))),Band(Shore-3,Shore+3,z));
         // The barrier is part of Bedrock now; kept for callers that add it on top.
         public static float SnowWall(float x,float z)=>0;
         public static float RegionSnow(float x,float z)=>18*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-Border)/7),.8f)*(1+.13f*Mathf.Sin(x*.22f));

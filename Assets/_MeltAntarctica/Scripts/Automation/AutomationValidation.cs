@@ -29,7 +29,7 @@ namespace MeltAntarctica
             string directory=Path.Combine(Application.dataPath,"../../TestResults/Automation");Directory.CreateDirectory(directory);yield return null;
             var game=session.authority;game.Player(0).money=100000;var v=game.state.volume;
             // Only the diagnostic prepares a working pad; the normal map is unchanged.
-            for(int z=4;z<=23;z++)for(int x=77;x<=114;x++)for(int y=0;y<13;y++){int id=VolumeWorld.Id(x,y,z);if(v.Get(id).Total>0)v.MeltCell(id,100000);}
+            for(int z=76;z<=95;z++)for(int x=77;x<=114;x++)for(int y=0;y<13;y++){int id=VolumeWorld.Id(x,y,z);if(v.Get(id).Total>0)v.MeltCell(id,100000);}
             world.landscape.Sync(game.state,true);yield return null;Physics.SyncTransforms();
             Vector3 Ground(float x,float z)=>new Vector3(x,IceLandscape.Bedrock(x,z),z);
             var basic=ScenarioBuy(MachineKind.Plant,Ground(-8,7));var advanced=ScenarioBuy(MachineKind.AdvancedPlant,Ground(10,6));

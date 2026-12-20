@@ -18,9 +18,9 @@ namespace MeltAntarctica
             // The steepest run of snow, 16 m long, that still rises steadily without a sheer step.
             float H(Vector3 p)=>v.SurfaceHeight(p.x,p.z);
             Vector3 start=Vector3.zero;float heading=0,bestRise=0,steepest=0;
-            for(float z=-30;z<170;z+=4)for(float x=-80;x<80;x+=4)for(int a=0;a<8;a++){
+            for(float z=IceLandscape.Shore;z<170;z+=4)for(float x=-80;x<80;x+=4)for(int a=0;a<8;a++){
                 var dir=Quaternion.Euler(0,a*45,0)*Vector3.forward;var p=new Vector3(x,0,z);float h0=H(p),prev=h0,maxStep=0;bool ok=true;
-                for(int s=1;s<=8;s++){var q=p+dir*(s*2);if(Mathf.Abs(q.x)>88||q.z<-42||q.z>178){ok=false;break;}float h=H(q);float step=h-prev;if(step<.2f||step>1.6f){ok=false;break;}maxStep=Mathf.Max(maxStep,step);prev=h;}
+                for(int s=1;s<=8;s++){var q=p+dir*(s*2);if(Mathf.Abs(q.x)>88||q.z<IceLandscape.Shore-6||q.z>178){ok=false;break;}float h=H(q);float step=h-prev;if(step<.2f||step>1.6f){ok=false;break;}maxStep=Mathf.Max(maxStep,step);prev=h;}
                 if(!ok)continue;float rise=prev-h0;float flat=Mathf.Abs(H(p-dir*6)-h0);if(flat>2.5f)continue;if(rise>bestRise){bestRise=rise;start=p-dir*6;heading=a*45;steepest=Mathf.Atan(maxStep/2)*Mathf.Rad2Deg;}}
             if(bestRise<6)throw new Exception("No steep slope found, best rise "+bestRise);
             start.y=H(start);

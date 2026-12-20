@@ -11,7 +11,7 @@ namespace MeltAntarctica
         IEnumerator ThermalVehicleLiveScenario(){
             yield return null;Screen.SetResolution(800,450,FullScreenMode.Windowed);smoke=true;smokeEnd=float.MaxValue;StopGame();exoLiveRunning=true;automationDiagnostic=true;
             var g=new Expedition();var w=g.AddPlayer(0);g.state.secondRegion=true;var v=g.state.volume;var data=g.Automation.State;
-            foreach(float cx in new[]{-20f,20f,0f})for(int z=cx==0?0:11;z<(cx==0?12:26);z++)for(int x=Mathf.RoundToInt(cx)+89;x<Mathf.RoundToInt(cx)+104;x++)for(int y=0;y<VolumeWorld.NY;y++)v.Set(VolumeWorld.Id(x,y,z),default,false);
+            foreach(float cx in new[]{-20f,20f,0f})for(int z=cx==0?72:83;z<(cx==0?84:98);z++)for(int x=Mathf.RoundToInt(cx)+89;x<Mathf.RoundToInt(cx)+104;x++)for(int y=0;y<VolumeWorld.NY;y++)v.Set(VolumeWorld.Id(x,y,z),default,false);
             var plant=new MachineState{id=1,owner=0,kind=MachineKind.AdvancedPlant,packed=false,on=true,seedGranted=true,position=new Vector3(0,.16f,0),energy=15,stock=80};data.machines.Add(plant);
             var ships=new MachineState[2];var docks=new MachineState[2];
             for(int i=0;i<2;i++){float x=i==0?-20:20;var dock=docks[i]=new MachineState{id=2+i,owner=0,kind=MachineKind.VehicleDock,packed=false,on=true,plant=1,position=new Vector3(x,IceLandscape.Bedrock(x,12),12)};data.machines.Add(dock);var ship=ships[i]=new MachineState{id=4+i,owner=0,kind=i==0?MachineKind.ThermalCannon:MachineKind.AdvancedThermalCannon,packed=false,on=true,position=AutomationEngine.ThermalVehicleBerth(dock),chargeStation=dock.id,docked=true,vehicleVersion=1,aimPitch=75};ship.battery=g.Automation.Spec(ship).battery;data.machines.Add(ship);}data.nextId=6;

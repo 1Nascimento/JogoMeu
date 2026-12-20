@@ -13,8 +13,8 @@ namespace MeltAntarctica.Tests
             var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=4;var c=Buy(g,kind);Place(g,c,new Vector3(0,.16f,18));
             Assert.IsTrue(g.Apply(0,new Command{kind="auto/power",value=c.id,target=p.id}));return(p,c);
         }
-        static Vector3 Block(VolumeWorld v){for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(.5f,.5f),false);return VolumeWorld.Center(VolumeWorld.Id(95,3,33));}
-        static double Mass(VolumeWorld v){double t=0;for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)t+=v.Get(x,y,z).Total;return t;}
+        static Vector3 Block(VolumeWorld v){for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(.5f,.5f),false);return VolumeWorld.Center(VolumeWorld.Id(95,3,105));}
+        static double Mass(VolumeWorld v){double t=0;for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)t+=v.Get(x,y,z).Total;return t;}
         static Command AimAt(MachineState c,Vector3 point,bool fire){var aim=point-AutomationEngine.Pivot(c);return new Command{kind="auto/aim",value=c.id,yaw=Mathf.Atan2(aim.x,aim.z)*Mathf.Rad2Deg,pitch=Mathf.Atan2(aim.y,new Vector2(aim.x,aim.z).magnitude)*Mathf.Rad2Deg,heat=fire};}
 
         [Test] public void ManualCannonFollowsOperatorAimAndPaysWithoutProducingIce()

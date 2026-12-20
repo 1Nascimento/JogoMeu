@@ -13,7 +13,7 @@ namespace MeltAntarctica
             var v=g.state.volume;
             // A temporary approach cut opens onto the actual mountain's intact ice face.
             // No mountain is replaced by a manufactured cube, and no demo/save is loaded.
-            for(int z=28;z<41;z++)for(int x=125;x<145;x++)for(int y=0;y<VolumeWorld.NY;y++){int id=VolumeWorld.Id(x,y,z);v.Set(id,default,false);}
+            for(int z=100;z<113;z++)for(int x=125;x<145;x++)for(int y=0;y<VolumeWorld.NY;y++){int id=VolumeWorld.Id(x,y,z);v.Set(id,default,false);}
             var receiver=new MachineState{id=1,owner=0,kind=MachineKind.AdvancedPlant,packed=false,on=false,seedGranted=true,position=new Vector3(32,IceLandscape.Bedrock(32,24),24)};g.Automation.State.machines.Add(receiver);g.Automation.State.nextId=2;
             w.position=new Vector3(38,1.2f,29);RunFixture(g);panel="";yield return null;world.landscape.Sync(g.state,true);Physics.SyncTransforms();
             string folder=Path.Combine(Application.dataPath,"../../TestResults/Exosuits");Directory.CreateDirectory(folder);

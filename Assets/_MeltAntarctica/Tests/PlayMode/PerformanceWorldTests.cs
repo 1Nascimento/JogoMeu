@@ -25,10 +25,10 @@ namespace MeltAntarctica.Tests
         }
         [UnityTest] public IEnumerator DetachedMassDoesNotWaitForDistantTerrainEdits(){
             var g=new Expedition();var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};g.state.volume=v;g.state.secondRegion=true;
-            for(int y=0;y<5;y++)v.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=5;y<=7;y++)v.Set(VolumeWorld.Id(x,y,z),y==7?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int y=0;y<5;y++)v.Set(VolumeWorld.Id(80,y,96),new FrozenMass(1,0),false);for(int x=80;x<=84;x++)for(int z=96;z<=99;z++)for(int y=5;y<=7;y++)v.Set(VolumeWorld.Id(x,y,z),y==7?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var root=new GameObject("Local collision scheduling");var world=root.AddComponent<BetaWorld>();world.Generate(g.state);world.landscape.volumetric.maxChunksPerFrame=1;yield return null;
-            for(int y=1;y<5;y++)v.MeltCell(VolumeWorld.Id(80,y,24),100);v.ProcessSupport();Assert.AreEqual(1,v.fragments.Count);var fragment=v.fragments[0];float initial=fragment.position.y;
-            for(int i=0;i<70;i++){v.Mark(VolumeWorld.Id(150,0,150));world.landscape.Sync(g.state);yield return null;}
+            for(int y=1;y<5;y++)v.MeltCell(VolumeWorld.Id(80,y,96),100);v.ProcessSupport();Assert.AreEqual(1,v.fragments.Count);var fragment=v.fragments[0];float initial=fragment.position.y;
+            for(int i=0;i<70;i++){v.Mark(VolumeWorld.Id(150,0,222));world.landscape.Sync(g.state);yield return null;}
             var body=world.landscape.GetComponentInChildren<Rigidbody>();Assert.IsNotNull(body);Assert.IsFalse(body.isKinematic,"Distant edits must not keep a detached fragment suspended");float until=Time.realtimeSinceStartup+.7f;while(Time.realtimeSinceStartup<until){world.landscape.Sync(g.state);yield return null;}Assert.Less(fragment.position.y,initial-.4f);Object.Destroy(root);yield return null;
         }
         [UnityTest] public IEnumerator RigidVisualBatchPreservesGeometryMaterialAndMovingParent(){

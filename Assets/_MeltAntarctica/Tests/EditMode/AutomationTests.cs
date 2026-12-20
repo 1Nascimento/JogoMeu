@@ -29,7 +29,7 @@ namespace MeltAntarctica.Tests
         static MachineState Buy(Expedition g,MachineKind kind){var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)kind}));return g.state.automation.machines[g.state.automation.machines.Count-1];}
         static void Place(Expedition g,MachineState m,Vector3 p,float yaw=180,int next=0,int bend=0){g.Player(0).position=p+Vector3.up;bool result=g.Automation.CanPlace(m,p,yaw,bend,next,out string message);Assert.IsTrue(result,message);Assert.IsTrue(g.Apply(0,new Command{kind="auto/place",value=m.id,position=p,yaw=yaw,target=next,mode=bend}));}
         [Test] public void SnowOnlyExtractionNeverRemovesIce(){
-            var g=Fixture();int id=VolumeWorld.Id(90,1,30);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);
+            var g=Fixture();int id=VolumeWorld.Id(90,1,102);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);
             var r=g.state.volume.ExtractCell(id,50,.2f,null,true);Assert.AreEqual(.2f,r.snow,.00001f);Assert.AreEqual(0,r.ice);Assert.AreEqual(.6f,g.state.volume.Get(id).ice,.00001f);
         }
         [Test] public void WaterProductionPurificationAndSaleConserveLitres(){
@@ -54,12 +54,12 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void MechanicalRemovalCollectsOnlyIceAndPaysNoThermalCredit()
         {
-            var g=Fixture();int id=VolumeWorld.Id(90,1,30);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);var result=g.state.volume.ExtractCell(id,16.8f,2);
+            var g=Fixture();int id=VolumeWorld.Id(90,1,102);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);var result=g.state.volume.ExtractCell(id,16.8f,2);
             Assert.AreEqual(.6f,result.ice,.00001f);Assert.AreEqual(.4f,result.snow,.00001f);Assert.AreEqual(0,g.state.volume.Get(id).Total);Assert.AreEqual(0,g.Player(0).ReportValue);Assert.AreEqual(0,g.state.volume.ExtractCell(id,100,2).Total);
         }
         [Test] public void MechanicalResistanceAndCargoLimitAreIndependentOfThermalReward()
         {
-            var g=Fixture();int a=VolumeWorld.Id(90,1,30),b=a+1;g.state.volume.Set(a,new FrozenMass(0,1),false);g.state.volume.Set(b,new FrozenMass(1,0),false);Assert.AreEqual(1,g.state.volume.ExtractCell(a,6,1).snow);Assert.AreEqual(.25f,g.state.volume.ExtractCell(b,6,1).ice);Assert.AreEqual(.1f,g.state.volume.ExtractCell(b,100,.1f).ice,.00001f);Assert.AreEqual(.65f,g.state.volume.Get(b).ice,.00001f);
+            var g=Fixture();int a=VolumeWorld.Id(90,1,102),b=a+1;g.state.volume.Set(a,new FrozenMass(0,1),false);g.state.volume.Set(b,new FrozenMass(1,0),false);Assert.AreEqual(1,g.state.volume.ExtractCell(a,6,1).snow);Assert.AreEqual(.25f,g.state.volume.ExtractCell(b,6,1).ice);Assert.AreEqual(.1f,g.state.volume.ExtractCell(b,100,.1f).ice,.00001f);Assert.AreEqual(.65f,g.state.volume.Get(b).ice,.00001f);
         }
         [Test] public void GenerationUsesKilowattsAndStopsWithoutCapacity()
         {
@@ -81,7 +81,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void FullChainExtractsReturnsConveysAndProcessesRealMass()
         {
-            var g=Fixture();for(int z=33;z<=37;z++)for(int x=93;x<=98;x++)for(int y=0;y<=1;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),y==1?new FrozenMass(.7f,.3f):new FrozenMass(1,0),false);
+            var g=Fixture();for(int z=105;z<=109;z++)for(int x=93;x<=98;x++)for(int y=0;y<=1;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),y==1?new FrozenMass(.7f,.3f):new FrozenMass(1,0),false);
             var chain=Chain(g);bool collected=false,transit=false,charged=false;double initialEnergy=chain.plant.energy+chain.breaker.battery;
             for(int i=0;i<6000;i++){g.Tick(.1f);collected|=chain.breaker.cargo>0;transit|=g.state.automation.lots.Count>0;charged|=chain.breaker.battery>.25f;}
             var s=g.state.automation;Assert.IsTrue(charged,"No recharge: "+chain.breaker.message);Assert.IsTrue(collected,"No extraction: "+chain.breaker.message);Assert.IsTrue(transit,"No delivery: "+chain.breaker.message);Assert.Greater(s.processedIce,0);Assert.Greater(s.generatedEnergy,0);Assert.AreEqual(0,g.Player(0).meltedVolume);
@@ -91,8 +91,8 @@ namespace MeltAntarctica.Tests
         {
             var g=Fixture();
             // Ice core fully wrapped by snow-only cells: no ice face is exposed.
-            for(int z=32;z<=38;z++)for(int x=92;x<=99;x++)for(int y=0;y<=2;y++){bool core=z>32&&z<38&&x>92&&x<99&&y<2;g.state.volume.Set(VolumeWorld.Id(x,y,z),core?new FrozenMass(1,0):new FrozenMass(0,1),false);}
-            for(int z=20;z<=40;z++)for(int x=86;x<=106;x++)if(z<32||z>38||x<92||x>99)for(int y=0;y<=2;y++)Assert.AreEqual(0,g.state.volume.Get(x,y,z).Total);
+            for(int z=104;z<=110;z++)for(int x=92;x<=99;x++)for(int y=0;y<=2;y++){bool core=z>104&&z<110&&x>92&&x<99&&y<2;g.state.volume.Set(VolumeWorld.Id(x,y,z),core?new FrozenMass(1,0):new FrozenMass(0,1),false);}
+            for(int z=92;z<=112;z++)for(int x=86;x<=106;x++)if(z<104||z>110||x<92||x>99)for(int y=0;y<=2;y++)Assert.AreEqual(0,g.state.volume.Get(x,y,z).Total);
             var chain=Chain(g);bool cleared=false,collected=false;
             for(int i=0;i<6000&&!collected;i++){g.Tick(.1f);cleared|=g.state.automation.discardedSnow>0;collected|=g.state.automation.extractedIce>0;}
             Assert.IsTrue(cleared,"Snow cover was not removed: "+chain.breaker.message);Assert.IsTrue(collected,"Buried ice was not collected: "+chain.breaker.message);
@@ -134,11 +134,11 @@ namespace MeltAntarctica.Tests
         [Test] public void DroneChargesAtStationMeltsTopDownAndEarnsOnlyThermalCredit()
         {
             var g=Fixture();var f=DroneFleet(g);var v=g.state.volume;
-            for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(.5f,.5f),false);
+            for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(.5f,.5f),false);
             g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=f.drone.id,position=new Vector3(0,1,28),radius=3}));
             bool charged=false,flew=false,bottomIntactAtFirstMelt=false;double firstMelt=0;
             for(int i=0;i<3000;i++){g.Tick(.1f);charged|=f.drone.battery>.5f;flew|=f.drone.position.y>4;
-                if(firstMelt==0&&g.Player(0).meltedVolume>0){firstMelt=g.Player(0).meltedVolume;bottomIntactAtFirstMelt=true;for(int z=32;z<=35;z++)for(int x=94;x<=97;x++)bottomIntactAtFirstMelt&=v.Get(x,0,z).Total>=.999f;}}
+                if(firstMelt==0&&g.Player(0).meltedVolume>0){firstMelt=g.Player(0).meltedVolume;bottomIntactAtFirstMelt=true;for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)bottomIntactAtFirstMelt&=v.Get(x,0,z).Total>=.999f;}}
             Assert.IsTrue(charged,"Drone did not recharge: "+f.drone.message);Assert.IsTrue(flew,"Drone did not fly over the block");
             Assert.Greater(g.Player(0).meltedVolume,0,f.drone.message);Assert.IsTrue(bottomIntactAtFirstMelt,"Melting must start at the top");
             Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(0,f.plant.stock,1e-6,"Drones never produce ice");Assert.Greater(g.state.automation.spentEnergy,0);
@@ -165,10 +165,10 @@ namespace MeltAntarctica.Tests
         [Test] public void DroneFinishesAreaAndParksOnItsPad()
         {
             var g=Fixture();var f=DroneFleet(g,MachineKind.AdvancedThermalDrone);var v=g.state.volume;
-            for(int z=32;z<=33;z++)for(int x=94;x<=95;x++)v.Set(VolumeWorld.Id(x,0,z),new FrozenMass(.3f,.2f),false);
+            for(int z=104;z<=105;z++)for(int x=94;x<=95;x++)v.Set(VolumeWorld.Id(x,0,z),new FrozenMass(.3f,.2f),false);
             g.Player(0).position=new Vector3(0,1,24);Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=f.drone.id,position=new Vector3(-1,1,27),radius=3}));
             for(int i=0;i<4000&&!(f.drone.taskComplete&&Vector3.Distance(f.drone.position,AutomationEngine.StationPad(f.station,0))<.2f);i++)g.Tick(.1f);
-            Assert.IsTrue(f.drone.taskComplete,f.drone.message);for(int z=32;z<=33;z++)for(int x=94;x<=95;x++)Assert.AreEqual(0,v.Get(x,0,z).Total,1e-5);
+            Assert.IsTrue(f.drone.taskComplete,f.drone.message);for(int z=104;z<=105;z++)for(int x=94;x<=95;x++)Assert.AreEqual(0,v.Get(x,0,z).Total,1e-5);
             Assert.Less(Vector3.Distance(f.drone.position,AutomationEngine.StationPad(f.station,0)),.2f,"Drone returns to its pad: "+f.drone.message);
         }
         [Test] public void DroneLinksOnlyToStationsAndStationsOnlyToPlants()
@@ -199,7 +199,7 @@ namespace MeltAntarctica.Tests
         {
             var g=Fixture();var c=Chain(g);c.breaker.battery=.3f;var before=c.breaker.position;g.Automation.Tick(1);
             Assert.AreEqual(MachineMode.Empty,c.breaker.mode);StringAssert.Contains("Área concluída",c.breaker.message);Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(before,c.breaker.position);
-            g.state.volume.Set(VolumeWorld.Id(96,30,33),new FrozenMass(1,0),false);g.Automation.Tick(6);
+            g.state.volume.Set(VolumeWorld.Id(96,30,105),new FrozenMass(1,0),false);g.Automation.Tick(6);
             Assert.AreEqual(MachineMode.Blocked,c.breaker.mode);StringAssert.Contains("Sem acesso",c.breaker.message);Assert.AreEqual(0,c.breaker.cargo);Assert.AreEqual(0,g.Player(0).meltedVolume);Assert.AreEqual(before,c.breaker.position);
         }
         [Test] public void ManualCargoRecoveryRestartsACompletelyEmptyPlantAndRobot()

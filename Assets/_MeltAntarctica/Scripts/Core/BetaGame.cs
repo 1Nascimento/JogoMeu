@@ -111,19 +111,19 @@ namespace MeltAntarctica
             view.transform.position=new Vector3(-16,23,14);view.transform.LookAt(new Vector3(-60,30,214));CaptureWorldFrame(Path.Combine(directory,"volume-mountains.png"));
             StopGame();yield return null;
             var game=VolumeFixture();var v=game.state.volume;
-            for(int z=18;z<=30;z++)for(int y=0;y<=11;y++)for(int x=90;x<=100;x++)v.Set(VolumeWorld.Id(x,y,z),y>=10?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int z=90;z<=102;z++)for(int y=0;y<=11;y++)for(int x=90;x<=100;x++)v.Set(VolumeWorld.Id(x,y,z),y>=10?new FrozenMass(0,1):new FrozenMass(1,0),false);
             RunFixture(game);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);
             view.transform.position=new Vector3(8,8,5);view.transform.LookAt(new Vector3(-.5f,4,16));CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-before.png"));
-            float roof=v.Get(VolumeWorld.Id(95,9,24)).ice;Vector3 origin=new Vector3(-.5f,3.5f,9);
+            float roof=v.Get(VolumeWorld.Id(95,9,96)).ice;Vector3 origin=new Vector3(-.5f,3.5f,9);
             for(int i=0;i<1000;i++){game.Player(0).meltedVolume+=v.Heat(origin,Vector3.forward,20,1.5f,game.tools[4].power*.1f,true);if(i%100==99){v.ProcessSupport();world.landscape.Sync(game.state,true);yield return null;}}
             world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-after.png"));
             view.transform.position=new Vector3(-.5f,3.5f,12.5f);view.transform.LookAt(new Vector3(-.5f,3.5f,29));CaptureWorldFrame(Path.Combine(directory,"volume-tunnel-inside.png"));
-            Debug.Log("VOLUME_TUNNEL roofBefore="+roof+" roofAfter="+v.Get(VolumeWorld.Id(95,9,24)).ice+" melted="+game.Player(0).meltedVolume);
+            Debug.Log("VOLUME_TUNNEL roofBefore="+roof+" roofAfter="+v.Get(VolumeWorld.Id(95,9,96)).ice+" melted="+game.Player(0).meltedVolume);
             StopGame();yield return null;game=VolumeFixture();v=game.state.volume;
-            for(int y=0;y<6;y++)v.Set(VolumeWorld.Id(94,y,24),new FrozenMass(1,0),false);
-            for(int z=24;z<=27;z++)for(int y=6;y<=8;y++)for(int x=94;x<=102;x++)v.Set(VolumeWorld.Id(x,y,z),y==8?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int y=0;y<6;y++)v.Set(VolumeWorld.Id(94,y,96),new FrozenMass(1,0),false);
+            for(int z=96;z<=99;z++)for(int y=6;y<=8;y++)for(int x=94;x<=102;x++)v.Set(VolumeWorld.Id(x,y,z),y==8?new FrozenMass(0,1):new FrozenMass(1,0),false);
             RunFixture(game);yield return new WaitForSeconds(.5f);toolRoot.gameObject.SetActive(false);view.transform.position=new Vector3(11,11,10);view.transform.LookAt(new Vector3(1,4,20));CaptureWorldFrame(Path.Combine(directory,"volume-supported.png"));
-            for(int y=1;y<6;y++)game.Player(0).meltedVolume+=v.MeltCell(VolumeWorld.Id(94,y,24),100);
+            for(int y=1;y<6;y++)game.Player(0).meltedVolume+=v.MeltCell(VolumeWorld.Id(94,y,96),100);
             double meltedBeforeFall=v.removedByRegion[0];v.ProcessSupport();world.landscape.Sync(game.state,true);var f=v.fragments.Count>0?v.fragments[0]:null;float initialY=f==null?0:f.position.y;
             CaptureWorldFrame(Path.Combine(directory,"volume-detached.png"));yield return new WaitForSeconds(2.5f);world.landscape.Sync(game.state,true);CaptureWorldFrame(Path.Combine(directory,"volume-fallen.png"));
             Debug.Log("VOLUME_FALL fragments="+v.fragments.Count+" startY="+initialY+" endY="+(f==null?0:f.position.y)+" detachReward="+(v.removedByRegion[0]-meltedBeforeFall));
@@ -141,7 +141,7 @@ namespace MeltAntarctica
             var game=session.authority;var v=game.state.volume;Vector3 center=new Vector3(0,0,20);float oldHeight=v.SurfaceHeight(center.x,center.z);
             view.transform.position=new Vector3(5,oldHeight+3.2f,14);view.transform.LookAt(new Vector3(0,oldHeight-.3f,20));CaptureWorldFrame(Path.Combine(directory,"terrain-before.png"));
             float snowRemoved=0,iceBefore=0,iceAfter=0;
-            for(int z=19;z<=33;z++)for(int x=89;x<=103;x++){
+            for(int z=91;z<=105;z++)for(int x=89;x<=103;x++){
                 Vector3 p=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(new Vector2(p.x-center.x,p.z-center.z).magnitude>4.3f)continue;
                 for(int y=0;y<VolumeWorld.NY;y++){int id=VolumeWorld.Id(x,y,z);var m=v.Get(id);iceBefore+=m.ice;if(m.snow>0)snowRemoved+=v.MeltCell(id,m.snow*v.rules.snowResistance*v.rules.heatPerCubicMeter);iceAfter+=v.Get(id).ice;}
             }
@@ -151,18 +151,18 @@ namespace MeltAntarctica
             Debug.Log("FROZEN_SURFACE_REVEAL snowRemoved="+snowRemoved+" coreBefore="+iceBefore+" coreAfter="+iceAfter+" resistance="+v.rules.snowResistance+"/"+v.rules.iceResistance);
             StopGame();yield return null;game=VolumeFixture();v=game.state.volume;
             // A controlled cross-section plus tunnel: white cap and blue walls share lighting.
-            for(int z=22;z<=34;z++)for(int x=88;x<=104;x++)for(int y=0;y<=8;y++)v.Set(VolumeWorld.Id(x,y,z),y>=7?new FrozenMass(0,1):new FrozenMass(1,0),false);
-            for(int z=22;z<=34;z++)for(int x=94;x<=97;x++)for(int y=1;y<=4;y++)v.MeltCell(VolumeWorld.Id(x,y,z),100);
+            for(int z=94;z<=106;z++)for(int x=88;x<=104;x++)for(int y=0;y<=8;y++)v.Set(VolumeWorld.Id(x,y,z),y>=7?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int z=94;z<=106;z++)for(int x=94;x<=97;x++)for(int y=1;y<=4;y++)v.MeltCell(VolumeWorld.Id(x,y,z),100);
             RunFixture(game);yield return new WaitForSeconds(.4f);toolRoot.gameObject.SetActive(false);
             view.transform.position=new Vector3(12,10,5);view.transform.LookAt(new Vector3(0,5,20));CaptureWorldFrame(Path.Combine(directory,"layers-sun.png"));
             // Opposite side lies in the mass's own shadow; no light or environment is changed.
             view.transform.position=new Vector3(-11,8,34);view.transform.LookAt(new Vector3(0,5,22));CaptureWorldFrame(Path.Combine(directory,"layers-shadow.png"));
             view.transform.position=new Vector3(-.2f,2.8f,18);view.transform.LookAt(new Vector3(.6f,3.6f,23));CaptureWorldFrame(Path.Combine(directory,"cavity.png"));
             StopGame();yield return null;game=VolumeFixture();v=game.state.volume;
-            for(int y=0;y<5;y++)v.Set(VolumeWorld.Id(94,y,25),new FrozenMass(1,0),false);
-            for(int z=25;z<=29;z++)for(int x=92;x<=100;x++)for(int y=5;y<=8;y++)v.Set(VolumeWorld.Id(x,y,z),y==8?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int y=0;y<5;y++)v.Set(VolumeWorld.Id(94,y,97),new FrozenMass(1,0),false);
+            for(int z=97;z<=101;z++)for(int x=92;x<=100;x++)for(int y=5;y<=8;y++)v.Set(VolumeWorld.Id(x,y,z),y==8?new FrozenMass(0,1):new FrozenMass(1,0),false);
             RunFixture(game);yield return new WaitForSeconds(.3f);toolRoot.gameObject.SetActive(false);
-            for(int y=1;y<5;y++)v.MeltCell(VolumeWorld.Id(94,y,25),100);v.ProcessSupport();world.landscape.Sync(game.state,true);yield return new WaitForSeconds(2.5f);
+            for(int y=1;y<5;y++)v.MeltCell(VolumeWorld.Id(94,y,97),100);v.ProcessSupport();world.landscape.Sync(game.state,true);yield return new WaitForSeconds(2.5f);
             view.transform.position=new Vector3(9,6,10);view.transform.LookAt(new Vector3(0,2,21));CaptureWorldFrame(Path.Combine(directory,"fragment.png"));
             Debug.Log("FROZEN_SURFACE_CAPTURE_SUCCESS fragments="+v.fragments.Count);Application.Quit(0);
         }

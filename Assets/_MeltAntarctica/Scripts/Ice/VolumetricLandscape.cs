@@ -47,13 +47,13 @@ namespace MeltAntarctica
         void CreateGround(bool open)
         {
             const int n=VolumeWorld.NX/2+1,depth=VolumeWorld.NZ/2+1;var v=new Vector3[n*depth];var color=new Color[v.Length];var tris=new int[(n-1)*(depth-1)*6];int k=0;
-            for(int z=0;z<depth;z++)for(int x=0;x<n;x++){float px=-96+x*2,pz=-6+z*2;v[z*n+x]=new Vector3(px,IceLandscape.Bedrock(px,pz),pz);color[z*n+x]=IceLandscape.Barrier(px,pz)>.5f?Color.red:new Color(0,0,0,1);if(x<n-1&&z<depth-1){int a=z*n+x;tris[k++]=a;tris[k++]=a+n;tris[k++]=a+1;tris[k++]=a+1;tris[k++]=a+n;tris[k++]=a+n+1;}}
+            for(int z=0;z<depth;z++)for(int x=0;x<n;x++){float px=-96+x*2,pz=IceLandscape.Front+z*2;v[z*n+x]=new Vector3(px,IceLandscape.Bedrock(px,pz),pz);color[z*n+x]=IceLandscape.Barrier(px,pz)>.5f?Color.red:new Color(0,0,0,1);if(x<n-1&&z<depth-1){int a=z*n+x;tris[k++]=a;tris[k++]=a+n;tris[k++]=a+1;tris[k++]=a+1;tris[k++]=a+n;tris[k++]=a+n+1;}}
             floor=new Mesh{name="Permanent undissolvable bedrock",vertices=v,colors=color,triangles=tris};floor.RecalculateNormals();var rock=new GameObject(floor.name);rock.transform.SetParent(transform,false);rock.AddComponent<MeshFilter>().sharedMesh=floor;rock.AddComponent<MeshRenderer>().sharedMaterial=groundMaterial;rock.AddComponent<MeshCollider>().sharedMesh=floor;rock.AddComponent<FootstepMaterial>().surface=FootSurface.Ground;
             var edgePoints=new List<Vector3>();var edgeColors=new List<Color>();var edgeIndices=new List<int>();
             void RockSegment(Vector3 a,Vector3 b){int first=edgePoints.Count;edgePoints.Add(new Vector3(a.x,IceLandscape.Bedrock(a.x,a.z)-.15f,a.z));edgePoints.Add(new Vector3(b.x,IceLandscape.Bedrock(b.x,b.z)-.15f,b.z));edgePoints.Add(a);edgePoints.Add(b);for(int i=0;i<4;i++)edgeColors.Add(Color.black);edgeIndices.AddRange(new[]{first,first+2,first+1,first+1,first+2,first+3,first+1,first+2,first,first+3,first+2,first+1});}
             for(int i=0;i<n-1;i++){
                 float x=IceLandscape.MinX+i*2;
-                RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,-6.01f),-6),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,-6.01f),-6));
+                RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,IceLandscape.Front-.01f),IceLandscape.Front),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,IceLandscape.Front-.01f),IceLandscape.Front));
                 RockSegment(new Vector3(x,IceLandscape.OutsideHeight(x,IceLandscape.Back+.01f),IceLandscape.Back),new Vector3(x+2,IceLandscape.OutsideHeight(x+2,IceLandscape.Back+.01f),IceLandscape.Back));
             }
             for(int i=0;i<depth-1;i++){float z=IceLandscape.Front+i*2;

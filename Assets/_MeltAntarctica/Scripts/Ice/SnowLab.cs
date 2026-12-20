@@ -10,7 +10,7 @@ namespace MeltAntarctica
     //  bridge  - a 12 m ice bridge on two pillars: melt one pillar and the end beyond 8 m breaks off and falls.
     public static class SnowLab
     {
-        public const int MinX=28,MaxX=55,MinZ=8,MaxZ=26;
+        public const int MinX=28,MaxX=55,MinZ=80,MaxZ=98;
         public static Vector3 Centre=>VolumeWorld.Center(VolumeWorld.Id((MinX+MaxX)/2,0,(MinZ+MaxZ)/2));
         public static Vector3 Viewpoint{get{var c=Centre;return new Vector3(c.x,IceLandscape.Bedrock(c.x,MinZ+IceLandscape.Front-3)+1.02f,MinZ+IceLandscape.Front-3);}}
         static int Floor(VolumeWorld v,int x,int z)=>Mathf.Max(0,Mathf.CeilToInt(v.GroundHeight(x,z)));
@@ -24,15 +24,15 @@ namespace MeltAntarctica
             // A level ice floor so every structure stands on the same base.
             for(int z=MinZ;z<=MaxZ;z++)for(int x=MinX;x<=MaxX;x++)for(int y=Mathf.Max(0,Floor(v,x,z)-1);y<f;y++)Fill(v,x,y,z,ice);
             // Pillar with a two-cell snow cap.
-            for(int z=11;z<=13;z++)for(int x=31;x<=33;x++){for(int y=f;y<f+6;y++)Fill(v,x,y,z,ice);Fill(v,x,f+6,z,snow);Fill(v,x,f+7,z,snow);}
+            for(int z=83;z<=85;z++)for(int x=31;x<=33;x++){for(int y=f;y<f+6;y++)Fill(v,x,y,z,ice);Fill(v,x,f+6,z,snow);Fill(v,x,f+7,z,snow);}
             // Ledge: a wall with a three-cell overhang, snow on top.
-            for(int z=11;z<=15;z++){for(int y=f;y<f+7;y++)Fill(v,40,y,z,ice);for(int x=37;x<=40;x++){Fill(v,x,f+6,z,ice);Fill(v,x,f+7,z,snow);}}
+            for(int z=83;z<=87;z++){for(int y=f;y<f+7;y++)Fill(v,40,y,z,ice);for(int x=37;x<=40;x++){Fill(v,x,f+6,z,ice);Fill(v,x,f+7,z,snow);}}
             // Staircase: one cell down per cell, one snow cell on every step.
-            for(int z=19;z<=22;z++)for(int s=0;s<7;s++){int x=30+s,h=7-s;for(int y=f;y<f+h;y++)Fill(v,x,y,z,ice);Fill(v,x,f+h,z,snow);}
+            for(int z=91;z<=94;z++)for(int s=0;s<7;s++){int x=30+s,h=7-s;for(int y=f;y<f+h;y++)Fill(v,x,y,z,ice);Fill(v,x,f+h,z,snow);}
             // Snow banked against an ice wall.
-            for(int z=19;z<=23;z++){for(int y=f;y<f+6;y++)Fill(v,46,y,z,ice);for(int y=f;y<f+5;y++)Fill(v,45,y,z,snow);}
+            for(int z=91;z<=95;z++){for(int y=f;y<f+6;y++)Fill(v,46,y,z,ice);for(int y=f;y<f+5;y++)Fill(v,45,y,z,snow);}
             // Ice bridge with a snow deck.
-            for(int x=50;x<=52;x++){for(int z=9;z<=10;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=23;z<=24;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=9;z<=24;z++){Fill(v,x,f+5,z,ice);Fill(v,x,f+6,z,ice);Fill(v,x,f+7,z,snow);}}
+            for(int x=50;x<=52;x++){for(int z=81;z<=82;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=95;z<=96;z++)for(int y=f;y<f+5;y++)Fill(v,x,y,z,ice);for(int z=81;z<=96;z++){Fill(v,x,f+5,z,ice);Fill(v,x,f+6,z,ice);Fill(v,x,f+7,z,snow);}}
             v.RestAllSnow();
         }
     }

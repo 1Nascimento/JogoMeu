@@ -11,15 +11,15 @@ namespace MeltAntarctica.Tests
         [UnityTest] public IEnumerator RuntimeChunksAndDetachedMassUseSavedLayerArtwork()
         {
             var g=new Expedition();var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};g.state.volume=v;g.state.secondRegion=true;
-            for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);
-            for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=4;y<=6;y++)v.Set(VolumeWorld.Id(x,y,z),y==6?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int y=0;y<4;y++)v.Set(VolumeWorld.Id(80,y,96),new FrozenMass(1,0),false);
+            for(int x=80;x<=84;x++)for(int z=96;z<=99;z++)for(int y=4;y<=6;y++)v.Set(VolumeWorld.Id(x,y,z),y==6?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var world=new GameObject("Layer artwork integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
             var source=Resources.Load<Material>("FrozenSurface/FrozenLayers");var active=world.landscape.volumetric.FrozenMaterial;
             Assert.IsNotNull(source);Assert.AreEqual("Melt Antarctica/Volumetric Ice",active.shader.name);Assert.IsTrue(active.shader.isSupported);
             Assert.AreSame(source.GetTexture("_IceDetail"),active.GetTexture("_IceDetail"));Assert.AreSame(source.GetTexture("_SnowDetail"),active.GetTexture("_SnowDetail"));
             Assert.AreNotSame(active.GetTexture("_IceDetail"),active.GetTexture("_SnowDetail"));Assert.Greater(active.GetColor("_IceColor").b,active.GetColor("_IceColor").r*3);
             Assert.Greater(active.GetFloat("_IceSmoothness"),active.GetFloat("_SnowSmoothness")+.3f);
-            for(int y=1;y<4;y++)v.MeltCell(VolumeWorld.Id(80,y,24),100);v.ProcessSupport();world.landscape.Sync(g.state,true);yield return null;
+            for(int y=1;y<4;y++)v.MeltCell(VolumeWorld.Id(80,y,96),100);v.ProcessSupport();world.landscape.Sync(g.state,true);yield return null;
             Assert.AreEqual(1,v.fragments.Count);bool staticFound=false,fragmentFound=false;
             foreach(var r in world.landscape.GetComponentsInChildren<MeshRenderer>())if(r.GetComponent<MeltableVolume>()!=null){Assert.AreSame(active,r.sharedMaterial);Assert.AreEqual(1,r.sharedMaterials.Length);if(r.GetComponent<Rigidbody>()!=null)fragmentFound=true;else staticFound=true;}
             Assert.IsTrue(staticFound);Assert.IsTrue(fragmentFound);Assert.AreEqual(1,v.rules.snowResistance);Assert.AreEqual(4,v.rules.iceResistance);
@@ -33,7 +33,7 @@ namespace MeltAntarctica.Tests
             float until=Time.realtimeSinceStartup+.7f;while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(CentralLayout.Spawn);yield return null;}
             Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Spawn+Vector3.up*.3f,.25f,Vector3.forward,out var obstacle,10));
             Assert.IsTrue(Physics.Raycast(CentralLayout.Spawn+Vector3.up,Vector3.down,out var floor,4));Assert.AreEqual(.35f,floor.point.y,.02f);
-            Assert.IsTrue(Physics.Raycast(new Vector3(0,100,-60),Vector3.down,out var snow,140));Assert.Greater(snow.point.y,25);
+            Assert.IsTrue(Physics.Raycast(new Vector3(0,100,-72),Vector3.down,out var snow,140));Assert.Greater(snow.point.y,25);
         }
         [UnityTest] public IEnumerator EquipmentModelsAndParticlesDiffer()
         {
@@ -93,21 +93,21 @@ namespace MeltAntarctica.Tests
         [UnityTest]public IEnumerator CavityColliderIsOpenWhileRoofRemains()
         {
             var g=new Expedition();var volume=new VolumeWorld(new ThermalRules(),true);g.state.volume=volume;g.state.secondRegion=true;
-            for(int z=18;z<=30;z++)for(int y=0;y<=10;y++)for(int x=90;x<=100;x++)volume.Set(VolumeWorld.Id(x,y,z),y==10?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int z=90;z<=102;z++)for(int y=0;y<=10;y++)for(int x=90;x<=100;x++)volume.Set(VolumeWorld.Id(x,y,z),y==10?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var world=new GameObject("Volumetric cavity collision").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
             Vector3 ray=new Vector3(-.5f,3.5f,9);Physics.SyncTransforms();Assert.IsTrue(Physics.Raycast(ray,Vector3.forward,20));
             var obstacle=GameObject.CreatePrimitive(PrimitiveType.Cube);obstacle.transform.SetParent(world.transform);obstacle.transform.position=ray+Vector3.forward*1.5f;obstacle.transform.localScale=Vector3.one;Physics.SyncTransforms();Assert.AreEqual(0,volume.Heat(ray,Vector3.forward,20,1,5,true,VolumetricLandscape.ObstacleDistance));Object.Destroy(obstacle);yield return null;Physics.SyncTransforms();
-            for(int z=18;z<=30;z++)for(int y=2;y<=4;y++)for(int x=94;x<=96;x++)volume.MeltCell(VolumeWorld.Id(x,y,z),100);
+            for(int z=90;z<=102;z++)for(int y=2;y<=4;y++)for(int x=94;x<=96;x++)volume.MeltCell(VolumeWorld.Id(x,y,z),100);
             world.landscape.Sync(g.state,true);yield return null;Physics.SyncTransforms();Assert.IsFalse(Physics.Raycast(ray,Vector3.forward,20));
-            Assert.IsTrue(Physics.Raycast(new Vector3(-.5f,24,18),Vector3.down,out var roof,30));Assert.Greater(roof.point.y,8);Assert.AreEqual(1,volume.Get(VolumeWorld.Id(95,9,24)).ice);
+            Assert.IsTrue(Physics.Raycast(new Vector3(-.5f,24,18),Vector3.down,out var roof,30));Assert.Greater(roof.point.y,8);Assert.AreEqual(1,volume.Get(VolumeWorld.Id(95,9,96)).ice);
         }
         [UnityTest]public IEnumerator DetachedFragmentFallsThenMeltsAtNewPosition()
         {
             var g=new Expedition();var volume=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};g.state.volume=volume;g.state.secondRegion=true;
-            for(int y=0;y<5;y++)volume.Set(VolumeWorld.Id(80,y,24),new FrozenMass(1,0),false);
-            for(int x=80;x<=84;x++)for(int z=24;z<=27;z++)for(int y=5;y<=7;y++)volume.Set(VolumeWorld.Id(x,y,z),y==7?new FrozenMass(0,1):new FrozenMass(1,0),false);
+            for(int y=0;y<5;y++)volume.Set(VolumeWorld.Id(80,y,96),new FrozenMass(1,0),false);
+            for(int x=80;x<=84;x++)for(int z=96;z<=99;z++)for(int y=5;y<=7;y++)volume.Set(VolumeWorld.Id(x,y,z),y==7?new FrozenMass(0,1):new FrozenMass(1,0),false);
             var world=new GameObject("Fragment physics integration").AddComponent<BetaWorld>();world.Generate(g.state);yield return null;
-            for(int y=1;y<5;y++)volume.MeltCell(VolumeWorld.Id(80,y,24),100);volume.ProcessSupport();Assert.AreEqual(1,volume.fragments.Count);world.landscape.Sync(g.state,true);var fragment=volume.fragments[0];float initial=fragment.position.y,mass=fragment.Mass;double melted=volume.removedByRegion[0];
+            for(int y=1;y<5;y++)volume.MeltCell(VolumeWorld.Id(80,y,96),100);volume.ProcessSupport();Assert.AreEqual(1,volume.fragments.Count);world.landscape.Sync(g.state,true);var fragment=volume.fragments[0];float initial=fragment.position.y,mass=fragment.Mass;double melted=volume.removedByRegion[0];
             float deadline=Time.realtimeSinceStartup+2;while(Time.realtimeSinceStartup<deadline){world.landscape.Sync(g.state);yield return null;}
             Assert.Less(fragment.position.y,initial-1);Assert.AreEqual(mass,fragment.Mass);Assert.AreEqual(melted,volume.removedByRegion[0]);Assert.AreEqual(1,world.landscape.GetComponentsInChildren<Rigidbody>().Length);
             float removed=volume.Heat(fragment.position+Vector3.back*5,Vector3.forward,10,1.5f,12,true);Assert.Greater(removed,0);Assert.AreEqual(mass-removed,fragment.Mass,.0001f);Assert.AreEqual(melted+removed,volume.removedByRegion[0],.0001);
