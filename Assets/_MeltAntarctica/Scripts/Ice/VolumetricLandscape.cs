@@ -147,7 +147,11 @@ namespace MeltAntarctica
                 for(int i=0;i<pick.Count;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c,false);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);}
                 // The world is read for every chunk at once across the worker threads (it does not change meanwhile), then
                 // the surfaces are built in the background.
-                if(group.Count>0){System.Threading.Tasks.Parallel.For(0,group.Count,i=>VolumeSurfaceNets.Fill(group[i]));foreach(var job in group)System.Threading.Tasks.Task.Run(()=>VolumeSurfaceNets.Compute(job));}
+                if(group.Count>0){System.Threading.Tasks.Parallel.For(0,group.Count,i=>VolumeSurfaceNets.Fill(group[i]));
+                    // One background task builds the whole group in parallel. Queuing one task per chunk cost the main
+                    // thread several ms per group (each queue call wakes the thread pool). The jobs, their data and the
+                    // resulting meshes are the same; FinishGroup still waits for every one of them.
+                    var batch=group.ToArray();System.Threading.Tasks.Task.Run(()=>System.Threading.Tasks.Parallel.For(0,batch.Length,i=>VolumeSurfaceNets.Compute(batch[i])));}
             }
             if(force)volume.heatSpots.Clear();
             mSync.Begin();for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(pending.Contains(c)){i++;continue;}if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
