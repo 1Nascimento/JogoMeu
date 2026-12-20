@@ -49,21 +49,20 @@ namespace MeltAntarctica
             float a=angle*Mathf.Deg2Rad,c=Mathf.Cos(a),s=Mathf.Sin(a),u=((x-px)*c+(z-pz)*s)/rx,w=(-(x-px)*s+(z-pz)*c)/rz;
             float d=Mathf.Sqrt(u*u+w*w);if(d>=1)return 0;float edge=Mathf.SmoothStep(0,1,Mathf.Min(1,(1-d)*4));return h*Mathf.Pow(1-d,shape)*edge;
         }
-        // The terrain deepens with distance from the base: shallow snow on the coast, a growing ice
-        // sheet with low hills in the middle, and tall, distinct mountains at the back.
+        // Shallow ground near the base with scattered snow mounds, an uneven ice sheet that thickens inland,
+        // medium mountains from the middle of the map and the tallest ones at the back.
         public static float InitialDepth(float x,float z)
         {
             float dunes=.5f*Mathf.Sin(z*.14f+x*.04f)+.3f*Mathf.Cos(x*.18f-z*.06f);
-            float snow=.95f+.12f*dunes;
-            float sheet=Mathf.SmoothStep(0,1,Mathf.InverseLerp(50,175,z))*(9+1.6f*dunes+1.2f*Mathf.Sin(x*.05f+z*.03f));
-            float hills=Mathf.SmoothStep(0,1,Mathf.InverseLerp(85,120,z))*(Mount(x,z,-58,128,26,18,20,7,1.6f)+Mount(x,z,44,140,22,30,-35,9,1.4f)+Mount(x,z,-6,165,18,14,0,6,2f));
-            float peaks=Mathf.SmoothStep(0,1,Mathf.InverseLerp(165,190,z))*(
-                Mount(x,z,-60,214,40,32,15,40,.8f)+   // broad, rounded massif
-                Mount(x,z,58,222,26,26,0,46,1.25f)+   // sharp horn
-                Mount(x,z,-4,250,78,13,4,34,.9f)+     // long ridge closing the back
-                Mount(x,z,-26,182,16,12,30,16,1.5f)+Mount(x,z,30,178,14,20,-20,13,1.6f)+Mount(x,z,84,196,14,22,0,22,1.2f));
+            float n=Mathf.Sin(x*.045f+1.3f)*Mathf.Cos(z*.038f)+.5f*Mathf.Sin(x*.09f-z*.07f+2);
+            float ground=.6f+.1f*dunes;
+            float sheet=Mathf.SmoothStep(0,1,Mathf.InverseLerp(20,190,z+25*n))*(8+3*n+1.2f*dunes);
+            float mounds=Mount(x,z,-70,30,12,10,0,5,1.6f)+Mount(x,z,62,40,10,14,30,6,1.5f)+Mount(x,z,-40,55,9,9,0,4,1.8f)+Mount(x,z,25,62,14,9,-20,5,1.6f)
+                +Mount(x,z,80,12,10,12,0,4.5f,1.5f)+Mount(x,z,-12,46,8,7,0,3,2)+Mount(x,z,0,80,11,8,0,3.5f,1.8f)+Mount(x,z,-86,8,8,12,0,4,1.6f);
+            float peaks=Mount(x,z,-62,88,24,20,25,22,1.1f)+Mount(x,z,66,104,22,26,-15,28,1.3f)+Mount(x,z,-18,130,16,14,0,15,1.4f)+Mount(x,z,30,152,18,14,40,18,1.2f)
+                +Mount(x,z,-60,214,40,32,15,40,.8f)+Mount(x,z,58,222,26,26,0,46,1.25f)+Mount(x,z,-4,250,78,13,4,34,.9f)+Mount(x,z,-26,182,16,12,30,16,1.5f)+Mount(x,z,84,196,14,22,0,22,1.2f);
             float crag=.8f+.2f*Mathf.Abs(Mathf.Sin(x*.16f+z*.097f))+.12f*Mathf.Sin(z*.32f+x*.23f);
-            return Mathf.Max(.12f,(snow+sheet+(hills+peaks)*crag)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
+            return Mathf.Max(.12f,(ground+sheet+mounds+peaks*crag)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(Front,3,z)));
         }
         public static float SnowWall(float x,float z)
         {

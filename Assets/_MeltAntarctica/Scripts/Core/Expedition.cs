@@ -57,7 +57,7 @@ namespace MeltAntarctica
         public static ExpeditionState Create(int version=5,bool withSurface=true)
         {
             if(version==5||version==4||version==3) {
-                var landscape=new ExpeditionState {version=version,ice=new IceState[IceLandscape.Count]};
+                var landscape=new ExpeditionState {version=version,ice=new IceState[IceLandscape.Count],secondRegion=true};
                 if(version>=4&&withSurface){landscape.surface=new float[IceLandscape.FineCount];Array.Fill(landscape.surface,1f);}
                 for(int i=0;i<landscape.ice.Length;i++) {
                     Vector3 p=IceLandscape.Center(i);int region=i<IceLandscape.Columns*IceLandscape.CoastRows?0:1;
@@ -270,6 +270,8 @@ namespace MeltAntarctica
         public static ExpeditionState Migrate(ExpeditionState old)
         {
             ExpandLegacyMap(old);
+            // The old barrier between the coast and Station 02 is gone: the whole map is open from the start.
+            if(old!=null)old.secondRegion=true;
             if(old.version==5){old.EnsureVolume();return old;}
             if(old.version==4){
                 Validate(old);var converted=Expedition.Create();converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;
