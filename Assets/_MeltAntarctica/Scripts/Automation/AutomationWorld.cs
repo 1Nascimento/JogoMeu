@@ -90,7 +90,10 @@ namespace MeltAntarctica
                 for(int i=0;i<a.load.Count;i++){bool visible=m.cargo>s.cargo*(i/(double)a.load.Count);if(a.load[i].activeSelf!=visible)a.load[i].SetActive(visible);}
                 if(a.belt!=null&&a.beltMotion!=a.motion){a.beltMotion=a.motion;a.belt.SetTextureOffset("_BaseMap",new Vector2(0,-a.motion));}
                 if(a.particles!=null&&working)a.particles.Emit(m.IsBreaker||m.IsDrone?2:1);
-                if(Time.unscaledTime>=a.nextText||a.lastMessage!=m.message||a.lastMode!=m.mode){a.nextText=Time.unscaledTime+.2f;a.lastMessage=m.message;a.lastMode=m.mode;string label=s.title+"  #"+m.id+"\n"+m.message;
+                // A label farther than 12 m is hidden below, so its text is not rebuilt until it is shown
+                // again; it then refreshes in the same frame it appears. The plant's own panel keeps updating.
+                bool labelShown=viewer==null||(soundViewerPosition-m.position).sqrMagnitude<144;
+                if((labelShown||a.panel!=null)&&(Time.unscaledTime>=a.nextText||a.lastMessage!=m.message||a.lastMode!=m.mode)){a.nextText=Time.unscaledTime+.2f;a.lastMessage=m.message;a.lastMode=m.mode;string label=s.title+"  #"+m.id+"\n"+m.message;
                 if(m.IsPlant)label+="\n"+m.stock.ToString("F1")+" m³  ·  "+m.energy.ToString("F2")+" kWh\n+"+m.generatedKW.ToString("F0")+" / −"+m.consumedKW.ToString("F0")+" kW";
                 if(a.panel!=null)a.panel.text="ICE "+m.stock.ToString("F1")+" m³\n"+m.energy.ToString("F2")+" kWh\n+"+m.generatedKW.ToString("F0")+" / −"+m.consumedKW.ToString("F0")+" kW";
                 else if(m.IsWater)label+="\n"+m.rawWater.ToString("F0")+" L bruta | "+m.pureWater.ToString("F0")+" L limpa"+(m.kind==MachineKind.Purifier?"\nPurificada acumulada: "+m.processedLitres.ToString("F1")+" L":"");else if(m.IsMobile||m.IsVehicle)label+="\n"+m.battery.ToString("F2")+" kWh"+(m.IsBreaker?"  ·  "+m.cargo.ToString("F1")+" m³":"");
