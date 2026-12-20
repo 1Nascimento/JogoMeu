@@ -25,7 +25,8 @@ namespace MeltAntarctica
             if(state.machines.Count!=0||state.lots.Count!=0)throw new InvalidOperationException("Demo needs an empty expedition");
             var volume=game.state.volume;
             // Clear only the demonstration yard, leaving all mountains and the rest of the coast intact.
-            for(int z=72;z<=104;z++)for(int x=60;x<=142;x++)for(int y=0;y<VolumeWorld.NY;y++){
+            // The yard reaches past the manual car's mooring so its whole hull sits on bare rock.
+            for(int z=72;z<=109;z++)for(int x=60;x<=142;x++)for(int y=0;y<VolumeWorld.NY;y++){
                 int id=VolumeWorld.Id(x,y,z);
                 if(volume.Get(id).Total>0)volume.Set(id,default,false);
             }
