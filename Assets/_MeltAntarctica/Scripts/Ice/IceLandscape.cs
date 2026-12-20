@@ -40,19 +40,21 @@ namespace MeltAntarctica
             if(x<MinX||x>=MaxX||z<Front||z>=Back)return -1;
             return Mathf.FloorToInt((z-Front)/Width)*Columns+Mathf.FloorToInt((x-MinX)/Width);
         }
-        // The ice field is an oval basin. Its front edge meets the base, and rock walls rise around the rest of it.
-        public const float OvalCentre=119,OvalHalfLength=139,OvalHalfWidth=96,OvalPower=2.4f;
+        // The whole map is an oval: base yard and ice field sit inside one snow barrier that replaces the old
+        // straight walls. The base is near its front end; the ice fills everything inside it from z=Front on.
+        public const float OvalCentre=99,OvalHalfLength=159,OvalHalfWidth=96,OvalPower=2.2f;
         public static float OvalEdge(float x,float z)
         {
             float u=Mathf.Abs(x)/OvalHalfWidth,w=Mathf.Abs(z-OvalCentre)/OvalHalfLength;
-            return (Mathf.Pow(u,OvalPower)+Mathf.Pow(w,OvalPower))*(1+.12f*(Fbm(x/30+5,z/30,2)-.5f));
+            return (Mathf.Pow(u,OvalPower)+Mathf.Pow(w,OvalPower))*(1+.08f*(Fbm(x/30+5,z/30,2)-.5f));
         }
-        static float RockWall(float x,float z)
+        // Height of the snow barrier: it rises at the oval's edge and stays high beyond it.
+        public static float Barrier(float x,float z)
         {
-            if(z<Front)return 0;float t=Mathf.Clamp01((z-Front)/(Back-Front));
-            return (14+38*t)*(.85f+.3f*Fbm(x/25+3,z/25,3))*Band(.96f,1.12f,OvalEdge(x,z));
+            float t=Mathf.Clamp01((z+60)/320);
+            return (32+16*t)*(.9f+.2f*Fbm(x/25+3,z/25,3))*Band(1,1.1f,OvalEdge(x,z));
         }
-        public static float Bedrock(float x,float z)=>.16f+.11f*Mathf.Sin(x*.09f)*Mathf.Sin(z*.12f)+RockWall(x,z);
+        public static float Bedrock(float x,float z)=>.16f+.11f*Mathf.Sin(x*.09f)*Mathf.Sin(z*.12f)+Barrier(x,z);
         public static float Peak(float x,float z,float px,float pz,float sx,float sz,float h)
         {float dx=(x-px)/sx,dz=(z-pz)/sz;return h*Mathf.Exp(-(dx*dx+dz*dz));}
         // Deterministic value noise, so every machine (host and clients) builds the same terrain.
@@ -87,18 +89,13 @@ namespace MeltAntarctica
             float mountains=mask*36*Ridged(x/50+7,z/50,4);
             float vx=x/34,vz=(z-212)/26,valley=vx*vx+vz*vz;mountains*=Mathf.Min(1,valley);
             float hills=(1-Band(.3f,.6f,t))*4.5f*Band(.45f,.8f,Fbm(x/22+9,z/22,2));
-            float inside=1-Band(.9f,1,OvalEdge(x,z));
+            float inside=1-Band(.93f,1,OvalEdge(x,z));
             return Mathf.Max(.12f*inside,(ramp+roll+mountains+hills)*Band(Front,3,z)*inside);
         }
         // Snow is a thin layer near the base, so ice shows up right away, and reaches its full depth inland.
         public static float SnowCover(float z)=>Mathf.Lerp(.3f,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,140,z)));
-        public static float SnowWall(float x,float z)
-        {
-            float irregular=1+.1f*Mathf.Sin(x*.17f+z*.11f)+.06f*Mathf.Cos(z*.29f-x*.13f);
-            float side=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(Mathf.Abs(x)-108)/10),.8f);
-            float front=32*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z+60)/10),.8f),back=48*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-(Back+12))/10),.8f);
-            return Mathf.Max(side,Mathf.Max(front,back))*irregular;
-        }
+        // The barrier is part of Bedrock now; kept for callers that add it on top.
+        public static float SnowWall(float x,float z)=>0;
         public static float RegionSnow(float x,float z)=>18*Mathf.Pow(Mathf.Clamp01(1-Mathf.Abs(z-Border)/7),.8f)*(1+.13f*Mathf.Sin(x*.22f));
         public static float OutsideHeight(float x,float z)
         {
