@@ -25,8 +25,9 @@ namespace MeltAntarctica
             if(state.machines.Count!=0||state.lots.Count!=0)throw new InvalidOperationException("Demo needs an empty expedition");
             var volume=game.state.volume;
             // Clear only the demonstration yard, leaving all mountains and the rest of the coast intact.
-            // The yard reaches past the manual car's mooring so its whole hull sits on bare rock.
-            for(int z=72;z<=109;z++)for(int x=60;x<=142;x++)for(int y=0;y<VolumeWorld.NY;y++){
+            // A wide yard (x -38..76, z -6..40) so every machine, the cars and the giant saucer sit on bare rock
+            // with room around them; the snow lab keeps its own plot to the west.
+            for(int z=72;z<=118;z++)for(int x=58;x<=172;x++)for(int y=0;y<VolumeWorld.NY;y++){
                 int id=VolumeWorld.Id(x,y,z);
                 if(volume.Get(id).Total>0)volume.Set(id,default,false);
             }
@@ -58,7 +59,7 @@ namespace MeltAntarctica
             {var m=Add(kind,Floor(x,z),yaw);m.plant=power.id;return m;}
             MachineState Robot(MachineKind kind,Vector3 start,MachineState power,MachineState receiver,float areaX)
             {
-                var m=Add(kind,start);m.plant=power.id;m.belt=receiver?.id??0;m.area=Floor(areaX,34);m.areaRadius=6;
+                var m=Add(kind,start);m.plant=power.id;m.belt=receiver?.id??0;m.area=Floor(areaX,48);m.areaRadius=6;
                 m.hasArea=true;m.automaticArea=true;return m;
             }
             void Loaded(MachineState robot)
@@ -94,7 +95,7 @@ namespace MeltAntarctica
             // Thermal drones: each station draws power from a plant and serves its drones.
             MachineState Drone(MachineKind kind,MachineState station,int pad,float areaX)
             {
-                var m=Add(kind,AutomationEngine.StationPad(station,pad));m.plant=station.id;m.area=Floor(areaX,36);m.areaRadius=7;m.hasArea=true;return m;
+                var m=Add(kind,AutomationEngine.StationPad(station,pad));m.plant=station.id;m.area=Floor(areaX,50);m.areaRadius=7;m.hasArea=true;return m;
             }
             var westPad=Add(MachineKind.DroneStation,Floor(-31,22));westPad.plant=basic.id;
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
@@ -105,13 +106,13 @@ namespace MeltAntarctica
             var eastMooring=Add(MachineKind.VehicleDock,Floor(0,25));eastMooring.plant=advanced.id;
             foreach(var pair in new[]{(MachineKind.AutomaticThermalVehicle,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
             // The thermal saucer waits on its own pad, ready to fly over the mountains.
-            var saucerPad=Add(MachineKind.VehicleDock,Floor(27,16));saucerPad.plant=advanced.id;var saucer=Add(MachineKind.ThermalSaucer,AutomationEngine.ThermalVehicleBerth(saucerPad)+Vector3.up*AutomationEngine.SaucerRest);saucer.chargeStation=saucerPad.id;saucer.docked=true;saucer.vehicleVersion=1;saucer.battery=game.Automation.Spec(saucer).battery;
+            var saucerPad=Add(MachineKind.VehicleDock,Floor(58,22));saucerPad.plant=advanced.id;var saucer=Add(MachineKind.ThermalSaucer,AutomationEngine.ThermalVehicleBerth(saucerPad)+Vector3.up*AutomationEngine.SaucerRest);saucer.chargeStation=saucerPad.id;saucer.docked=true;saucer.vehicleVersion=1;saucer.battery=game.Automation.Spec(saucer).battery;
 
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
             var automatic=state.machines.Find(m=>m.IsAutomaticVehicle);
-            game.Apply(worker.id,new Command{kind="auto/area",value=automatic.id,position=Floor(-23,36),radius=7});
+            game.Apply(worker.id,new Command{kind="auto/area",value=automatic.id,position=Floor(-23,50),radius=7});
             game.InfiniteMoney=true;game.InfiniteEnergy=true;game.DemoUnlimitedEquipment=true;state.Validate();
         }
     }
