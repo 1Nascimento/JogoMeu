@@ -19,6 +19,7 @@ namespace MeltAntarctica
             // crosshair is; WASD drives it independently of where the camera looks.
             bool active=panel==""&&!AutomationBusy;if(active){var delta=mouse.delta.ReadValue()*settings.sensitivity;yaw+=delta.x;pitch=Mathf.Clamp(pitch-delta.y,-40,70);}
             body.transform.position=AutomationEngine.ThermalVehicleCabin(gun);body.transform.rotation=Quaternion.Euler(0,yaw,0);
+            if(gun.IsSaucer){SaucerInput(gun,active,fire);return true;}
             Vector3 aimPoint=VehicleChaseCamera(gun);
             if(active&&k.rKey.wasPressedThisFrame)session.Send(new Command{kind="auto/dock",value=gun.id});
             if(!vehicleScripted&&Time.unscaledTime>=nextCannonAim){nextCannonAim=Time.unscaledTime+.05f;

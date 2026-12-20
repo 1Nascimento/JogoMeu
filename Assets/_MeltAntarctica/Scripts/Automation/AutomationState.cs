@@ -7,7 +7,7 @@ namespace MeltAntarctica
 {
     // Values are stored as integers in saves and snapshots, and index AutomationRules.specs.
     // Never reorder or delete: retired kinds keep their number and are converted on load.
-    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,RetiredMelter,RetiredVacuum,RetiredAdvancedVacuum,RetiredSnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,RetiredAdvancedMelter,ThermalDrone,AdvancedThermalDrone,DroneStation,ThermalCannon,AdvancedThermalCannon,VehicleDock,AutomaticThermalVehicle }
+    public enum MachineKind { Plant,AdvancedPlant,Breaker,AdvancedBreaker,Belt,RetiredMelter,RetiredVacuum,RetiredAdvancedVacuum,RetiredSnowStation,WaterMelter,Tank,Purifier,Seller,Splitter,Pipe,RetiredAdvancedMelter,ThermalDrone,AdvancedThermalDrone,DroneStation,ThermalCannon,AdvancedThermalCannon,VehicleDock,AutomaticThermalVehicle,ThermalSaucer }
     public enum MachineMode { Idle,Travel,Working,Unloading,Returning,Charging,Waiting,Blocked,Empty,NoEnergy }
     [Serializable] public sealed class MachineSpec
     {
@@ -25,7 +25,7 @@ namespace MeltAntarctica
             new MachineSpec{title="Derretedor polar (descontinuado)",price=15000,radius=.65f,battery=.5f,speed=2,workPower=15,driveKW=3,workKW=12}
         };
         public float iceLitres=900,rawPrice=.2f,purePrice=.55f,purificationYield=.9f,pipeFlow=120;
-        public const int KindCount=23;
+        public const int KindCount=24;
         // Largest work circle each machine may be given: basic models cover smaller sectors.
         public static float MaxAreaRadius(MachineKind k)=>k==MachineKind.Breaker?8:k==MachineKind.AdvancedBreaker?14:k==MachineKind.ThermalDrone?10:k==MachineKind.AdvancedThermalDrone?18:k==MachineKind.AutomaticThermalVehicle?16:0;
         public AutomationRules(){ExpandCatalog();InstallThermalVehicles();} public void ExpandCatalog(){
@@ -39,7 +39,8 @@ namespace MeltAntarctica
                 new MachineSpec{title="Canhao termico basico",price=9000,radius=1.1f,speed=45,workPower=70,workKW=40,beamRadius=2.2f,range=40},
                 new MachineSpec{title="Canhao termico avancado",price=28000,radius=1.4f,speed=90,workPower=140,workKW=75,beamRadius=3.2f,range=70},
                 VehicleDockSpecification(),
-                null
+                null,
+                ThermalSaucerSpecification()
             };
             int start=specs.Length;Array.Resize(ref specs,KindCount);for(int i=start;i<KindCount;i++)specs[i]=added[i-16];
         }
@@ -74,7 +75,7 @@ namespace MeltAntarctica
         public bool IsRobot=>IsBreaker;public bool IsDrone=>kind==MachineKind.ThermalDrone||kind==MachineKind.AdvancedThermalDrone;public bool IsDroneStation=>kind==MachineKind.DroneStation;public bool IsMobile=>IsRobot||IsDrone;
         public bool IsAutomaticVehicle=>kind==MachineKind.AutomaticThermalVehicle;
         public bool IsManualVehicle=>kind==MachineKind.AdvancedThermalCannon;
-        public bool IsVehicle=>IsCannon;public bool IsVehicleDock=>kind==MachineKind.VehicleDock;public bool IsCannon=>IsManualVehicle||IsAutomaticVehicle;public bool UsesArea=>IsMobile||IsAutomaticVehicle;
+        public bool IsVehicle=>IsCannon;public bool IsVehicleDock=>kind==MachineKind.VehicleDock;public bool IsCannon=>IsManualVehicle||IsAutomaticVehicle||IsSaucer;public bool IsSaucer=>kind==MachineKind.ThermalSaucer;public bool UsesArea=>IsMobile||IsAutomaticVehicle;
         // Cannon turret: absolute aim (degrees) and the operator as player id + 1 (0 = nobody).
         public float aimYaw,aimPitch;public int operatorSlot;
         public Vector3 driveVelocity;public Vector3 groundNormal=Vector3.up;public float steering,wheelAngle;public float yawVelocity;public int chargeStation,vehicleVersion;public bool docked;

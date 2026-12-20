@@ -14,7 +14,7 @@ namespace MeltAntarctica
         public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
         public static Vector3 Pivot(MachineState m)=>m.Point(new Vector3(0,3.6f,-.65f));
         public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*2.2f;
-        public static Vector3 ThermalVehicleCabin(MachineState m)=>m.Point(new Vector3(0,1.65f,2));
+        public static Vector3 ThermalVehicleCabin(MachineState m)=>m.IsSaucer?SaucerCabin(m):m.Point(new Vector3(0,1.65f,2));
         public static Vector3 ThermalVehicleBerth(MachineState station)=>station.Point(new Vector3(0,.18f,0));
         public static Vector3 ThermalVehicleEmitter(MachineState m,int index)=>Muzzle(m)+Quaternion.Euler(0,m.aimYaw,0)*new Vector3((index-1)*.6f,0,0);
         bool Surface(Vector3 at,out Vector3 floor,out Vector3 normal){if(vehicleSurface!=null)return vehicleSurface(at,out floor,out normal);floor=new Vector3(at.x,game.state.volume.SurfaceHeight(at.x,at.z),at.z);normal=Vector3.up;return true;}
@@ -24,7 +24,7 @@ namespace MeltAntarctica
             var forward=(corners[2]+corners[3]-corners[0]-corners[1])*.5f;var right=(corners[1]+corners[3]-corners[0]-corners[2])*.5f;normal=Vector3.Cross(forward,right).normalized;if(normal.y<0)normal=-normal;
             if(normal.y<.57f||high-low>length*3.2f)return false;floor.y=(corners[0].y+corners[1].y+corners[2].y+corners[3].y)*.25f;return true;
         }
-        bool ApplyCannon(Worker w,MachineState m,Command c){
+        bool ApplyCannon(Worker w,MachineState m,Command c){if(m.IsSaucer){bool done=ApplySaucer(w,m,c,out bool handled);if(handled)return done;}
             if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station)||m.IsAutomaticVehicle&&m.docked&&m.chargeStation!=station.id)return false;m.chargeStation=station.id;return true;}
             if(!m.IsManualVehicle)return false;
             InitializeManualVehicle(m);
@@ -48,7 +48,7 @@ namespace MeltAntarctica
             m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;
             m.battery=Mathf.Max(m.battery,Spec(m).battery*.5f);m.groundNormal=Vector3.up;
         }
-        void Cannon(MachineState m,float dt){InitializeManualVehicle(m);var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
+        void Cannon(MachineState m,float dt){if(m.IsSaucer){SaucerTick(m,dt);return;}InitializeManualVehicle(m);var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
             var driver=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(driver==null)m.operatorSlot=0;
             if(driver!=null&&game.UnlimitedEquipmentEnergy)m.battery=s.battery;
             if(m.docked){var station=State.Find(m.chargeStation);if(station==null||station.packed)m.docked=false;else{m.position=ThermalVehicleBerth(station);m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.airborne=false;if(driver!=null)driver.position=ThermalVehicleCabin(m);return;}}

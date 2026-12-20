@@ -47,7 +47,7 @@ namespace MeltAntarctica
                 var removed=game.state.volume.Extract(origin,dir,3,State.rules.manualEffort*.2f,(float)(State.rules.manualCargo-w.iceCargo),game.state.secondRegion,game.HeatObstacle);if(removed.Total<=0)return false;w.iceCargo+=removed.ice;w.energy-=1;State.extractedIce+=removed.ice;State.discardedSnow+=removed.snow;game.RefreshVolumeProgress();return true;
             }
             // Any crew member may operate a cannon; ownership still governs configuration.
-            if(c.kind=="auto/operate"||c.kind=="auto/aim"||c.kind=="auto/drive"||c.kind=="auto/dock"){var gun=State.Find(c.value);return gun!=null&&gun.IsManualVehicle&&!gun.packed&&ApplyCannon(w,gun,c);}
+            if(c.kind=="auto/operate"||c.kind=="auto/aim"||c.kind=="auto/drive"||c.kind=="auto/dock"){var gun=State.Find(c.value);return gun!=null&&(gun.IsManualVehicle||gun.IsSaucer)&&!gun.packed&&ApplyCannon(w,gun,c);}
             var machine=State.Find(c.value);if(!Own(w,machine))return false;
             if(c.kind=="auto/place"){
                 if(!machine.packed||Vector3.Distance(w.position,c.position)>20||!CanPlace(machine,c.position,c.yaw,c.mode,c.target,out _))return false;
