@@ -27,6 +27,17 @@ namespace MeltAntarctica.Tests
             float melted=v.MeltCell(cell,1000,f);Assert.Greater(melted,0,"Falling ice can still be melted");
             float back=v.Embed(f);Assert.Greater(back,0);Assert.Greater(GridIce(v),before-removed-60,"Landed ice returns to the terrain to be cleaned");
         }
+        [Test] public void InNormalPlayALostPillarDropsTheOverhangThroughTheGridWithoutRigidSlabs()
+        {
+            var v=new VolumeWorld(new ThermalRules(),true);var ice=new FrozenMass(1,0);Fill(v,40,42,0,4,9,10,ice);Fill(v,40,42,0,4,25,26,ice);Fill(v,40,42,5,6,9,26,ice);
+            double before=GridIce(v);for(int y=0;y<=4;y++)for(int z=25;z<=26;z++)for(int x=40;x<=42;x++)v.Set(VolumeWorld.Id(x,y,z),default);double removed=30;
+            for(int i=0;i<600;i++){v.ProcessSupport();v.ProcessStructure();v.ProcessSnow(.1f);if(i>5&&v.PendingStructure==0&&v.PendingSupport==0&&v.SnowAwake==0&&v.FallingMasses==0)break;}
+            Assert.AreEqual(0,v.fragments.Count,"Normal play never spawns rigid slabs");
+            Assert.AreEqual(1,v.Get(41,5,18).ice,1e-6,"Ice within 8 m of the remaining pillar stays");
+            Assert.AreEqual(0,v.Get(41,5,24).Total,1e-6,"The unsupported end left the bridge");
+            Assert.Greater(v.Get(41,0,24).Total,0,"It fell to the ground below and became terrain");
+            Assert.AreEqual(before-removed,GridIce(v),1e-3,"No ice is lost when it falls");
+        }
         [Test] public void WideTunnelRoofCavesInButANarrowOneHolds()
         {
             var v=new VolumeWorld(new ThermalRules(),true){structuralCollapse=true};Fill(v,10,49,0,11,10,49,new FrozenMass(1,0));

@@ -13,13 +13,17 @@ namespace MeltAntarctica
     {
         public const int MaxOverhang=8,StructureReach=MaxOverhang+3;public const float LoadBearingIce=.3f;
         readonly Queue<int> structureQueue=new Queue<int>();readonly HashSet<int> structureKeys=new HashSet<int>();
-        // Off by default: melting should carve cavities without roofs and overhangs caving in.
+        // Lab mode: unsupported ice breaks off as rigid fragments (see Detach). Off in normal play.
         public bool structuralCollapse=false;
+        // Normal play: ice more than MaxOverhang cells from a support (the end of a bridge that lost a pillar, the
+        // middle of a wide roof) breaks off too, but falls through the grid a cell at a time like any other piece
+        // cut free and lands as terrain, so no rigid slab is created.
+        public bool overhangCollapse=true;
         public int PendingStructure=>structureQueue.Count;public int structureCollapses,structureChecks;public double structureWorstMs;readonly System.Diagnostics.Stopwatch structureWatch=new System.Diagnostics.Stopwatch();
         const int Side=StructureReach*2+1;
         readonly int[] structureDistance=new int[Side*Side*NY];readonly bool[] structureBearing=new bool[Side*Side*NY];int structureTop,highestEdit;readonly List<int> deque=new List<int>(),dequeNext=new List<int>();
         static int Key(int id){var g=Grid(id);return ((g.y/6)*(NZ/4)+g.z/4)*(NX/4)+g.x/4;}
-        void QueueStructure(int id){if(structuralCollapse&&structureKeys.Add(Key(id)))structureQueue.Enqueue(id);}
+        void QueueStructure(int id){if((structuralCollapse||overhangCollapse)&&structureKeys.Add(Key(id)))structureQueue.Enqueue(id);}
         // Ice sitting on rock (a mountain's bedrock core) is held by it, not only ice that reaches the map floor.
         bool OnRock(int x,int y,int z)=>y==0||(!emptyFixture&&ground[z*NX+x]>=y-.05f);
 
@@ -34,11 +38,12 @@ namespace MeltAntarctica
             int x0=c.x-StructureReach,z0=c.z-StructureReach,y0=Mathf.Max(0,c.y-StructureReach);
             int Index(int x,int y,int z)=>((y*Side)+(z-z0))*Side+(x-x0);
             bool Inside(int x,int y,int z)=>x>=x0&&x<x0+Side&&z>=z0&&z<z0+Side&&y>=y0&&y<=structureTop&&Valid(x,y,z);
+            // A mass already falling is moved by StepFalling: it neither holds nor breaks anything here.
             // Read each cell once into a flat array, only up to the highest material the box can hold: the tallest
             // original column in it or the highest cell ever written.
             int top=highestEdit;if(!emptyFixture)for(int z=Mathf.Max(0,z0);z<Mathf.Min(NZ,z0+Side);z++)for(int x=Mathf.Max(0,x0);x<Mathf.Min(NX,x0+Side);x++)top=Mathf.Max(top,Mathf.CeilToInt(tops[z*NX+x]));
             structureTop=Mathf.Min(NY-1,top);
-            for(int y=y0;y<=structureTop;y++)for(int z=z0;z<z0+Side;z++)for(int x=x0;x<x0+Side;x++){int i=Index(x,y,z);structureBearing[i]=Valid(x,y,z)&&Get(Id(x,y,z)).ice>LoadBearingIce;structureDistance[i]=int.MaxValue;}
+            for(int y=y0;y<=structureTop;y++)for(int z=z0;z<z0+Side;z++)for(int x=x0;x<x0+Side;x++){int i=Index(x,y,z);structureBearing[i]=Valid(x,y,z)&&Get(Id(x,y,z)).ice>LoadBearingIce&&!fallingCells.Contains(Id(x,y,z));structureDistance[i]=int.MaxValue;}
             bool Bearing(int x,int y,int z)=>structureBearing[Index(x,y,z)];
             deque.Clear();
             // Roots: load-bearing ice on rock or the floor, and ice on the edge of the box (its support lies outside
