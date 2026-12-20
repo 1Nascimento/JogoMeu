@@ -16,6 +16,9 @@ namespace MeltAntarctica
         Saucer SaucerOf(MachineState m){if(!saucers.TryGetValue(m.id,out var s)){s=new Saucer();saucers[m.id]=s;}return s;}
         public static Vector3 SaucerCabin(MachineState m)=>m.position+Vector3.up*1.1f*SaucerScale;
         public static Vector3 SaucerEmitter(MachineState m)=>m.position+Vector3.down*(SaucerBelly+.05f);
+        // The six secondary heat lenses on the belly ring (see the model).
+        public static Vector3 SaucerLensDirection(MachineState m,int i)=>Quaternion.Euler(0,m.yaw+i*60,0)*new Vector3(0,-Mathf.Cos(25*Mathf.Deg2Rad),Mathf.Sin(25*Mathf.Deg2Rad));
+        public static Vector3 SaucerLens(MachineState m,int i)=>m.position+Quaternion.Euler(0,m.yaw+i*60,0)*new Vector3(0,-.53f*SaucerScale,1.05f*SaucerScale);
         public static Vector3 SaucerImpact(VolumeWorld volume,MachineState m)=>ThermalVehicleImpact(volume,SaucerEmitter(m),Vector3.down,SaucerBeamRange);
         // Highest ground under the hull: the centre and a ring of points at the rim, so it never clips a ridge.
         float SaucerGround(Vector3 at,float radius){float high=float.MinValue;for(int i=-1;i<8;i++){var p=i<0?at:at+Quaternion.Euler(0,i*45,0)*Vector3.forward*radius*.8f;float h=Surface(p,out var floor,out _)?floor.y:IceLandscape.Bedrock(p.x,p.z);high=Mathf.Max(high,h);}return high;}
@@ -78,7 +81,11 @@ namespace MeltAntarctica
             if(!powered||driver==null||clock>=s.fireUntil){Status(m,m.battery<=0?MachineMode.NoEnergy:flat.sqrMagnitude>.01f?MachineMode.Travel:MachineMode.Idle,m.battery<=0?"Bateria vazia · descendo para pousar":driver==null?"Estacionado · aguardando piloto":m.airborne?"Em voo · "+(m.position.y-ground-SaucerBelly).ToString("F0")+" m do solo":"Pousado");m.target=Vector3.zero;return;}
             // The beam melts straight down from the belly through the shared melt simulation.
             float active=Mathf.Min(dt,m.battery*3600/spec.workKW);game.state.volume.heatingPlayer=driver.id;
-            float removed=game.state.volume.Heat(SaucerEmitter(m),Vector3.down,SaucerBeamRange,spec.beamRadius,spec.workPower*active,game.state.secondRegion,game.HeatObstacle);
+            // The main emitter takes 40% of the heat; the six secondary lenses fan out 25° around it, so the melted
+            // column widens with height instead of piling every beam on the same spot.
+            var volume=game.state.volume;float power=spec.workPower*active;
+            float removed=volume.Heat(SaucerEmitter(m),Vector3.down,SaucerBeamRange,spec.beamRadius,power*.4f,game.state.secondRegion,game.HeatObstacle);
+            for(int i=0;i<6;i++)removed+=volume.Heat(SaucerLens(m,i),SaucerLensDirection(m,i),SaucerBeamRange,spec.beamRadius*.6f,power*.1f,game.state.secondRegion,game.HeatObstacle);
             float used=spec.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/dt;State.spentEnergy+=used;driver.meltedVolume+=removed;
             m.target=SaucerImpact(game.state.volume,m);Status(m,MachineMode.Working,"Feixe térmico concentrado · "+(m.position.y-m.target.y).ToString("F0")+" m");
         }
@@ -86,7 +93,7 @@ namespace MeltAntarctica
     public sealed partial class AutomationRules
     {
         // The most expensive construction: flies at up to 16 m/s and melts a 6.5 m wide column from 130 m up.
-        static MachineSpec ThermalSaucerSpecification()=>new MachineSpec{title="Disco voador térmico",price=150000,radius=2.6f*AutomationEngine.SaucerScale,battery=90,speed=16,driveKW=70,workKW=420,workPower=1100,beamRadius=6.5f,range=AutomationEngine.SaucerBeamRange,hoverHeight=12};
+        static MachineSpec ThermalSaucerSpecification()=>new MachineSpec{title="Disco voador térmico",price=1400000,radius=2.6f*AutomationEngine.SaucerScale,battery=360,speed=16,driveKW=70,workKW=360,workPower=3600,beamRadius=6.5f,range=AutomationEngine.SaucerBeamRange,hoverHeight=12};
     }
     public static partial class AutomationModels
     {
@@ -118,10 +125,10 @@ namespace MeltAntarctica
     }
     public sealed class ThermalSaucerPresentation:MonoBehaviour
     {
-        Transform hull,ring;LineRenderer beam,core;ParticleSystem downdraft,vapor;TextMeshPro dashboard;float nextText,bank,pitch;
+        Transform hull,ring;LineRenderer beam,core;readonly LineRenderer[] lenses=new LineRenderer[6];ParticleSystem downdraft,vapor;TextMeshPro dashboard;float nextText,bank,pitch;
         public void Initialize(){
             ring=transform.Find("Saucer light ring");hull=transform;
-            beam=Beam("Saucer thermal beam",new Color(1,.62f,.2f,1),new Color(1,.35f,.1f,.6f));core=Beam("Saucer thermal beam core",new Color(1,.97f,.8f,1),new Color(1,.7f,.3f,.85f));
+            beam=Beam("Saucer thermal beam",new Color(1,.62f,.2f,1),new Color(1,.35f,.1f,.6f));for(int i=0;i<6;i++)lenses[i]=Beam("Saucer secondary beam "+i,new Color(1,.7f,.3f,.85f),new Color(1,.4f,.12f,.35f));core=Beam("Saucer thermal beam core",new Color(1,.97f,.8f,1),new Color(1,.7f,.3f,.85f));
             downdraft=Particles("Saucer thermal downdraft",transform,new Vector3(0,-.7f*AutomationEngine.SaucerScale,0),.9f,9,.5f,120,new Color(.98f,.5f,.2f,.3f),8);
             vapor=Particles("Saucer melt vapor",null,Vector3.zero,1.6f,3,1.2f,160,new Color(.92f,.95f,.98f,.35f),35);vapor.transform.SetParent(transform,false);
             var display=new GameObject("Saucer cockpit instruments");display.transform.SetParent(transform,false);display.transform.localPosition=new Vector3(0,.62f,.72f)*AutomationEngine.SaucerScale;display.transform.localRotation=Quaternion.Euler(28,0,0);dashboard=display.AddComponent<TextMeshPro>();dashboard.font=Resources.Load<TMP_FontAsset>("CommandArt/StationSans SDF");dashboard.fontSize=.2f;dashboard.rectTransform.sizeDelta=new Vector2(1,.25f);dashboard.alignment=TextAlignmentOptions.Center;dashboard.color=new Color(.82f,.95f,.98f);
@@ -134,10 +141,10 @@ namespace MeltAntarctica
             bank=Mathf.Lerp(bank,-local.x/Mathf.Max(1,spec.speed)*14,dt*4);pitch=Mathf.Lerp(pitch,local.z/Mathf.Max(1,spec.speed)*10,dt*4);
             float bob=m.airborne?Mathf.Sin(elapsed*1.1f+m.id)*.12f:0;transform.rotation=Quaternion.Euler(pitch,m.yaw,bank);transform.position=m.position+Vector3.up*bob;
             if(ring!=null)ring.localRotation=Quaternion.Euler(0,m.animation*40,0);
-            bool firing=m.on&&!m.docked&&m.mode==MachineMode.Working;beam.enabled=core.enabled=firing;
+            bool firing=m.on&&!m.docked&&m.mode==MachineMode.Working;beam.enabled=core.enabled=firing;foreach(var l in lenses)l.enabled=firing;
             var emission=downdraft.emission;emission.rateOverTime=firing?60:m.airborne?8:0;var steam=vapor.emission;steam.rateOverTime=firing?45:0;
             if(firing){var start=AutomationEngine.SaucerEmitter(m);var end=m.target.sqrMagnitude>0?m.target:AutomationEngine.SaucerImpact(volume,m);
-                beam.SetPosition(0,start);beam.SetPosition(1,end);beam.startWidth=2.4f;beam.endWidth=spec.beamRadius*1.1f;core.SetPosition(0,start);core.SetPosition(1,end);core.startWidth=.9f;core.endWidth=spec.beamRadius*.45f;
+                beam.SetPosition(0,start);beam.SetPosition(1,end);for(int i=0;i<6;i++){var from=AutomationEngine.SaucerLens(m,i);var lensDir=AutomationEngine.SaucerLensDirection(m,i);var to=from+lensDir*Mathf.Max(1,(from.y-end.y)/Mathf.Cos(25*Mathf.Deg2Rad));if(volume!=null&&volume.Trace(from,lensDir,AutomationEngine.SaucerBeamRange,out var hitPoint,out _))to=hitPoint;lenses[i].SetPosition(0,from);lenses[i].SetPosition(1,to);lenses[i].startWidth=.7f;lenses[i].endWidth=spec.beamRadius*.6f;}beam.startWidth=2.4f;beam.endWidth=spec.beamRadius*1.1f;core.SetPosition(0,start);core.SetPosition(1,end);core.startWidth=.9f;core.endWidth=spec.beamRadius*.45f;
                 vapor.transform.position=end+Vector3.up*.3f;vapor.transform.rotation=Quaternion.Euler(-90,0,0);}
             if(Time.unscaledTime<nextText)return;nextText=Time.unscaledTime+.15f;float height=m.position.y-(m.target.sqrMagnitude>0?m.target.y:volume==null?0:volume.SurfaceHeight(m.position.x,m.position.z));
             dashboard.text="BAT "+(m.battery/Mathf.Max(.01f,spec.battery)*100).ToString("F0")+"%   ALT "+height.ToString("F0")+" m\n"+(m.docked?"CHARGING":firing?"BEAM":m.airborne?"FLIGHT":"LANDED")+"   "+m.consumedKW.ToString("F0")+" kW";

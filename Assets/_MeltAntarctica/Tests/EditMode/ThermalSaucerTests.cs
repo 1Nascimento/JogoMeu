@@ -25,7 +25,8 @@ namespace MeltAntarctica.Tests
             // Ice block right under the saucer: the beam melts it from the top down.
             for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)for(int y=0;y<5;y++)v.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
             Hover(g,s,new Vector3(-.5f,0,27.5f));Fly(g,s,Vector3.zero,0,2);double before=Mass(v);double Layer(int y){double t=0;for(int z=104;z<=107;z++)for(int x=94;x<=97;x++)t+=v.Get(x,y,z).ice;return t;}double top=Layer(4),bottom=Layer(0);
-            Fly(g,s,Vector3.zero,0,1.5f,true);Assert.AreEqual(MachineMode.Working,s.mode,s.message);
+            // The full beam melts ~80 m³/s: a short burst is enough to see which layer goes first.
+            Fly(g,s,Vector3.zero,0,.3f,true);Assert.AreEqual(MachineMode.Working,s.mode,s.message);
             // The wide beam also grazes the sides of this small block, but the top goes much faster than the base.
             Assert.Less(Layer(4),top-.1,"The top of the block melts first");Assert.Less(bottom-Layer(0),(top-Layer(4))*.25,"The base melts far less than the top");
             Fly(g,s,Vector3.zero,0,12,true);Assert.Less(Mass(v),before-5,"The beam keeps melting downward");Assert.Greater(g.Player(0).meltedVolume,5);
