@@ -28,7 +28,7 @@ namespace MeltAntarctica
                     m.operatorSlot=0;s.wish=Vector3.zero;s.lift=0;s.fireUntil=0;var exit=m.position+Quaternion.Euler(0,m.yaw,0)*Vector3.right*(Spec(m).radius+1);
                     if(!Surface(exit,out var floor,out _))return false;exit.y=floor.y+1.15f;w.position=exit;Status(m,MachineMode.Idle,"Piloto desembarcou");return true;
                 }
-                if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>3.5f)return false;
+                if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>5)return false;
                 w.exosuit=0;w.exoMode=0;w.exoBoost=false;w.heating=false;m.operatorSlot=w.id+1;m.on=true;w.position=SaucerCabin(m);Status(m,MachineMode.Idle,"Cabine ocupada · piloto "+(w.id+1));return true;
             }
             if(c.kind=="auto/drive"){
