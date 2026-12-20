@@ -36,6 +36,11 @@ namespace MeltAntarctica
                 return job.done?job.result:null;
             }
         }
+        // How often a route search returns control so the shared 1 ms budget in Find can stop it.
+        // Each expansion probes the ground and sweeps a capsule for up to eight neighbours, so a
+        // batch of 32 could take several milliseconds by itself. Smaller batches find exactly the
+        // same route (same order, same limits); they only let the budget check run more often.
+        const int YieldSteps=4,YieldExpansions=4;
         IEnumerable<List<Vector3>> FindRoute(Vector3 from,Vector3 to,float radius,int robotId)
         {
             floorCache.Clear();if(!SearchGround(from,out var first)||!SearchGround(to,out var last))yield break;
@@ -43,12 +48,12 @@ namespace MeltAntarctica
             // Most trips cross an open yard. Test the complete swept path first;
             // obstacles, slopes and missing support still fall back to A*.
             int directSteps=Mathf.CeilToInt(Vector3.Distance(first,last)/.4f);var direct=new List<Vector3>(Mathf.Min(directSteps,256));Vector3 previous=first;bool open=directSteps<=256;
-            if(open)for(int i=1;i<=directSteps;i++){Vector3 request=Vector3.Lerp(first,last,i/(float)directSteps);request.y=previous.y;if(!SearchGround(request,out var next)||Mathf.Abs(next.y-previous.y)>.4f||clear!=null&&!clear(previous,next,radius,robotId)){open=false;break;}direct.Add(next);previous=next;if(i%16==0)yield return null;}
+            if(open)for(int i=1;i<=directSteps;i++){Vector3 request=Vector3.Lerp(first,last,i/(float)directSteps);request.y=previous.y;if(!SearchGround(request,out var next)||Mathf.Abs(next.y-previous.y)>.4f||clear!=null&&!clear(previous,next,radius,robotId)){open=false;break;}direct.Add(next);previous=next;if(i%YieldSteps==0)yield return null;}
             if(open){yield return direct;yield break;}
             var start=new Vector2Int(Mathf.RoundToInt(first.x/Cell),Mathf.RoundToInt(first.z/Cell));var end=new Vector2Int(Mathf.RoundToInt(last.x/Cell),Mathf.RoundToInt(last.z/Cell));
             var cost=new Dictionary<Vector2Int,float>{{start,0}};var parents=new Dictionary<Vector2Int,Vector2Int>();var points=new Dictionary<Vector2Int,Vector3>{{start,first}};var visited=new HashSet<Vector2Int>();heap.Clear();Push(start,0);
             float margin=14;int budget=2400;
-            while(heap.Count>0&&budget-->0){if(budget%32==0)yield return null;var p=Pop();if(!visited.Add(p))continue;var position=points[p];
+            while(heap.Count>0&&budget-->0){if(budget%YieldExpansions==0)yield return null;var p=Pop();if(!visited.Add(p))continue;var position=points[p];
                 if(p==end||Vector3.Distance(position,last)<Cell*.85f){
                     if(Mathf.Abs(position.y-last.y)>.4f||clear!=null&&!clear(position,last,radius,robotId))continue;
                     var path=new List<Vector3>{last};var node=p;while(node!=start){path.Add(points[node]);node=parents[node];}path.Reverse();yield return path;yield break;
