@@ -10,7 +10,7 @@ namespace MeltAntarctica
         readonly Dictionary<int,Turret> turrets=new Dictionary<int,Turret>();
         Turret TurretOf(MachineState m){if(!turrets.TryGetValue(m.id,out var t)){t=new Turret{targetYaw=m.aimYaw,targetPitch=m.aimPitch};turrets[m.id]=t;}return t;}
         public VehicleSurface vehicleSurface;public Func<Vector3,Vector3,float,int,bool> vehicleClear;
-        public const float CannonMinPitch=-12,CannonMaxPitch=65;
+        public const float CannonMinPitch=-50,CannonMaxPitch=65;
         public static Vector3 Aim(MachineState m)=>Quaternion.Euler(-m.aimPitch,m.aimYaw,0)*Vector3.forward;
         public static Vector3 Pivot(MachineState m)=>m.Point(new Vector3(0,3.6f,-.65f));
         public static Vector3 Muzzle(MachineState m)=>Pivot(m)+Aim(m)*2.2f;

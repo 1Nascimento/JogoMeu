@@ -9,7 +9,7 @@ namespace MeltAntarctica
         // The advanced hull is 3.5 by 7.6 m. This radius also covers its corners during a turn.
         const float AutomaticFootprint = 4.25f;
         const float AutomaticBurst = .18f;
-        internal const float AutomaticMinPitch = -30;
+        internal const float AutomaticMinPitch = -60;
         static readonly float[] FiringDistances = { 9, 16, 26, 40 };
 
         sealed class VehiclePlan
