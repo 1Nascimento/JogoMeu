@@ -153,5 +153,32 @@ namespace MeltAntarctica
             if(staleFrames>0)throw new Exception("Chunks near the heat stayed out of date, leaving seams ("+line+")");
             if(framesPerRefresh>3)throw new Exception("The surface lagged behind the flame ("+line+")");
         }
+        // The first tool, the hair dryer, held on the thin snow of the base yard and moved slowly: the hole must open
+        // as a soft round bowl, not as a square shaft with straight walls. Frames go to TestResults/DryerYard.
+        public IEnumerator DryerYardScenario(bool record=false){
+            smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
+            var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            string directory=Path.Combine(Application.dataPath,"../../TestResults/DryerYard"),frames=Path.Combine(directory,"frames");
+            Directory.CreateDirectory(directory);if(record){if(Directory.Exists(frames))Directory.Delete(frames,true);Directory.CreateDirectory(frames);}
+            int frame=0;void Shot(){if(record)CaptureJpg(Path.Combine(frames,"f"+(frame++).ToString("000")+".jpg"),960,540);}
+            int Top(int x,int z){for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>.5f)return y;return -1;}
+            int sx=-1,sz=-1;for(int z=6;z<66&&sx<0;z+=2)for(int x=40;x<150;x+=2){int t=Top(x,z);if(t<0)continue;var m=v.Get(x,t,z);if(m.ice>0||m.snow<.5f)continue;bool flat=true;
+                for(int dz=-4;dz<=4&&flat;dz++)for(int dx=-4;dx<=4;dx++){if(Top(x+dx,z+dz)!=t||v.Get(x+dx,t,z+dz).ice>0){flat=false;break;}}if(flat){sx=x;sz=z;break;}}
+            if(sx<0)throw new Exception("No thin snow yard found");
+            var centre=VolumeWorld.Center(VolumeWorld.Id(sx,Top(sx,sz),sz));centre.y=v.SurfaceHeight(centre.x,centre.z);
+            var eye=centre+new Vector3(-2.2f,2.4f,-2.6f);
+            var beamGo=new GameObject("Dryer");var beam=beamGo.AddComponent<LineRenderer>();beam.material=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));beam.material.color=new Color(1,.6f,.2f);beam.startWidth=.05f;beam.endWidth=.15f;beam.positionCount=2;
+            var tool=g.tools[0];
+            for(float t=0;t<24;){float dt=Mathf.Min(.05f,Time.deltaTime);t+=dt;
+                // Held still for a while, then drawn slowly along a short line, like a player starting out.
+                var target=centre+(t<10?Vector3.zero:new Vector3(Mathf.Sin((t-10)*.35f)*1.4f,0,0));var origin=target+new Vector3(-.6f,1.6f,-.9f);var dir=(target-origin).normalized;
+                v.Heat(origin,dir,tool.range,tool.radius,dt*tool.power*3,true);g.Tick(dt);world.landscape.Sync(g.state);
+                beam.SetPosition(0,origin);beam.SetPosition(1,v.Trace(origin,dir,tool.range,out var hit,out _)?hit:target);
+                view.transform.position=eye;view.transform.LookAt(centre+Vector3.down*.3f);yield return null;Shot();}
+            Destroy(beamGo);world.landscape.Sync(g.state,true);for(int i=0;i<10;i++){view.transform.position=eye;view.transform.LookAt(centre+Vector3.down*.3f);yield return null;Shot();}
+            CaptureWorldFrame(Path.Combine(directory,"dryer-after.png"));
+            view.transform.position=centre+new Vector3(0,3.2f,-.4f);view.transform.LookAt(centre);yield return null;yield return null;CaptureWorldFrame(Path.Combine(directory,"dryer-top.png"));
+            Debug.Log("DRYER_YARD site="+sx+","+sz+" depth="+(centre.y-v.SurfaceHeight(centre.x,centre.z)).ToString("F2")+" frames="+frame);
+        }
     }
 }

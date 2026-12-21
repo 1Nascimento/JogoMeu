@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -38,6 +38,27 @@ namespace MeltAntarctica.Tests
             Debug.Log("MELT_SMOOTH site="+x+","+z+" depth="+total.ToString("F2")+" steps="+steps+" largestStep="+largest.ToString("F3")+" averageStep="+(total/Mathf.Max(1,steps)).ToString("F4")+" removedPerHeat="+(removed/(steps*.6f)).ToString("F4"));
             Assert.Greater(total,2f,"The beam did not dig");
             Assert.Less(largest,.2f,"The surface dropped in a block instead of melting gradually");
+        }
+        // The hair dryer on the thin snow of the base yard: the hole must open round and shallow-walled, not as a
+        // square with straight walls (the field around the surface was so flat that any melt jumped to the next node).
+        [Test] public void SmallBeamOpensARoundHoleInThinSnow()
+        {
+            var v=new VolumeWorld(new ThermalRules());int sx=-1,sz=-1;
+            for(int z=6;z<66&&sx<0;z+=2)for(int x=40;x<150;x+=2){int t=Top(v,x,z);if(t<0)continue;var m=v.Get(x,t,z);if(m.ice>0||m.snow<.5f)continue;bool flat=true;
+                for(int dz=-4;dz<=4&&flat;dz++)for(int dx=-4;dx<=4;dx++){int u=Top(v,x+dx,z+dz);if(u!=t||v.Get(x+dx,t,z+dz).ice>0){flat=false;break;}}if(flat){sx=x;sz=z;break;}}
+            Assert.Greater(sx,0,"No thin snow yard found");
+            var c=VolumeWorld.Center(VolumeWorld.Id(sx,Top(v,sx,sz),sz))+Vector3.zero;float start=v.SurfaceHeight(c.x,c.z);c.y=start;
+            for(int i=0;i<400;i++){v.Heat(c+Vector3.up*3,Vector3.down,8,.65f,.06f,true);v.ProcessSupport();v.ProcessSnow(.02f);}
+            float depth=start-v.SurfaceHeight(c.x,c.z);
+            // Where the rim crosses half the depth, in 16 directions: a square puts its corners much further out
+            // than its sides. The wall width is how far the slope runs from 20% to 80% of the depth.
+            float near=float.MaxValue,far=0,wall=0;
+            for(int k=0;k<16;k++){float a=k*Mathf.PI/8;float r20=0,r50=0,r80=0;for(float r=0;r<4;r+=.02f){float d=start-v.SurfaceHeight(c.x+Mathf.Cos(a)*r,c.z+Mathf.Sin(a)*r);if(r80==0&&d<depth*.8f)r80=r;if(r50==0&&d<depth*.5f)r50=r;if(d<depth*.2f){r20=r;break;}}
+                near=Mathf.Min(near,r50);far=Mathf.Max(far,r50);wall+=(r20-r80)/16;}
+            float worst=far-near;
+            Debug.Log("MELT_ROUND site="+sx+","+sz+" depth="+depth.ToString("F2")+" rimSpread="+worst.ToString("F2")+" wallWidth="+wall.ToString("F2"));
+            Assert.Greater(depth,.2f,"The dryer did not melt");
+            Assert.Less(worst,.3f,"The hole is not round: its corners reach further than its sides, like a square");Assert.Greater(wall,.35f,"The hole has straight vertical walls");
         }
     }
 }

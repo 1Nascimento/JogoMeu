@@ -63,6 +63,9 @@ namespace MeltAntarctica
         public FrozenMass Get(int id)=>id<0||id>=Count?default:edited[id]&&edits.TryGetValue(id,out var v)?v:Initial(id);
         public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
         public const float MinRemainder=.04f,SmallDebris=1.5f,AirDensity=.35f,SnowMeltPace=1.4f,IceMeltPace=2.1f;bool terrainPace;
+        // How far past the beam radius heat still reaches, with a soft falloff: a wide soft edge melts a sloped bowl
+        // instead of a shaft with vertical walls the size of a cell.
+        public const float HeatSpread=1.35f;
         // Loose deposits and fragments: any mass stays visible so thin layers can be seen and hit.
         public static float Density(FrozenMass m)=>m.Total<=.000001f?0:.5f+.5f*Mathf.Pow(Mathf.Clamp01(m.Total),1f/3);
         public float NodeDensity(int id)=>id<0||id>=Count?0:NodeDensity(id,Get(id));
@@ -222,11 +225,11 @@ namespace MeltAntarctica
         {
             if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
             if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
-            Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+1);
+            Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+HeatSpread+.25f);
             var candidates=heatCandidates;candidates.Clear();float weights=0;
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 // Cheapest rejections first: outside the reach, then the locked region, then empty cells.
-                int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+.75f;if(distance>=reach)continue;
+                int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+HeatSpread;if(distance>=reach)continue;
                 if(!regionTwo&&(z>=RegionStart||Mathf.Abs(IceLandscape.Front+z+.5f-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
                 // Heat melts the surface it reaches, layer by layer: only cells that touch visible air take heat,
                 // with a soft falloff around the hit, so the face recedes evenly as each cell shrinks. Heating the
