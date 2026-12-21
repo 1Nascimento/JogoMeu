@@ -41,7 +41,11 @@ namespace MeltAntarctica.Tests
             var v=new VolumeWorld();int id=VolumeWorld.Id(36,4,292);var m=v.Get(id);Assert.Greater(m.ice,0);Assert.Greater(v.NodeDensity(id),.5f);
             float last=v.NodeDensity(id);foreach(float left in new[]{.9f,.75f,.6f,.5f,.4f}){float d=v.NodeDensity(id,new FrozenMass(m.ice*left,0));Assert.LessOrEqual(d,last+1e-6f,"Density falls as mass is removed");Assert.Less(last-d,.2f,"No sudden jump");last=d;}
             Assert.Greater(v.NodeDensity(id,new FrozenMass(m.ice*.75f,0)),.5f,"A cell three quarters full is still solid");Assert.Less(v.NodeDensity(id,new FrozenMass(m.ice*.4f,0)),.5f,"A cell under half full is open");
-            float melted=v.MeltCell(id,m.ice*.75f*24);Assert.AreEqual(0,v.Get(id).Total,1e-6,"What is left once a cell reads as air is cleared, not left as an invisible speck");Assert.AreEqual(m.ice,melted,1e-4);
+            // The surface keeps moving through the cell to the end: a nearly empty cell is barely there, not a full lump.
+            Assert.Less(v.NodeDensity(id,new FrozenMass(m.ice*.05f,0)),.15f,"A nearly empty cell is drawn as nearly gone");
+            // Remains on solid ice stay as part of the surface until they melt; erasing them made the surface jump.
+            float melted=v.MeltCell(id,m.ice*.75f*24);Assert.AreEqual(m.ice*.25f,v.Get(id).Total,1e-4,"The rest of the cell is still there");Assert.AreEqual(m.ice*.75f,melted,1e-4);
+            melted=v.MeltCell(id,m.ice*24);Assert.AreEqual(0,v.Get(id).Total,1e-6);Assert.AreEqual(m.ice*.25f,melted,1e-4);
         }
     }
 }

@@ -7,7 +7,7 @@ namespace MeltAntarctica
     // Shared surface vertices; simulation/save keep their 1 m cells.
     public static class VolumeSurfaceNets
     {
-        const int Detail=2,Halo=5;
+        const int Detail=2,Halo=5,FairingPasses=3;const float FairingLimit=.3f;
         const float Step=1f/Detail,Iso=.5f;
         static readonly Vector3Int[] Corners={new Vector3Int(0,0,0),new Vector3Int(1,0,0),new Vector3Int(1,0,1),new Vector3Int(0,0,1),new Vector3Int(0,1,0),new Vector3Int(1,1,0),new Vector3Int(1,1,1),new Vector3Int(0,1,1)};
         static readonly int[,] Edges={{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
@@ -113,14 +113,15 @@ namespace MeltAntarctica
                 if(positive!=(density[Node(x,y+1,z)]>=Iso))Face(cellVertex[Cell(x-1,y,z-1)],cellVertex[Cell(x-1,y,z)],cellVertex[Cell(x,y,z)],cellVertex[Cell(x,y,z-1)],positive,owned);
                 if(positive!=(density[Node(x,y,z+1)]>=Iso))Face(cellVertex[Cell(x-1,y-1,z)],cellVertex[Cell(x,y-1,z)],cellVertex[Cell(x,y,z)],cellVertex[Cell(x-1,y,z)],positive,owned);
             }
-            // Bounded fairing rounds cuts without moving a vertex more than 22 cm.
+            // Bounded fairing rounds cuts without moving a vertex more than 30 cm: three passes so a melted bowl
+            // reads as worn snow and ice, not the half-metre steps and corners of the grid.
             // Halo includes all dependencies, including normal accumulation.
-            for(int pass=0;pass<2;pass++){
+            for(int pass=0;pass<FairingPasses;pass++){
                 var next=Buffer(ref work.next,positions.Count);
                 for(int i=0;i<positions.Count;i++){
                     Vector3 average=Vector3.zero;foreach(int n in neighbors[i])average+=positions[n];
-                    Vector3 p=neighbors[i].Count==0?positions[i]:Vector3.Lerp(positions[i],average/neighbors[i].Count,.42f);
-                    next[i]=original[i]+Vector3.ClampMagnitude(p-original[i],.22f);
+                    Vector3 p=neighbors[i].Count==0?positions[i]:Vector3.Lerp(positions[i],average/neighbors[i].Count,.5f);
+                    next[i]=original[i]+Vector3.ClampMagnitude(p-original[i],FairingLimit);
                 }
                 for(int i=0;i<positions.Count;i++)positions[i]=next[i];
             }

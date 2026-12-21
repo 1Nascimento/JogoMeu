@@ -62,7 +62,7 @@ namespace MeltAntarctica
         readonly bool[] edited=new bool[Count];
         public FrozenMass Get(int id)=>id<0||id>=Count?default:edited[id]&&edits.TryGetValue(id,out var v)?v:Initial(id);
         public FrozenMass Get(int x,int y,int z)=>Valid(x,y,z)?Get(Id(x,y,z)):default;
-        public const float MinRemainder=.04f,SmallDebris=1.5f,AirDensity=.35f;
+        public const float MinRemainder=.04f,SmallDebris=1.5f,AirDensity=.35f,SnowMeltPace=1.4f,IceMeltPace=2.1f;bool terrainPace;
         // Loose deposits and fragments: any mass stays visible so thin layers can be seen and hit.
         public static float Density(FrozenMass m)=>m.Total<=.000001f?0:.5f+.5f*Mathf.Pow(Mathf.Clamp01(m.Total),1f/3);
         public float NodeDensity(int id)=>id<0||id>=Count?0:NodeDensity(id,Get(id));
@@ -72,18 +72,35 @@ namespace MeltAntarctica
             // Settled collapse can move mass into cells that started as air.
             if(initial.Total<=0)return mass.Total>0?Mathf.Max(phi,Density(mass)):phi;
             if(mass.Total<=0)return 0;
-            // The untouched value keeps the smooth natural surface. Melting lowers it continuously to zero and an
-            // inner cell meets the surface threshold when half of it is gone, so cavities deepen gradually. Before,
-            // any trace of mass kept a cell above the threshold, so nearly empty cells stayed as full lumps and then
-            // vanished at once: that made the bumps, loose specks and stepped holes seen while melting.
-            float ratio=Mathf.Clamp01(mass.Total/initial.Total);
-            if(phi<.5f)return phi*ratio;
-            return ratio>=.5f?.5f+(phi-.5f)*(ratio-.5f)*2:ratio;
+            // The untouched value keeps the smooth natural surface. As a cell melts, the drawn surface moves through
+            // it in proportion to the mass that is left, from where the untouched field puts it down to the inner
+            // neighbour, reaching zero density only when the cell is empty. Before, the density stayed near the
+            // threshold until half the cell was gone and the cell was then erased, so the surface dropped almost a
+            // metre at once and melting looked like whole blocks vanishing instead of snow and ice wasting away.
+            float ratio=Mathf.Clamp01(mass.Total/initial.Total);if(ratio>=1)return phi;
+            // Surface offset from the node, assuming melted air outside (0) and an untouched cell inside.
+            float inner=Mathf.Min(1,phi+1/16f),full=phi>=.5f?(phi-.5f)/phi:-(.5f-phi)/Mathf.Max(.0001f,inner-phi),empty=-.5f/inner;
+            float s=empty+(full-empty)*ratio;
+            return Mathf.Clamp01(s>=0?.5f/(1-s):(.5f+s*inner)/(1+s));
+        }
+        // Mass drawn as part of a visible surface: dense enough itself, or a thin remainder still on solid material.
+        bool TouchesMass(int id){foreach(int n in Neighbors(id))if(Get(n).Total>0)return true;return false;}
+        // Loose crumbs and remains left on nothing fade away over a fraction of a second instead of vanishing in
+        // one frame: a whole cell disappearing at once is what made melting look like blocks breaking off.
+        public const float DissolveRate=2.5f;readonly HashSet<int> dissolving=new HashSet<int>();readonly List<int> dissolvePass=new List<int>();
+        public int Dissolving=>dissolving.Count;
+        void Dissolve(int id){if(id>=0&&id<Count&&Get(id).Total>0)dissolving.Add(id);}
+        public void StepDissolve(float elapsed)
+        {
+            if(dissolving.Count==0)return;dissolvePass.Clear();dissolvePass.AddRange(dissolving);
+            foreach(int id in dissolvePass){var m=Get(id);float take=DissolveRate*Mathf.Max(0,elapsed);
+                if(m.Total<=take+MinRemainder)MeltCell(id,float.MaxValue);else MeltCell(id,take*rules.iceResistance*rules.heatPerCubicMeter,null,true);
+                if(Get(id).Total<=0)dissolving.Remove(id);}
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
             if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;Mark(id);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
-            if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
+            if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)||(value.ice>0&&NodeDensity(id,before)>=.5f&&NodeDensity(id,value)<.5f))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
         public void Mark(int id){Changed?.Invoke(id);var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(NZ/Chunk-1,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
@@ -149,18 +166,21 @@ namespace MeltAntarctica
             float bed=IceLandscape.Bedrock(x,z);int highest=-1;for(int y=NY-1;y>=0;y--)if(Get(gx,y,gz).Total>0){highest=y;break;}if(highest<0)return bed;
             for(float y=highest+2;y>=bed;y-=.2f)if(SampleDensity(new Vector3(x,y,z))>=.5f){float lo=y,hi=y+.2f;for(int i=0;i<7;i++){float mid=(lo+hi)*.5f;if(SampleDensity(new Vector3(x,mid,z))>=.5f)lo=mid;else hi=mid;}return Mathf.Max(bed,(lo+hi)*.5f);}return bed;
         }
-        public float MeltCell(int id,float heat,FrozenFragment fragment=null)
+        public float MeltCell(int id,float heat,FrozenFragment fragment=null,bool fading=false)
         {
             var v=fragment==null?Get(id):fragment.Get(id);float before=v.Total;
-            float snow=Mathf.Min(v.snow,heat/(rules.snowResistance*rules.heatPerCubicMeter));v.snow-=snow;heat-=snow*rules.snowResistance*rules.heatPerCubicMeter;
-            float ice=Mathf.Min(v.ice,Mathf.Max(0,heat)/(rules.iceResistance*rules.heatPerCubicMeter));v.ice-=ice;
+            float snowCost=rules.snowResistance*rules.heatPerCubicMeter/(terrainPace?SnowMeltPace:1),iceCost=rules.iceResistance*rules.heatPerCubicMeter/(terrainPace?IceMeltPace:1);
+            float snow=Mathf.Min(v.snow,heat/snowCost);v.snow-=snow;heat-=snow*snowCost;
+            float ice=Mathf.Min(v.ice,Mathf.Max(0,heat)/iceCost);v.ice-=ice;
             if(v.ice<.000001f)v.ice=0;if(v.snow<.000001f)v.snow=0;
             // Do not leave mass that is already drawn as air (well below the surface threshold): it would be
             // invisible yet still block beams, count as uncleared work and float as specks. Inside the ice the
             // limit is the surface threshold itself: remains there that are drawn as air held up whatever rested
             // on them, so a block melted free underneath looked like it floated.
-            float air=fragment==null&&!emptyFixture&&NodeDensity(id,Initial(id))>=.5f?.5f:AirDensity;
-            if(v.Total>0&&(v.Total<MinRemainder||fragment==null&&NodeDensity(id,v)<air||fragment!=null&&Density(v)<AirDensity)){v.ice=0;v.snow=0;}
+            // A thin remainder stays: it is drawn as the surface passing part way through the cell, and erasing it
+            // made the surface jump. Remains drawn as air that touch nothing are specks: they fade away.
+            if(v.Total>0&&(v.Total<MinRemainder||fragment!=null&&Density(v)<AirDensity)){v.ice=0;v.snow=0;}
+            if(!fading&&fragment==null&&v.Total>0&&NodeDensity(id,v)<.5f&&!TouchesMass(id))dissolving.Add(id);
             float melted=before-v.Total;if(melted<=0)return 0;
             if(fragment==null)Set(id,v);else{if(v.Total==0)fragment.cells.Remove(id);else fragment.cells[id]=v;fragment.revision++;}
             lastOperators[Parent(id)]=heatingPlayer;removedByRegion[Region(id)]+=melted;removedByCell[Parent(id)]+=melted;return melted;
@@ -221,7 +241,10 @@ namespace MeltAntarctica
                 if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
             }
             if(fragment==null&&heatSpots.Count<32)heatSpots.Add(new Vector4(hit.x,hit.y,hit.z,radius));
-            float result=0;foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);return result;
+            // Cells used to be erased part way (ice cells at half, snow caps at about a quarter), so terrain melted
+            // faster than the heat alone would melt it, and the tools, machines and pay were balanced on that pace.
+            // The cells now melt to the end, so heat on terrain melts each material that much faster.
+            float result=0;terrainPace=fragment==null;try{foreach(var c in candidates)result+=MeltCell(c.Key,heat*c.Value/Mathf.Max(.001f,weights),fragment);}finally{terrainPace=false;}return result;
         }
         bool Anchored(int id){var g=Grid(id);if(OnRock(g.x,g.y,g.z))return true;
             // An untouched cell standing on an untouched column reaches the rock through it: deep ice no longer
@@ -238,13 +261,16 @@ namespace MeltAntarctica
                     if(supportSeeds.Count==0)break;supportSeed=supportSeeds.Dequeue();supportQueued.Remove(supportSeed);var mass=Get(supportSeed);if(mass.Total<=0)continue;
                     // Loose snow is granular: it falls and slides cell by cell instead of breaking off as a body.
                     if(mass.ice<=0){WakeSnow(supportSeed);continue;}
+                    // Ice melted below the surface threshold is drawn as air: it holds nothing up, so a block melted
+                    // free underneath falls instead of hanging on remains no one can see. Remains on nothing melt.
+                    if(NodeDensity(supportSeed,mass)<.5f){if(!TouchesMass(supportSeed))Dissolve(supportSeed);continue;}
                     // A mass already falling is moved by StepFalling; finding it unsupported again would move it twice.
                     if(fallingCells.Contains(supportSeed))continue;checkingSnow=false;
                     supportVisited=new HashSet<int>{supportSeed};supportStack=new Stack<int>();supportStack.Push(supportSeed);
                 }
                 bool anchored=false;
                 while(supportStack.Count>0&&nodeBudget-->0){int id=supportStack.Pop();var current=Get(id);if(checkingSnow?current.snow<=0:current.ice<=0)continue;if(Anchored(id)){anchored=true;break;}
-                    var ns=new List<int>(Neighbors(id));for(int i=ns.Count-1;i>=0;i--){int n=ns[i];var mass=Get(n);if(checkingSnow&&mass.ice>0){anchored=true;break;}if((checkingSnow?mass.snow>0:mass.ice>0)&&supportVisited.Add(n))supportStack.Push(n);}if(anchored)break;
+                    var ns=new List<int>(Neighbors(id));for(int i=ns.Count-1;i>=0;i--){int n=ns[i];var mass=Get(n);if(checkingSnow&&mass.ice>0){anchored=true;break;}if((checkingSnow?mass.snow>0:mass.ice>0&&NodeDensity(n,mass)>=.5f)&&supportVisited.Add(n))supportStack.Push(n);}if(anchored)break;
                 }
                 if(anchored){supportStack=null;supportVisited=null;continue;}if(supportStack.Count>0)return;
                 if(fragments.Count>=rules.maxFragments){if(supportQueued.Add(supportSeed))supportSeeds.Enqueue(supportSeed);supportStack=null;supportVisited=null;return;}
@@ -254,8 +280,10 @@ namespace MeltAntarctica
         }
         void Detach(HashSet<int> cells)
         {
-            // Crumbs that lose support simply melt away instead of becoming tiny floating bodies.
-            float mass=0;foreach(int id in cells)mass+=Get(id).Total;if(mass<SmallDebris){foreach(int id in cells)MeltCell(id,float.MaxValue);return;}
+            // Crumbs still resting on thin remains stay and melt with them; crumbs on nothing fade away instead of
+            // becoming tiny floating bodies or vanishing at once.
+            float mass=0;foreach(int id in cells)mass+=Get(id).Total;
+            if(mass<SmallDebris){foreach(int id in cells)foreach(int n in Neighbors(id))if(!cells.Contains(n)&&Get(n).Total>0)return;foreach(int id in cells)Dissolve(id);return;}
             // In play a piece cut free falls through the grid a cell at a time, speeding up like a dropped body, and
             // lands as part of the terrain: a cut mountain top visibly drops instead of hanging in the air, and no
             // rigid slab is spawned. The lab's structural mode keeps rigid fragments and instant settling.
@@ -286,12 +314,14 @@ namespace MeltAntarctica
         HashSet<int> Settle(HashSet<int> cells,int maxDrop=int.MaxValue)
         {
             int drop=maxDrop;
-            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0&&fall<drop;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0)break;if(Capacity(g.x,y,g.z)<.5f)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return null;}
+            foreach(int id in cells){var g=Grid(id);int fall=0;for(int y=g.y-1;y>=0&&fall<drop;y--){int below=Id(g.x,y,g.z);if(!cells.Contains(below)&&Get(below).Total>0&&NodeDensity(below)>=.5f)break;if(Capacity(g.x,y,g.z)<.5f)break;fall++;}drop=Math.Min(drop,fall);if(drop==0)return null;}
             if(drop==int.MaxValue)return null;
             var ordered=new List<int>(cells);ordered.Sort((a,b)=>Grid(a).y.CompareTo(Grid(b).y));
             var moved=new List<KeyValuePair<int,FrozenMass>>(ordered.Count);foreach(int id in ordered){var v=Get(id);if(v.Total<=0)continue;moved.Add(new KeyValuePair<int,FrozenMass>(id,v));Set(id,default,true);}
             var result=new HashSet<int>();
-            foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);result.Add(target);}
+            // Remains melted below the surface threshold do not stop a falling mass: it lands on what is drawn
+            // under them and crushes them, so nothing rests on material that looks like air.
+            foreach(var pair in moved){var g=Grid(pair.Key);int target=Id(g.x,g.y-drop,g.z);var existing=Get(target);if(existing.Total>0&&!cells.Contains(target)){MeltCell(target,float.MaxValue);existing=Get(target);}Set(target,new FrozenMass(existing.ice+pair.Value.ice,existing.snow+pair.Value.snow),false);result.Add(target);}
             lastSettledCells=moved.Count;lastSettledDrop=drop;return result;
         }
         // A fragment that came to rest goes back into the grid at its resting cells, so settled debris costs no

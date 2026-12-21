@@ -42,7 +42,7 @@ namespace MeltAntarctica
 
         public void ProcessSnow(float elapsed)
         {
-            StepFalling(elapsed);
+            StepFalling(elapsed);StepDissolve(elapsed);
             if(snowAwake.Count==0){snowClock=0;return;}
             snowClock=Mathf.Min(snowClock+elapsed,SnowStep*maxSnowPasses);
             while(snowClock>=SnowStep&&snowAwake.Count>0){snowClock-=SnowStep;SnowPass();}

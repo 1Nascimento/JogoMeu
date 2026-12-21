@@ -87,7 +87,9 @@ Shader "Melt Antarctica/Volumetric Ice"
                 // Where the original layering is known, split snow from ice by height, per pixel: a curved, slightly
                 // ragged line along the cavity wall. Vertex coverage still decides where snow is gone or was added.
                 float above=p.y-i.snowLine.x+edgeNoise*1.2+(noise(p*float3(5,1.5,5))-.5)*.08;
-                float layered=smoothstep(-.04,.04,above)*smoothstep(.12,.3,i.coverage);
+                // The coverage gate is soft and broken up by noise: a narrow gate traced the triangles and the 1 m
+                // cells along the rim of a melted hole as teeth and straight steps.
+                float layered=smoothstep(-.04,.04,above)*smoothstep(.02,.42,i.coverage+edgeNoise*1.4);
                 float snow=i.snowLine.y>.5?max(layered,smoothstep(.8,.92,i.coverage)):vertexSnow;
                 float up=saturate(geometric.y),steep=1-up;
                 float broad=fbm(p*.16);

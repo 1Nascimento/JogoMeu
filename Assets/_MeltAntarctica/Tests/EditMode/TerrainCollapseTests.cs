@@ -35,8 +35,8 @@ namespace MeltAntarctica.Tests
             // Cut a 3x3 pillar free on every side above the neck.
             for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++)if(Mathf.Max(Mathf.Abs(dx),Mathf.Abs(dz))==2)for(int y=neck;y<VolumeWorld.NY;y++)v.Set(VolumeWorld.Id(x+dx,y,z+dz),default,false);
             int probe=VolumeWorld.Id(x,neck+3,z);var r=new ThermalRules();
-            // Melt 60% of the neck: what is left would be drawn as air, so it must not stay behind holding the block.
-            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){int id=VolumeWorld.Id(x+dx,neck,z+dz);var m=v.Get(id);v.MeltCell(id,(m.snow*r.snowResistance+m.ice*.6f*r.iceResistance)*r.heatPerCubicMeter);Assert.AreEqual(0,v.Get(id).Total,1e-6,"Remains drawn as air are cleared");}
+            // Melt 60% of the neck: what is left is drawn as air, so it must not hold the block up.
+            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){int id=VolumeWorld.Id(x+dx,neck,z+dz);var m=v.Get(id);v.MeltCell(id,(m.snow*r.snowResistance+m.ice*.6f*r.iceResistance)*r.heatPerCubicMeter);Assert.Less(v.NodeDensity(id),.5f,"Remains are drawn as air");}
             var before=v.Get(probe);
             for(int i=0;i<200;i++){v.ProcessSupport();v.ProcessStructure();v.ProcessSnow(.1f);if(i>10&&v.PendingSupport==0&&v.FallingMasses==0)break;}
             Assert.AreEqual(0,v.fragments.Count,"No rigid slab");
