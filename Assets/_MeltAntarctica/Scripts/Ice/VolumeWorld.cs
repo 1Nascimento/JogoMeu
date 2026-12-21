@@ -71,7 +71,7 @@ namespace MeltAntarctica
         public float NodeDensity(int id)=>id<0||id>=Count?0:NodeDensity(id,Get(id));
         public float NodeDensity(int id,FrozenMass mass)
         {
-            if(id<0||id>=Count)return 0;if(emptyFixture)return Density(mass);var g=Grid(id);float phi=Mathf.Clamp01(.5f+(tops[g.z*NX+g.x]-(g.y+.5f))/16f);var initial=Initial(id);
+            if(id<0||id>=Count)return 0;if(emptyFixture)return Density(mass);var g=Grid(id);int column=g.z*NX+g.x;float phi=Mathf.Clamp01(.5f+(tops[column]-(g.y+.5f))/16f);var initial=Initial(id);
             // Settled collapse can move mass into cells that started as air.
             if(initial.Total<=0)return mass.Total>0?Mathf.Max(phi,Density(mass)):phi;
             if(mass.Total<=0)return 0;
@@ -83,8 +83,27 @@ namespace MeltAntarctica
             float ratio=Mathf.Clamp01(mass.Total/initial.Total);if(ratio>=1)return phi;
             // Surface offset from the node, assuming melted air outside (0) and an untouched cell inside.
             float inner=Mathf.Min(1,phi+1/16f),full=phi>=.5f?(phi-.5f)/phi:-(.5f-phi)/Mathf.Max(.0001f,inner-phi),empty=-.5f/inner;
+            // The node is crossed when the melted surface reaches it: in a cell filled from the ground up, once the mass
+            // left is what lies below the node. A straight line from full to empty crossed it after only ~6% had
+            // melted, so a beam on the one-cell snow of the yard punched straight through the whole layer: holes
+            // opened with vertical walls and the grid's straight sides. Now the layer thins first and opens late.
             float s=empty+(full-empty)*ratio;
+            // Only the cell that holds the ground, the whole layer where snow is thin: deeper cells keep the straight
+            // line, which robots and beams rely on to see through partly melted faces of thick ice.
+            if(full>0&&ground[column]>g.y){float floor=ground[column],cross=Mathf.Clamp((g.y+.5f-floor)/initial.Total+CrossWobble*Wobble(g.x,g.z),.05f,.95f);
+                s=ratio>=cross?full*(ratio-cross)/(1-cross):empty*(cross-ratio)/cross;}
             return Mathf.Clamp01(s>=0?.5f/(1-s):(.5f+s*inner)/(1+s));
+        }
+        // Where the layer opens varies smoothly across the ground, a few metres at a time, like snow that packed
+        // unevenly: holes and melted edges come out with irregular, organic outlines instead of the clean polygons
+        // of the 1 m grid. It only shifts when a partly melted cell is crossed, so untouched ground is unchanged.
+        public const float CrossWobble=.22f,WobbleScale=2.3f;
+        static float Wobble(int x,int z)
+        {
+            float fx=x/WobbleScale,fz=z/WobbleScale;int ix=Mathf.FloorToInt(fx),iz=Mathf.FloorToInt(fz);float tx=fx-ix,tz=fz-iz;
+            tx=tx*tx*(3-2*tx);tz=tz*tz*(3-2*tz);
+            static float H(int a,int b){unchecked{uint h=(uint)a*374761393u+(uint)b*668265263u;h=(h^(h>>13))*1274126177u;return (h^(h>>16))/(float)uint.MaxValue*2-1;}}
+            return Mathf.Lerp(Mathf.Lerp(H(ix,iz),H(ix+1,iz),tx),Mathf.Lerp(H(ix,iz+1),H(ix+1,iz+1),tx),tz);
         }
         // Mass drawn as part of a visible surface: dense enough itself, or a thin remainder still on solid material.
         bool TouchesMass(int id){foreach(int n in Neighbors(id))if(Get(n).Total>0)return true;return false;}
