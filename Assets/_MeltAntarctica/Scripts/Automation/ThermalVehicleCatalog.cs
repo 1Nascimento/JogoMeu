@@ -20,8 +20,10 @@ namespace MeltAntarctica
         // Catalogue balance, also applied to the rules stored in older saves (they carry their own copy).
         // Version 1 (Dec 2026): melting pays $8/m³, so automation and vehicles cost more and the late-game
         // machines melt much more: drones 2.5x, the saucer about 3x with a far bigger battery.
+        // Version 2 (Dec 2026): priced from melt tests. The manual car (28 m³/s piloted) sits between EX-1 and
+        // EX-2; wider drone beams, because narrow beams barely melt with the gradual melting.
         public int balanceVersion;
-        const int BalanceVersion=1;
+        const int BalanceVersion=2;
         // Called from Validate, which runs on the catalogue load and on every save load, never from the
         // constructor: JsonUtility keeps constructor values for fields an old save lacks.
         void ApplyBalance(){
@@ -29,8 +31,8 @@ namespace MeltAntarctica
             void Set(MachineKind kind,int price,float workPower=-1){var s=specs[(int)kind];if(s==null)return;s.price=price;if(workPower>=0)s.workPower=workPower;}
             Set(MachineKind.ThermalDrone,15000,25);Set(MachineKind.AdvancedThermalDrone,30000,55);
             // Heat is limited by the surface a beam reaches, so stronger drones also get a wider beam.
-            if(specs[(int)MachineKind.ThermalDrone]!=null)specs[(int)MachineKind.ThermalDrone].beamRadius=1.8f;if(specs[(int)MachineKind.AdvancedThermalDrone]!=null)specs[(int)MachineKind.AdvancedThermalDrone].beamRadius=3;Set(MachineKind.DroneStation,8000);
-            Set(MachineKind.VehicleDock,15000);Set(MachineKind.AdvancedThermalCannon,150000);Set(MachineKind.AutomaticThermalVehicle,60000);
+            if(specs[(int)MachineKind.ThermalDrone]!=null)specs[(int)MachineKind.ThermalDrone].beamRadius=2.8f;if(specs[(int)MachineKind.AdvancedThermalDrone]!=null)specs[(int)MachineKind.AdvancedThermalDrone].beamRadius=3.8f;Set(MachineKind.DroneStation,8000);
+            Set(MachineKind.VehicleDock,15000);Set(MachineKind.AdvancedThermalCannon,75000);Set(MachineKind.AutomaticThermalVehicle,60000);
             var saucer=specs[(int)MachineKind.ThermalSaucer];if(saucer!=null){saucer.price=1400000;saucer.workPower=3600;saucer.battery=360;saucer.workKW=360;}
             balanceVersion=BalanceVersion;
         }
