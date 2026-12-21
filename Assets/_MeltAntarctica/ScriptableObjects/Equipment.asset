@@ -16,34 +16,34 @@ MonoBehaviour:
   - pt: "Secador dom\xE9stico"
     en: Hair dryer
     price: 0
-    power: 1
-    range: 5
-    radius: 0.65
-    drain: 3.5
+    power: 0.6
+    range: 4.5
+    radius: 0.3
+    drain: 3
   - pt: Secador profissional
     en: Pro dryer
-    price: 300
-    power: 3
-    range: 7
-    radius: 1
-    drain: 5
+    price: 250
+    power: 1.8
+    range: 6
+    radius: 0.55
+    drain: 4.5
   - pt: "Soprador t\xE9rmico"
     en: Heat blower
-    price: 1200
-    power: 8
-    range: 9
-    radius: 1.5
-    drain: 12
+    price: 1500
+    power: 6
+    range: 8.5
+    radius: 1.1
+    drain: 11
   - pt: "Pistola t\xE9rmica"
     en: Heat gun
-    price: 4000
+    price: 5000
     power: 20
     range: 12
     radius: 2
     drain: 16
   - pt: "Lan\xE7a-chamas Aurora"
     en: Aurora flame thrower
-    price: 12000
+    price: 14000
     power: 50
     range: 16
     radius: 3

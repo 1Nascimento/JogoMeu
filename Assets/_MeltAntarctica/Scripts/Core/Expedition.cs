@@ -129,8 +129,19 @@ namespace MeltAntarctica
             if(c.kind=="recharge"){w.energy=100+25*w.Level(4);if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;return true;}
             return false;
         }
-        // Balance (Dec 2026): upgrades grow with the tool tier, so each tool is worth upgrading before the next one.
-        public int UpgradeCost(Worker w,int category) => (int)(100*Math.Pow(w.tool+1,1.5)*Math.Pow(1.7,w.upgrades[w.tool*6+category]));
+        // Upgrade prices come from melt-rate tests in the real voxel world (Dec 2026, three ice faces per case).
+        // Base: the first power level pays itself back in about 10 minutes of melting with that tool.
+        // Weight: what each category adds to the melt rate next to power, measured alone and taken out of a
+        // maxed tool. Power doubles a tool; radius and efficiency only matter on the big tools; range and
+        // capacity barely change the rate, so they are cheap conveniences (floor 8%).
+        static readonly int[] UpgradeBase={100,260,550,1470,2180};
+        static readonly float[,] UpgradeWeight={
+            {1,.08f,.08f,.08f,.08f,.08f},
+            {1,.08f,.08f,.08f,.08f,.08f},
+            {1,.08f,.10f,.08f,.08f,.08f},
+            {1,.08f,.25f,.10f,.08f,.08f},
+            {1,.08f,.31f,.14f,.08f,.11f}};
+        public int UpgradeCost(Worker w,int category){int tool=Mathf.Clamp(w.tool,0,4);double cost=UpgradeBase[tool]*UpgradeWeight[tool,category]*Math.Pow(1.55,w.upgrades[w.tool*6+category]);return Math.Max(10,(int)Math.Round(cost/10)*10);}
         // A local CharacterController is already authoritative. During a long frame it can
         // move farther than a remote packet's speed budget; rejecting that pose permanently
         // desynchronizes the ray origin, aim and heat button from the local camera.
