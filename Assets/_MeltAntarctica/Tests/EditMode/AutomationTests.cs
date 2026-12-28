@@ -7,6 +7,14 @@ namespace MeltAntarctica.Tests
 {
     public class AutomationTests
     {
+        [Test] public void RouteGoesAroundARidgeNarrowerThanItsOwnCells()
+        {
+            // Half-metre ridge, 30 cm wide, with one opening: both sides are level, so only the ground in between shows it.
+            bool Ridge(Vector3 p)=>Mathf.Abs(p.x-2.05f)<.15f&&(p.z<5||p.z>8);
+            var navigation=new RobotNavigation{ground=(Vector3 p,out Vector3 floor,out bool firm)=>{floor=new Vector3(p.x,Ridge(p)?.5f:0,p.z);firm=true;return true;}};
+            var path=navigation.Find(Vector3.zero,new Vector3(5,0,0),.65f,1);Assert.IsNotNull(path,"There is a way through the opening");
+            Vector3 at=Vector3.zero;foreach(var point in path){while(Vector3.Distance(at,point)>.01f){at=Vector3.MoveTowards(at,point,.05f);Assert.IsFalse(Ridge(at),"Crosses the ridge at "+at);}}
+        }
         [Test] public void DemoContainsAllMachinesAndBothWaterSaleChains()
         {
             var g=new Expedition();AutomationDemo.Prepare(g);var a=g.state.automation;

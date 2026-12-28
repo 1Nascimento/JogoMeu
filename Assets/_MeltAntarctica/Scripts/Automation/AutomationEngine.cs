@@ -10,20 +10,24 @@ namespace MeltAntarctica
         public Func<Vector3,float,int,bool> placementClear;public Func<Vector3,Vector3,float,int,bool> sceneClear;
         public MachineGround supportGround;public Func<Vector3[],int,int,bool> connectionClear;
         public MachineConnection connectionRoute;public Action connectionsChanged;
-        sealed class Route {public List<Vector3> path;public List<(Vector3 target,Vector3 stand,float cost)> workChoices;public int step;public Vector3 goal;public float retry,nextSearch,stalled;public System.Func<Vector3,bool> mask;public bool parking;public int dockSlot=-1,emptyAttempts,delivery,jams;public Vector3 avoidTarget,workArea;public float avoidUntil,workRadius,parkRetry;public readonly List<(Vector3 at,float until)> deadAreas=new List<(Vector3 at,float until)>();}
+        sealed class Route {public List<Vector3> path;public List<(Vector3 target,Vector3 stand,float cost)> workChoices;public int step;public Vector3 goal;public float retry,nextSearch,stalled;public System.Func<Vector3,bool> mask;public bool parking;public int dockSlot=-1,emptyAttempts,delivery,jams;public Vector3 avoidTarget,workArea;public float avoidUntil,workRadius,parkRetry;public readonly List<(Vector3 at,float until)> jamSpots=new List<(Vector3 at,float until)>(),deadAreas=new List<(Vector3 at,float until)>();}
         readonly Dictionary<int,Route> routes=new Dictionary<int,Route>();readonly HashSet<int> poweredBelts=new HashSet<int>();
         float clock;readonly Dictionary<int,float> manualCooldown=new Dictionary<int,float>();public AutomationState State=>game.state.automation;
         public AutomationEngine(Expedition owner){game=owner;game.state.automation=game.state.automation??new AutomationState();navigation.ground=DefaultGround;navigation.clear=WalkClear;}
+        // True when walking from a to b gets closer to a spot where the wheels already stopped.
+        static bool Hits(Vector3 a,Vector3 b,Vector3 spot){Vector2 way=new Vector2(b.x-a.x,b.z-a.z),off=new Vector2(spot.x-a.x,spot.z-a.z);float along=way.x*off.x+way.y*off.y;if(along<=0||way.sqrMagnitude<.000001f)return false;return (off-way*Mathf.Min(1,along/way.sqrMagnitude)).magnitude<Mathf.Min(.28f,off.magnitude-.001f);}
         bool WalkClear(Vector3 from,Vector3 to,float radius,int id)
         {
             if(sceneClear!=null&&!sceneClear(from,to,radius,id))return false;
+            // A robot already touching something (a face that crept in, a machine placed beside it) may still move away from it.
+            float inside=game.state.volume.SampleDensity(from+Vector3.up*.7f);if(routes.TryGetValue(id,out var own))foreach(var jam in own.jamSpots)if(clock<jam.until&&Hits(from,to,jam.at))return false;
             for(int i=0;i<=3;i++){Vector3 p=Vector3.Lerp(from,to,i/3f);if(CentralLayout.Contains(p+Vector3.up))return false;
                 foreach(var m in State.machines)if(!m.packed&&m.id!=id&&!m.IsRobot){
-                    if((m.IsPlant||m.IsDroneStation||m.IsCannon||m.IsWater)&&FlatDistance(p,m.position)<Spec(m).radius+radius)return false;
+                    if((m.IsPlant||m.IsDroneStation||m.IsCannon||m.IsWater)&&i>0&&FlatDistance(p,m.position)<Mathf.Min(Spec(m).radius+radius,FlatDistance(from,m.position)))return false;
                     if(m.kind==MachineKind.Belt)for(int j=0;j<=10;j++)if(FlatDistance(p,m.Point(AutomationPorts.BeltLocal(j/10f,m.bend)))<radius+.42f)return false;
                 }
                 foreach(var m in State.machines)if(!m.packed&&m.id!=id&&m.IsRobot&&FlatDistance(p,m.position)<radius+Spec(m).radius+.15f&&FlatDistance(to,m.position)<FlatDistance(from,m.position)-.005f)return false;
-                if(game.state.volume.SampleDensity(p+Vector3.up*.7f)>=.5f)return false;
+                if(i>0&&game.state.volume.SampleDensity(p+Vector3.up*.7f)>=Mathf.Max(.5f,inside))return false;
             }return true;
         }
         bool DefaultGround(Vector3 p,out Vector3 point,out bool firm){point=p;firm=false;if(p.x<-95||p.x>95||p.z<-50||p.z>IceLandscape.Back-1)return false;float bed=IceLandscape.Bedrock(p.x,p.z);point.y=p.z<IceLandscape.Front?.22f:game.state.volume.SurfaceHeight(p.x,p.z);firm=point.y<bed+.16f;return true;}
@@ -191,7 +195,8 @@ namespace MeltAntarctica
             if(!navigation.Ground(next,out var ground)||Mathf.Abs(ground.y-m.position.y)>.4f||navigation.clear!=null&&!navigation.clear(m.position,ground,s.radius,m.id)){
                 r.path=null;r.retry=clock+.2f;navigation.Invalidate(m.id);
                 // Two robots nose to nose keep refusing each other's detour: the newer one backs off, or both if that is not enough.
-                r.jams++;MachineState facing=null;foreach(var o in State.machines)if(o.id!=m.id&&!o.packed&&o.IsRobot&&FlatDistance(o.position,m.position)<s.radius+Spec(o).radius+.4f&&(facing==null||FlatDistance(o.position,m.position)<FlatDistance(facing.position,m.position)))facing=o;
+                // The search samples the ground more coarsely than the wheels do: remember the exact spot, or it proposes the same route forever.
+                r.jams++;if(r.jams>2){r.jamSpots.RemoveAll(j=>j.until<clock);if(r.jamSpots.Count>5)r.jamSpots.RemoveAt(0);r.jamSpots.Add((next,clock+20));}MachineState facing=null;foreach(var o in State.machines)if(o.id!=m.id&&!o.packed&&o.IsRobot&&FlatDistance(o.position,m.position)<s.radius+Spec(o).radius+.4f&&(facing==null||FlatDistance(o.position,m.position)<FlatDistance(facing.position,m.position)))facing=o;
                 if(facing!=null&&r.jams>(m.id>facing.id?1:6)&&YieldToTraffic(m,facing,destination,Mathf.Max(dt,.25f)))return false;
                 Status(m,MachineMode.Blocked,"Trajeto alterado · buscando desvio");return false;
             }

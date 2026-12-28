@@ -15,6 +15,8 @@ namespace MeltAntarctica
         struct FloorSample {public bool valid;public Vector3 point;}
         readonly Dictionary<Vector3,FloorSample> floorCache=new Dictionary<Vector3,FloorSample>();
         bool SearchGround(Vector3 request,out Vector3 point){if(!floorCache.TryGetValue(request,out var result)){result.valid=Ground(request,out result.point);floorCache[request]=result;}point=result.point;return result.valid;}
+        // A narrow ridge between two cells stops the wheels even when both ends are level.
+        bool Level(Vector3 a,Vector3 b){float y=a.y;for(int i=1;i<4;i++){var p=Vector3.Lerp(a,b,i*.25f);p.y=y;if(!SearchGround(p,out var floor)||Mathf.Abs(floor.y-y)>.4f)return false;y=floor.y;}return Mathf.Abs(b.y-y)<=.4f;}
         void Push(Vector2Int cell,float score){heap.Add(new Open{cell=cell,score=score});int i=heap.Count-1;while(i>0){int p=(i-1)/2;if(heap[p].score<=score)break;heap[i]=heap[p];i=p;}heap[i]=new Open{cell=cell,score=score};}
         Vector2Int Pop(){var result=heap[0].cell;var last=heap[heap.Count-1];heap.RemoveAt(heap.Count-1);if(heap.Count==0)return result;int i=0;while(i*2+1<heap.Count){int c=i*2+1;if(c+1<heap.Count&&heap[c+1].score<heap[c].score)c++;if(last.score<=heap[c].score)break;heap[i]=heap[c];i=c;}heap[i]=last;return result;}
         public bool Ground(Vector3 request,out Vector3 point){point=request;return ground!=null&&ground(request,out point,out _);}
@@ -55,14 +57,14 @@ namespace MeltAntarctica
             float margin=14;int budget=2400;
             while(heap.Count>0&&budget-->0){if(budget%YieldExpansions==0)yield return null;var p=Pop();if(!visited.Add(p))continue;var position=points[p];
                 if(p==end||Vector3.Distance(position,last)<Cell*.85f){
-                    if(Mathf.Abs(position.y-last.y)>.4f||clear!=null&&!clear(position,last,radius,robotId))continue;
+                    if(Mathf.Abs(position.y-last.y)>.4f||!Level(position,last)||clear!=null&&!clear(position,last,radius,robotId))continue;
                     var path=new List<Vector3>{last};var node=p;while(node!=start){path.Add(points[node]);node=parents[node];}path.Reverse();yield return path;yield break;
                 }
                 for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
                     if(x==0&&z==0)continue;var n=p+new Vector2Int(x,z);if(visited.Contains(n))continue;
                     Vector3 request=new Vector3(n.x*Cell,position.y,n.y*Cell);
                     if(Mathf.Abs(request.x-first.x)>Mathf.Abs(last.x-first.x)+margin||Mathf.Abs(request.z-first.z)>Mathf.Abs(last.z-first.z)+margin)continue;
-                    if(!SearchGround(request,out var next)||Mathf.Abs(next.y-position.y)>.4f||clear!=null&&!clear(position,next,radius,robotId))continue;
+                    if(!SearchGround(request,out var next)||Mathf.Abs(next.y-position.y)>.4f||!Level(position,next)||clear!=null&&!clear(position,next,radius,robotId))continue;
                     float g=cost[p]+Vector3.Distance(position,next);if(cost.TryGetValue(n,out float old)&&g>=old)continue;
                     cost[n]=g;parents[n]=p;points[n]=next;Push(n,g+Vector3.Distance(next,last));
                 }
