@@ -20,7 +20,8 @@ namespace MeltAntarctica
         public double cleanedArea,reportedArea,lastReportArea,meltedVolume,reportedVolume,lastReportVolume;
         public int pendingBonus,reportsSent,lastPayment;
         public int ReportValue=>Math.Max(0,(int)Math.Floor(cleanedArea*CentralLayout.PayPerSquareMeter)-(int)Math.Floor(reportedArea*CentralLayout.PayPerSquareMeter))+Math.Max(0,(int)Math.Floor(meltedVolume*CentralLayout.PayPerCubicMeter)-(int)Math.Floor(reportedVolume*CentralLayout.PayPerCubicMeter))+pendingBonus+cargo;
-        public int Level(int category) => upgrades[tool*6+category];
+        public int Level(int category) => Level(tool,category);
+        public int Level(int ofTool,int category) => upgrades[ofTool*6+category];
     }
     [Serializable] public class IceState
     {
@@ -133,7 +134,7 @@ namespace MeltAntarctica
             }
             if(c.kind=="upgrade"&&c.value>=0&&c.value<6) {
                 int idx=w.tool*6+c.value, level=w.upgrades[idx], cost=UpgradeCost(w,c.value);
-                if(level>=5||(!InfiniteMoney&&w.money<cost)) return false; if(!InfiniteMoney)w.money-=cost; w.upgrades[idx]++; return true;
+                if(level>=ToolRules.MaxLevel||(!InfiniteMoney&&w.money<cost)) return false; if(!InfiniteMoney)w.money-=cost; w.upgrades[idx]++; return true;
             }
             if(c.kind=="report"&&w.ReportValue>0) {
                 int payment=w.ReportValue;if((long)w.money+payment>100000000)return false;
@@ -168,15 +169,15 @@ namespace MeltAntarctica
             if(state.volume!=null){TickVolume(dt);return;}
             dt=Mathf.Clamp(dt,0,.1f); state.elapsed+=dt;
             foreach(var w in state.players) {
-                var t=tools[w.tool]; float capacity=100+25*w.Level(4);
-                if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f)); continue; }
+                var t=tools[w.tool]; float capacity=ToolRules.Capacity(w.Level(4));
+                if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(5))); continue; }
                 if(w.energy<=0) continue;
                 if(CentralLayout.Contains(w.position))continue;
                 Vector3 origin=w.position+Vector3.up*.65f, dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
-                float range=t.range+w.Level(1)*1.5f, radius=t.radius*(1+w.Level(2)*.22f);
+                float range=ToolRules.Range(t,w.Level(1)), radius=ToolRules.Radius(t,w.Level(2));
                 if(!IceLandscape.Trace(state,origin,dir,range,out var hit))continue;
                 if(!IceLandscape.MeltableAt(state,hit.x,hit.z))continue;
-                w.energy=Mathf.Max(0,w.energy-dt*t.drain/(1+w.Level(3)*.3f));
+                w.energy=Mathf.Max(0,w.energy-dt*t.drain/ToolRules.EfficiencyFactor(w.Level(3)));
                 ApplyHeat(w,hit,t,dt,radius);
             }
             if(!state.secondRegion&&Progress(0)>=.65f) { state.secondRegion=true; foreach(var w in state.players) w.pendingBonus+=300; }
@@ -188,16 +189,16 @@ namespace MeltAntarctica
             if(!Finite(elapsed)||elapsed<0||elapsed>30)throw new ArgumentOutOfRangeException(nameof(elapsed));if(elapsed==0)return;state.elapsed+=elapsed;int steps=Mathf.Max(1,Mathf.CeilToInt(elapsed/.025f));float dt=elapsed/steps;
             bool unlimited=UnlimitedEquipmentEnergy;
             for(int step=0;step<steps;step++)foreach(var w in state.players){
-                float capacity=100+25*w.Level(4);
+                float capacity=ToolRules.Capacity(w.Level(4));
                 if(unlimited){w.energy=capacity;if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;}
                 if(TickExosuit(w,dt)){if(unlimited)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;continue;}
                 var t=tools[w.tool];
-                if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?35:8)*(1+w.Level(5)*.25f));continue;}
+                if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(5)));continue;}
                 if(w.energy<=0||CentralLayout.Contains(w.position))continue;
-                Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=t.range+w.Level(1)*1.5f,radius=t.radius*(1+w.Level(2)*.22f);
-                state.volume.heatingPlayer=w.id;float activeDt=Mathf.Min(dt,w.energy*(1+w.Level(3)*.3f)/Mathf.Max(.01f,t.drain));
-                float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);
-                if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
+                Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=ToolRules.Range(t,w.Level(1)),radius=ToolRules.Radius(t,w.Level(2));
+                state.volume.heatingPlayer=w.id;float activeDt=Mathf.Min(dt,w.energy*ToolRules.EfficiencyFactor(w.Level(3))/Mathf.Max(.01f,t.drain));
+                float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*ToolRules.PowerFactor(w.Level(0)),state.secondRegion,HeatObstacle);
+                if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/ToolRules.EfficiencyFactor(w.Level(3)));}
             }
             Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);TickZones(elapsed);RefreshVolumeProgress();
         }
@@ -222,7 +223,7 @@ namespace MeltAntarctica
         }
         public void ApplyHeat(Worker w,Vector3 hit,ToolSpec tool,float dt,float radius)
         {
-                if(state.volume!=null){state.volume.heatingPlayer=w.id;Vector3 origin=hit+Vector3.up*(radius+1);float removed=state.volume.Heat(origin,Vector3.down,radius+3,radius,dt*tool.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);w.meltedVolume+=removed;RefreshVolumeProgress();return;}
+                if(state.volume!=null){state.volume.heatingPlayer=w.id;Vector3 origin=hit+Vector3.up*(radius+1);float removed=state.volume.Heat(origin,Vector3.down,radius+3,radius,dt*tool.power*ToolRules.PowerFactor(w.Level(0)),state.secondRegion,HeatObstacle);w.meltedVolume+=removed;RefreshVolumeProgress();return;}
                 int minX=Mathf.Clamp(Mathf.FloorToInt((hit.x-radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,IceLandscape.FineColumns-1),maxX=Mathf.Clamp(Mathf.FloorToInt((hit.x+radius-IceLandscape.MinX)/IceLandscape.FineWidth),0,IceLandscape.FineColumns-1);
                 int minZ=Mathf.Clamp(Mathf.FloorToInt((hit.z-radius-IceLandscape.Front)/IceLandscape.FineWidth),0,IceLandscape.FineRows-1),maxZ=Mathf.Clamp(Mathf.FloorToInt((hit.z+radius-IceLandscape.Front)/IceLandscape.FineWidth),0,IceLandscape.FineRows-1);
                 var changed=new System.Collections.Generic.HashSet<int>();
@@ -232,7 +233,7 @@ namespace MeltAntarctica
                     float influence=IceLandscape.Influence(id,hit.x,hit.z,radius);
                     if(influence<=0)continue;
                     var point=IceLandscape.FineCenter(id);float before=state.surface[id];
-                    float after=Mathf.Max(0,before-dt*tool.power*(1+w.Level(0)*.35f)*influence/(ice.resistance*IceLandscape.InitialDepth(point.x,point.z)*3));
+                    float after=Mathf.Max(0,before-dt*tool.power*ToolRules.PowerFactor(w.Level(0))*influence/(ice.resistance*IceLandscape.InitialDepth(point.x,point.z)*3));
                     if(after<.001f)after=0;state.surface[id]=after;
                     if(before>0&&after==0)w.cleanedArea+=IceLandscape.FineWidth*IceLandscape.FineWidth;
                     changed.Add(parent);

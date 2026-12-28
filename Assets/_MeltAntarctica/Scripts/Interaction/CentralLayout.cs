@@ -9,11 +9,12 @@ namespace MeltAntarctica
         public const double PayPerSquareMeter=8;
         public const double PayPerCubicMeter=8;
         public static bool Contains(Vector3 p)=>p.x>-13.5f&&p.x<13.5f&&p.z>-34.5f&&p.z<-13.5f&&p.y>.3f&&p.y<5.7f;
+        // Reports are used on every trip, so they are by the door; equipment is at the back, past what is on show.
         public static Vector3 Position(CentralStation station)
         {
             switch(station) {
-                case CentralStation.Shop:return new Vector3(8,1.25f,-19);
-                case CentralStation.Reports:return new Vector3(0,1.25f,-31);
+                case CentralStation.Shop:return new Vector3(0,1.25f,-31);
+                case CentralStation.Reports:return new Vector3(8,1.25f,-19);
                 default:return new Vector3(0,-100,0);
             }
         }

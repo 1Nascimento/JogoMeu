@@ -61,7 +61,12 @@ namespace MeltAntarctica.Tests
             var desk=game.world.central.transform.Find("Command assembly Reports");Assert.IsNotNull(desk);
             var screen=Resources.Load<Material>("CommandArt/StationScreen");Assert.IsNotNull(screen);Assert.AreEqual(1024,screen.GetTexture("_BaseMap").width);
             foreach(var r in desk.GetComponentsInChildren<MeshRenderer>())if(r.enabled){Assert.IsNotNull(r.sharedMaterial);Assert.AreNotEqual("Hidden/InternalErrorShader",r.sharedMaterial.shader.name);}
-            Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Position(CentralStation.Reports)+Vector3.up*.3f,.2f,Vector3.back,out var obstacle,.5f));
+            // Reports by the door on the right, equipment at the back: the way in and the last step to each desk are free.
+            Physics.SyncTransforms();Vector3 lift=Vector3.up*.3f,reports=CentralLayout.Position(CentralStation.Reports),shop=CentralLayout.Position(CentralStation.Shop);
+            Assert.Less(Vector3.Distance(CentralLayout.Spawn,reports),Vector3.Distance(CentralLayout.Spawn,shop));
+            Assert.IsNotNull(game.world.central.transform.Find("Command assembly Shop"));
+            Assert.IsFalse(Physics.SphereCast(reports+lift,.2f,Vector3.right,out _,.5f));Assert.IsFalse(Physics.SphereCast(shop+lift,.2f,Vector3.back,out _,.5f));
+            foreach(var goal in new[]{reports,shop}){var way=goal-CentralLayout.Spawn;foreach(var hit in Physics.SphereCastAll(CentralLayout.Spawn+lift,.35f,way.normalized,way.magnitude))Assert.IsNotNull(hit.collider.GetComponentInParent<CharacterController>(),hit.collider.name);}
         }
         [UnityTest] public IEnumerator SectorScreensUseDifferentLiveValues()
         {
