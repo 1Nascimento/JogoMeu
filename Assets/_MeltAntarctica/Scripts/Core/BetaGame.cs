@@ -19,7 +19,7 @@ namespace MeltAntarctica
         [NonSerialized] public LanSession session; public BetaWorld world;
         Camera view; CharacterController body; Transform toolRoot; ParticleSystem steam;
         AudioSource motor,wind,feedback,footstepSource;StationAudioSettings stationAudio;
-        int audioOwned,audioUpgrades,audioCargo,audioMoney;float audioEnergy,rechargeRequested=-100;bool audioReady; AudioClip chime,step;
+        int audioOwned,audioUpgrades;bool audioReady; AudioClip chime,step;
         PersonalSettings settings=new PersonalSettings();
         string panel="main",address="127.0.0.1",notice="",savePath,settingsPath;
         float yaw,pitch,vertical,nextInput,nextSave,notifyUntil,stepAt; int displayedTool=-1,lastDiscoveries; bool wasUnlocked;
@@ -65,12 +65,14 @@ namespace MeltAntarctica
             view.transform.position=new Vector3(0,2.2f,-19);view.transform.LookAt(new Vector3(0,2.8f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-inside-closed.png"));
             view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-command.png"));
             view.transform.position=new Vector3(.65f,2.5f,-30.8f);view.transform.LookAt(new Vector3(0,1.8f,-32.5f));CaptureWorldFrame(Path.Combine(directory,"bench-close.png"));
-            for(int sector=1;sector<=7;sector++){
-                var assembly=world.central.transform.Find("Command assembly "+(CentralStation)sector);
+            foreach(var sector in CentralLayout.Stations){
+                var assembly=world.central.transform.Find("Command assembly "+sector);
                 view.transform.position=assembly.TransformPoint(new Vector3(.25f,2.4f,1.65f));view.transform.LookAt(assembly.TransformPoint(new Vector3(-.1f,2.13f,-.29f)));
                 CaptureWorldFrame(Path.Combine(directory,"sector-"+sector+".png"));
             }
-            view.transform.position=new Vector3(-4,2,-20);view.transform.LookAt(new Vector3(-11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
+            view.transform.position=new Vector3(4,2,-20);view.transform.LookAt(new Vector3(11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
+            view.transform.position=new Vector3(-4,2.1f,-22.5f);view.transform.LookAt(new Vector3(-11,1.6f,-22.5f));CaptureWorldFrame(Path.Combine(directory,"central-exosuits.png"));
+            view.transform.position=new Vector3(8.5f,2.3f,-26);view.transform.LookAt(new Vector3(12.7f,1.6f,-26));CaptureWorldFrame(Path.Combine(directory,"central-tools.png"));
             view.transform.position=new Vector3(24,13,3);view.transform.LookAt(new Vector3(0,3,-24));CaptureWorldFrame(Path.Combine(directory,"central-exterior.png"));
             view.transform.position=new Vector3(4,10,8);view.transform.LookAt(new Vector3(0,.4f,12));CaptureWorldFrame(Path.Combine(directory,"melt-detail-before.png"));
             var game=session.authority;var worker=game.Player(0);var brush=new Vector3(0,0,12);
@@ -211,7 +213,7 @@ namespace MeltAntarctica
             var c=new GameObject("First person view");c.transform.SetParent(p.transform,false);c.transform.localPosition=Vector3.up*.65f;view=c.AddComponent<Camera>();view.nearClipPlane=.07f;view.farClipPlane=420;view.fieldOfView=settings.fov;view.backgroundColor=new Color(.055f,.12f,.23f);view.clearFlags=CameraClearFlags.Skybox;c.AddComponent<AudioListener>();
             motor=c.AddComponent<AudioSource>();motor.loop=true;motor.clip=Tone(90,1,true);motor.Play();motor.volume=0;
             wind=c.AddComponent<AudioSource>();wind.loop=true;wind.clip=Tone(25,3,true);wind.volume=.08f*settings.ambient;wind.Play();
-            stationAudio=StationAudioSettings.Load();audioReady=false;rechargeRequested=-100;footstepSource=c.AddComponent<AudioSource>();
+            stationAudio=StationAudioSettings.Load();audioReady=false;footstepSource=c.AddComponent<AudioSource>();
             feedback=c.AddComponent<AudioSource>();chime=Tone(660,.22f,false);step=Tone(60,.11f,true);
             footsteps=new AudioClip[3,3];for(int material=0;material<3;material++)for(int variant=0;variant<3;variant++)footsteps[material,variant]=ExpeditionAudio.Step((FootSurface)material,variant);
             var effect=new GameObject("Pooled melt vapor");effect.transform.SetParent(world.transform);steam=effect.AddComponent<ParticleSystem>();
@@ -279,7 +281,7 @@ namespace MeltAntarctica
             world.automation.SetEffects(settings.effects,view);world.central.SetEffects(settings.effects);world.central.AnimateDoor(body.transform.position);world.central.BindDisplays(session.snapshot,session.localId);
             InteractionFeedback(me);
             world.landscape.SetViewer(view.transform.position);using(GamePerformance.World.Auto())world.Sync(session.snapshot,session.localId);
-            if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Descoberta recuperada! Venda na base.","Discovery recovered! Sell at base."));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
+            if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Objeto recuperado! O valor entra no próximo relatório.","Object recovered! Its value is added to your next report."));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · bônus no relatório","STATION 02 UNLOCKED · bonus added to report"));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(me.reportsSent!=lastReports){lastReports=me.reportsSent;Notify(Text("RELATÓRIO RECEBIDO · chefe transferiu $ ","REPORT RECEIVED · command transferred $ ")+me.lastPayment);feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(Time.unscaledTime>nextSave&&session.IsHost&&!smoke) {Save();nextSave=Time.unscaledTime+30;}
@@ -308,16 +310,14 @@ namespace MeltAntarctica
             rig.Configure(world,index,motor);
         }
         void PlayClick(){if(feedback!=null)feedback.PlayOneShot(StationSounds.Click,(stationAudio==null?.12f:stationAudio.clickVolume)*settings.effects);}
-        void SendService(Command command){if(command.kind=="recharge")rechargeRequested=Time.unscaledTime;session.Send(command);}
         void InteractionFeedback(Worker w)
         {
             int levels=0;foreach(int level in w.upgrades)levels+=level;
             if(audioReady){
-                bool changed=w.owned!=audioOwned||levels!=audioUpgrades||(w.cargo<audioCargo&&w.money>audioMoney);
+                bool changed=w.owned!=audioOwned||levels!=audioUpgrades;
                 if(changed)feedback.PlayOneShot(StationSounds.Confirm,(stationAudio==null?.2f:stationAudio.confirmationVolume)*settings.effects);
-                else if(Time.unscaledTime-rechargeRequested<3&&w.energy>audioEnergy+1){feedback.PlayOneShot(StationSounds.Charge,.18f*settings.effects);rechargeRequested=-100;}
             }
-            audioReady=true;audioOwned=w.owned;audioUpgrades=levels;audioCargo=w.cargo;audioMoney=w.money;audioEnergy=w.energy;
+            audioReady=true;audioOwned=w.owned;audioUpgrades=levels;
         }
         void Notify(string message) {notice=message;notifyUntil=Time.unscaledTime+6;}
         void Lock(bool value) {if(exoSpectator)value=false;Cursor.lockState=value?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!value;}
@@ -326,7 +326,7 @@ namespace MeltAntarctica
             try {if(!demoMode&&session?.IsHost==true)SaveStore.Write(savePath,session.authority.state);} catch(Exception e) {Notify("Save: "+e.Message);Debug.LogException(e);}
         }
         void StopGame() {pilotVehicle=0;ReleaseAutomationMap();CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
-        static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":s==CentralStation.Upgrades?"upgrades":s==CentralStation.Sales?"sales":s==CentralStation.Reports?"report":s==CentralStation.Collection?"collection":s==CentralStation.Progress?"progress":"energy";
+        static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":"report";
         void OnApplicationQuit() {if(!smoke)Save();session?.Dispose();}
         void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
         void ApplySettings()
@@ -362,12 +362,12 @@ namespace MeltAntarctica
             }
             var me=Me;
             if(me!=null) {
-                Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,(session.snapshot.infiniteMoney?"∞  ":"$ ")+me.money+"   /   "+Text("CARGA ","CARGO ")+me.cargo,heading);
+                Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,(session.snapshot.infiniteMoney?"∞  ":"$ ")+me.money,heading);
                 var tools=catalog==null?fallbackTools:catalog.tools;
                 var aircraft=OperatedCannon();Label(42,100,310,aircraft!=null?session.snapshot.automation.rules.specs[(int)aircraft.kind].title:me.exosuit>0?ExosuitRules.Spec(me.exosuit).name:(settings.english?tools[me.tool].en:tools[me.tool].pt));Bar(42,140,300,aircraft!=null?aircraft.battery/session.snapshot.automation.rules.specs[(int)aircraft.kind].battery:me.exosuit>0?me.exoEnergy/ExosuitRules.Spec(me.exosuit).capacity:me.energy/(100+me.Level(4)*25),aqua);
                 if(aircraft!=null)GUI.Label(new Rect(42,123,320,18),aircraft.battery.ToString("F2")+" kWh · "+aircraft.driveVelocity.magnitude.ToString("F1")+" m/s · "+aircraft.position.y.ToString("F1")+" m",small);
                 if(me.exosuit>0)GUI.Label(new Rect(42,123,320,18),Text("Bateria ","Battery ")+me.exoEnergy.ToString("F0")+" / "+ExosuitRules.Spec(me.exosuit).capacity+Text(" · fogo duplo"," · dual palm fire"),small);
-                Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ aguardando relatório"," m³ awaiting report"),small);
+                Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ derretidos · a receber: $ "," m³ melted · to be paid: $ ")+me.ReportValue,small);
                 float p0=Progress(0),p1=Progress(1);
                 Box(new Rect(916,24,340,136),new Color(.025f,.065f,.1f,.92f));Label(934,34,305,Text("COSTA AURORA","AURORA COAST")+"   "+(p0*100).ToString("F1")+"%",small);Bar(934,64,300,p0,aqua);
                 Label(934,78,305,Text("ESTAÇÃO 02","STATION 02")+"   "+(p1*100).ToString("F1")+"%",small);Bar(934,108,300,p1,orange);Label(934,123,310,Text("Expedição ","Expedition ")+((p0+p1)*50).ToString("F1")+"% · "+session.snapshot.players.Length+"/4",small);
@@ -407,7 +407,7 @@ namespace MeltAntarctica
                     if(Button(420,325,500,Text("Configurações","Settings")))panel="settings";
                     if(Button(420,375,500,Text("Voltar ao menu principal","Return to main menu"))) {StopGame();panel="main";}
                 }
-                if(panel=="shop"||panel=="upgrades"||panel=="collection"||panel=="sales"||panel=="report"||panel=="progress"||panel=="energy")DrawTerminals();
+                if(panel=="shop"||panel=="collection"||panel=="report")DrawTerminals();
                 if(panel=="settings")DrawSettings();
                 if(panel=="exosuits")DrawExosuitShop();
                 if(panel=="automation"||panel=="autoshop")DrawAutomationPanel();
@@ -417,57 +417,49 @@ namespace MeltAntarctica
             if(settings.showFps){Box(new Rect(1020,175,236,31),new Color(.025f,.065f,.1f,.9f));GUI.Label(new Rect(1030,180,220,25),frameRate.Text,small);}
         }
         float Progress(int region) {if(session.snapshot.volume!=null)return session.snapshot.volume.Progress(region);float total=0,left=0;foreach(var c in session.snapshot.ice)if(c.region==region) {float v=IceLandscape.Volume(c);total+=v;left+=v*c.remaining;}return total>0?1-left/total:0;}
+        // One equipment computer, three menus: hand tools, exosuits and machines.
+        void EquipmentTabs()
+        {
+            string[] panels={"shop","exosuits","autoshop"};
+            string[] names=settings.english?new[]{"Tools","Exosuits","Machines"}:new[]{"Ferramentas","Exoesqueletos","Máquinas"};
+            for(int i=0;i<3;i++){
+                if(Button(420+i*250,160,240,names[i])&&panel!=panels[i])panel=panels[i];
+                if(panel==panels[i])Box(new Rect(420+i*250,200,240,3),new Color(1,.4f,.15f));
+            }
+        }
         void DrawTerminals()
         {
             var w=Me;if(w==null)return;
-            CentralStation station=panel=="shop"?CentralStation.Shop:panel=="upgrades"?CentralStation.Upgrades:panel=="sales"?CentralStation.Sales:panel=="report"?CentralStation.Reports:panel=="progress"?CentralStation.Progress:panel=="energy"?CentralStation.Energy:CentralStation.Collection;
-            Label(420,115,650,CentralLayout.Title(station,settings.english),heading);
-            bool here=CentralLayout.CanUse(body.transform.position,station);
-            if(!here&&station!=CentralStation.Collection)Label(420,165,700,Text("Aproxime-se do balcão correspondente dentro da central.","Approach this service counter inside mission central."),small);
             var tools=catalog==null?fallbackTools:catalog.tools;
-            if(panel=="shop"&&Button(420,575,360,"AUTOMAÇÃO GLACIAL"))panel="autoshop";
-            if(panel=="shop"&&Button(800,575,360,"EXO · EXOESQUELETOS"))panel="exosuits";
-            if(panel=="shop")for(int i=0;i<tools.Length;i++) {
-                var t=tools[i];int y=190+i*75;bool owned=(w.owned&(1<<i))!=0;
-                Label(420,y,470,(i+1)+" / "+(settings.english?t.en:t.pt),heading);
-                Label(420,y+35,500,t.power+"× · "+Text("alcance ","reach ")+t.range+" m · "+Text("raio ","radius ")+t.radius.ToString("F2")+" m",small);
-                GUI.enabled=owned||here;if(Button(950,y,210,owned?Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
-            }
-            if(panel=="upgrades") {
-                string[] labels=settings.english?new[]{"Power +35%","Range +1.5m","Area radius +22%","Efficiency +30%","Capacity +25","Recharge +25%"}:new[]{"Potência +35%","Alcance +1,5m","Raio de limpeza +22%","Eficiência +30%","Capacidade +25","Recarga +25%"};
-                Label(420,175,700,settings.english?tools[w.tool].en:tools[w.tool].pt,heading);
-                for(int i=0;i<6;i++){int y=225+i*58,level=w.Level(i);Label(420,y,480,labels[i]+"  ["+level+"/5]");GUI.enabled=here&&level<5;if(Button(950,y,210,level==5?"MAX":"$ "+(int)(65*(w.tool+1)*Math.Pow(1.8,level))))session.Send(new Command{kind="upgrade",value=i});GUI.enabled=true;}
+            if(panel=="shop") {
+                bool here=CentralLayout.CanUse(body.transform.position,CentralStation.Shop);
+                Label(420,115,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();
+                for(int i=0;i<tools.Length;i++) {
+                    var t=tools[i];int y=226+i*70;bool owned=(w.owned&(1<<i))!=0;
+                    Label(420,y,235,settings.english?t.en:t.pt);
+                    Label(420,y+24,235,t.power+"× · "+t.range+" m",small);
+                    GUI.enabled=owned||here;if(Button(660,y,130,owned?w.tool==i?Text("Em uso","In use"):Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
+                }
+                Box(new Rect(808,226,2,350),new Color(.12f,.23f,.3f));
+                string[] labels=settings.english?new[]{"Power","Range","Radius","Efficiency","Battery","Recharge"}:new[]{"Potência","Alcance","Raio","Eficiência","Bateria","Recarga"};
+                Label(830,226,340,Text("Melhorar: ","Upgrade: ")+(settings.english?tools[w.tool].en:tools[w.tool].pt));
+                for(int i=0;i<6;i++){int y=270+i*52,level=w.Level(i);Label(830,y+7,200,labels[i]+"  "+level+"/5");GUI.enabled=here&&level<5;if(Button(1040,y,130,level==5?"MAX":"$ "+Expedition.UpgradePrice(w,i)))session.Send(new Command{kind="upgrade",value=i});GUI.enabled=true;}
+                if(!here)Label(420,598,740,Text("Para comprar ou melhorar, use o computador de equipamentos na base.","To buy or upgrade, use the equipment computer at base."),small);
             }
             if(panel=="collection") {
+                Label(420,115,650,Text("COLEÇÃO","COLLECTION"),heading);
                 string[] names=settings.english?new[]{"Tin / common","Expedition watch / uncommon","Probe / rare","Old rover / epic","Fossil / legendary","Anomaly fragment / mythic"}:new[]{"Lata / comum","Relógio de expedição / incomum","Sonda / raro","Veículo antigo / épico","Fóssil / lendário","Fragmento anômalo / mítico"};
                 for(int i=1;i<=6;i++)Label(420,220+(i-1)*44,680,((w.discoveries&(1<<i))!=0?"✓ ":"? ")+names[i-1]);
-                Label(420,530,700,Text("Envie objetos recuperados no setor de recuperação da central.","Ship recovered objects at the central recovery counter."));
-            }
-            if(panel=="sales") {
-                Label(420,220,700,Text("RECUPERAÇÃO DE OBJETOS","OBJECT RECOVERY"),heading);
-                Label(420,300,700,Text("Valor da carga armazenada: $ ","Stored recovered cargo: $ ")+w.cargo);
-                Label(420,355,700,Text("O pagamento pelo degelo é separado e exige um relatório ao comando.","Ice removal is paid separately through a report to command."));
-                GUI.enabled=here&&w.cargo>0;if(Button(420,465,700,Text("Despachar e vender carga","Ship and sell cargo")))session.Send(new Command{kind="sell"});GUI.enabled=true;
             }
             if(panel=="report") {
-                double pending=w.meltedVolume-w.reportedVolume;
-                Label(420,205,700,Text("CHEFIA DA OPERAÇÃO DEGELO","OPERATION THAW COMMAND"),heading);
-                Label(420,270,700,Text("Volume derretido total: ","Total melted volume: ")+w.meltedVolume.ToString("F2")+" m³");
-                Label(420,310,700,Text("Volume ainda não relatado: ","Volume awaiting report: ")+pending.ToString("F2")+" m³");
-                Label(420,350,700,"$ "+CentralLayout.PayPerCubicMeter+Text(" por m³ · bônus de missão: $ "," per m³ · mission bonus: $ ")+w.pendingBonus);
-                Label(420,395,700,Text("Pagamento deste relatório: $ ","This report payment: $ ")+w.ReportValue,heading);
-                GUI.enabled=here&&w.ReportValue>0;if(Button(420,465,700,Text("Enviar relatório ao chefe e receber pagamento","Send report to command and receive payment")))session.Send(new Command{kind="report"});GUI.enabled=true;
-                Label(420,530,700,w.reportsSent==0?Text("Chefia: me avisem quando houver chão onde antes só havia gelo.","Command: report back when there is ground where ice used to be."):Text("Último relatório: ","Last report: ")+w.lastReportVolume.ToString("F2")+" m³ · $ "+w.lastPayment+" · #"+w.reportsSent,small);
-            }
-            if(panel=="progress") {
-                Label(420,215,700,Text("COSTA AURORA","AURORA COAST")+"  "+(Progress(0)*100).ToString("F1")+"%",heading);Bar(420,265,700,Progress(0),new Color(.2f,.85f,.9f));
-                Label(420,300,700,Text("ESTAÇÃO 02","STATION 02")+"  "+(Progress(1)*100).ToString("F1")+"%",heading);Bar(420,350,700,Progress(1),new Color(1,.4f,.1f));
-                Label(420,395,700,Text("A passagem da estação abre em 65% da costa. Bônus são pagos com seu próximo relatório.","The station pass opens at 65% of the coast. Bonuses are paid with your next report."));
-            }
-            if(panel=="energy") {
-                Label(420,230,700,Text("REABASTECIMENTO DA EXPEDIÇÃO","EXPEDITION RECHARGE"),heading);Label(420,310,700,Text("Energia atual: ","Current energy: ")+w.energy.ToString("F0")+" / "+(100+w.Level(4)*25));
-                GUI.enabled=here;if(Button(420,405,700,Text("Recarregar ferramenta gratuitamente","Recharge tool for free")))SendService(new Command{kind="recharge"});GUI.enabled=true;
-                Label(420,485,700,Text("Fora da central, segure R para a recarga gradual da ferramenta.","Outside central, hold R for gradual tool recharge."));
+                bool here=CentralLayout.CanUse(body.transform.position,CentralStation.Reports);
+                Label(420,115,650,CentralLayout.Title(CentralStation.Reports,settings.english),heading);
+                Label(420,200,700,Text("Derretido desde o último relatório: ","Melted since the last report: ")+(w.meltedVolume-w.reportedVolume).ToString("F2")+" m³");
+                if(w.cargo>0)Label(420,235,700,Text("Objetos recuperados: $ ","Recovered objects: $ ")+w.cargo);
+                if(w.pendingBonus>0)Label(420,270,700,Text("Bônus de missão: $ ","Mission bonus: $ ")+w.pendingBonus);
+                Label(420,320,700,Text("A receber: $ ","To be paid: $ ")+w.ReportValue,heading);
+                GUI.enabled=here&&w.ReportValue>0;if(Button(420,390,700,Text("Enviar relatório e receber","Send report and get paid")))session.Send(new Command{kind="report"});GUI.enabled=true;
+                Label(420,455,700,w.reportsSent==0?Text("Chefia: me avisem quando houver chão onde antes só havia gelo.","Command: report back when there is ground where ice used to be."):Text("Último relatório: $ ","Last report: $ ")+w.lastPayment,small);
             }
         }
         void DrawSettings()

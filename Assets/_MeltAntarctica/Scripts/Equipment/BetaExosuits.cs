@@ -15,7 +15,7 @@ namespace MeltAntarctica
         void ExosuitInput(Worker w,bool active){
             exoWorkRequest=0;exoThrustRequest=false;var k=Keyboard.current;var m=Mouse.current;if(!active||AutomationBusy||k==null||m==null)return;
             int selection=k.digit6Key.wasPressedThisFrame?1:k.digit7Key.wasPressedThisFrame?2:-1;
-            if(selection>0){if((w.exosuits&(1<<(selection-1)))!=0)session.Send(new Command{kind="exo/equip",value=selection});else Notify(Text("Compre este exoesqueleto no setor de equipamentos da central.","Buy this exosuit at mission central's equipment counter."));}
+            if(selection>0){if((w.exosuits&(1<<(selection-1)))!=0)session.Send(new Command{kind="exo/equip",value=selection});else Notify(Text("Compre este exoesqueleto no computador de equipamentos da base.","Buy this exosuit at mission central's equipment counter."));}
             if(k.xKey.wasPressedThisFrame&&w.exosuit>0)session.Send(new Command{kind="exo/equip",value=0});
             if(w.exosuit==0)return;
             exoWorkRequest=m.leftButton.isPressed||m.rightButton.isPressed?2:0;exoThrustRequest=k.spaceKey.isPressed&&ExosuitRules.CanBoost(w);
@@ -34,16 +34,15 @@ namespace MeltAntarctica
             if(w.exosuit>0){motor.volume=0;localSuit.Animate(w,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,aim,settings.effects);}
         }
         void DrawExosuitShop(){
-            var w=Me;if(w==null)return;Label(420,117,650,Text("EXO / ENGENHARIA DE CAMPO","EXO / FIELD ENGINEERING"),heading);
+            var w=Me;if(w==null)return;Label(420,117,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();
             bool here=CentralLayout.CanUse(w.position,CentralStation.Shop);
-            GUI.Label(new Rect(420,175,735,42),Text("Luvas robóticas articuladas · fogo simultâneo nas duas palmas.\nCompra somente no balcão de equipamentos da central.","Articulated robotic gauntlets · simultaneous fire from both palms.\nPurchase at mission central's equipment counter."),small);
-            for(int i=1;i<=2;i++){var spec=ExosuitRules.Spec(i);float y=235+(i-1)*140;bool owned=(w.exosuits&(1<<(i-1)))!=0;Box(new Rect(420,y,740,124),new Color(.055f,.12f,.15f));
+            for(int i=1;i<=2;i++){var spec=ExosuitRules.Spec(i);float y=222+(i-1)*140;bool owned=(w.exosuits&(1<<(i-1)))!=0;Box(new Rect(420,y,740,124),new Color(.055f,.12f,.15f));
                 GUI.Label(new Rect(438,y+8,500,35),spec.name,heading);
                 GUI.Label(new Rect(438,y+48,490,64),Text(i==1?"Luvas térmicas · dois propulsores":"Luvas térmicas avançadas · quatro propulsores",i==1?"Thermal gauntlets · twin thrusters":"Advanced thermal gauntlets · four thrusters")+"\n"+spec.heatPower+Text("× calor total · alcance ","× combined heat · reach ")+spec.range+" m\n"+Text("Bateria ","Battery ")+spec.capacity+Text(" · raio térmico "," · thermal radius ")+spec.radius.ToString("F1")+" m",small);
                 GUI.enabled=!exoSpectator&&(owned||here);if(Button(965,y+51,175,w.exosuit==i?Text("Em uso","Equipped"):owned?Text("Pilotar [", "Pilot [")+(i+5)+"]":"$ "+spec.price))session.Send(new Command{kind=owned?"exo/equip":"exo/buy",value=i});GUI.enabled=!exoSpectator;
             }
-            if(Button(420,535,350,Text("Guardar exoesqueleto [X]","Store exosuit [X]")))session.Send(new Command{kind="exo/equip",value=0});if(Button(790,535,370,Text("Voltar aos equipamentos","Back to equipment")))panel="shop";
-            GUI.Label(new Rect(420,589,740,46),Text("6 / 7 pilotar · X guardar · segure o mouse: fogo nas duas mãos\nSegure Espaço: propulsores · R: recarregar · derretido: ","6 / 7 equip · X store · hold mouse: fire from both hands\nHold Space: thrust · R: recharge · melted: ")+w.meltedVolume.ToString("F1")+" m³",small);
+            if(Button(420,515,350,Text("Guardar exoesqueleto [X]","Store exosuit [X]")))session.Send(new Command{kind="exo/equip",value=0});
+            GUI.Label(new Rect(420,572,740,46),Text("6 / 7 pilotar · X guardar · segure o mouse: fogo nas duas mãos\nSegure Espaço: propulsores · R: recarregar · derretido: ","6 / 7 equip · X store · hold mouse: fire from both hands\nHold Space: thrust · R: recharge · melted: ")+w.meltedVolume.ToString("F1")+" m³",small);
         }
     }
 }

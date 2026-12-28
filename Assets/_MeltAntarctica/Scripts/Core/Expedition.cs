@@ -19,7 +19,7 @@ namespace MeltAntarctica
         public int exosuits,exosuit,exoMode;public float exoEnergy=100;public bool exoBoost;
         public double cleanedArea,reportedArea,lastReportArea,meltedVolume,reportedVolume,lastReportVolume;
         public int pendingBonus,reportsSent,lastPayment;
-        public int ReportValue=>Math.Max(0,(int)Math.Floor(cleanedArea*CentralLayout.PayPerSquareMeter)-(int)Math.Floor(reportedArea*CentralLayout.PayPerSquareMeter))+Math.Max(0,(int)Math.Floor(meltedVolume*CentralLayout.PayPerCubicMeter)-(int)Math.Floor(reportedVolume*CentralLayout.PayPerCubicMeter))+pendingBonus;
+        public int ReportValue=>Math.Max(0,(int)Math.Floor(cleanedArea*CentralLayout.PayPerSquareMeter)-(int)Math.Floor(reportedArea*CentralLayout.PayPerSquareMeter))+Math.Max(0,(int)Math.Floor(meltedVolume*CentralLayout.PayPerCubicMeter)-(int)Math.Floor(reportedVolume*CentralLayout.PayPerCubicMeter))+pendingBonus+cargo;
         public int Level(int category) => upgrades[tool*6+category];
     }
     [Serializable] public class IceState
@@ -111,7 +111,7 @@ namespace MeltAntarctica
             if(c.kind!=null&&c.kind.StartsWith("auto/",StringComparison.Ordinal))return state.volume!=null&&!(w.exosuit>0&&c.kind=="auto/collect")&&Automation.Apply(w,c);
             if(c.kind=="input") return ApplyInput(w,c,budget,true);
             if(c.kind=="equip"&&c.value>=0&&c.value<tools.Length&&(w.owned&(1<<c.value))!=0) { w.tool=c.value; return true; }
-            var station=c.kind=="buy"?CentralStation.Shop:c.kind=="upgrade"?CentralStation.Upgrades:c.kind=="sell"?CentralStation.Sales:c.kind=="report"?CentralStation.Reports:c.kind=="recharge"?CentralStation.Energy:CentralStation.None;
+            var station=c.kind=="buy"||c.kind=="upgrade"?CentralStation.Shop:c.kind=="report"?CentralStation.Reports:CentralStation.None;
             if(!CentralLayout.CanUse(w.position,station))return false;
             if(c.kind=="buy"&&c.value>0&&c.value<tools.Length) {
                 int bit=1<<c.value; if((w.owned&bit)!=0||(!InfiniteMoney&&w.money<tools[c.value].price)) return false;
@@ -121,12 +121,10 @@ namespace MeltAntarctica
                 int idx=w.tool*6+c.value, level=w.upgrades[idx], cost=UpgradeCost(w,c.value);
                 if(level>=5||(!InfiniteMoney&&w.money<cost)) return false; if(!InfiniteMoney)w.money-=cost; w.upgrades[idx]++; return true;
             }
-            if(c.kind=="sell"&&w.cargo>0) { w.money+=w.cargo; w.cargo=0; return true; }
             if(c.kind=="report"&&w.ReportValue>0) {
                 int payment=w.ReportValue;if((long)w.money+payment>100000000)return false;
-                w.lastReportVolume=w.meltedVolume-w.reportedVolume;w.reportedVolume=w.meltedVolume;w.lastReportArea=w.cleanedArea-w.reportedArea;w.reportedArea=w.cleanedArea;w.pendingBonus=0;w.lastPayment=payment;w.money+=payment;w.reportsSent++;return true;
+                w.lastReportVolume=w.meltedVolume-w.reportedVolume;w.reportedVolume=w.meltedVolume;w.lastReportArea=w.cleanedArea-w.reportedArea;w.reportedArea=w.cleanedArea;w.pendingBonus=0;w.cargo=0;w.lastPayment=payment;w.money+=payment;w.reportsSent++;return true;
             }
-            if(c.kind=="recharge"){w.energy=100+25*w.Level(4);if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;return true;}
             return false;
         }
         // Upgrade prices come from melt-rate tests in the real voxel world (Dec 2026, three ice faces per case).
@@ -141,7 +139,8 @@ namespace MeltAntarctica
             {1,.08f,.10f,.08f,.08f,.08f},
             {1,.08f,.25f,.10f,.08f,.08f},
             {1,.08f,.31f,.14f,.08f,.11f}};
-        public int UpgradeCost(Worker w,int category){int tool=Mathf.Clamp(w.tool,0,4);double cost=UpgradeBase[tool]*UpgradeWeight[tool,category]*Math.Pow(1.55,w.upgrades[w.tool*6+category]);return Math.Max(10,(int)Math.Round(cost/10)*10);}
+        public int UpgradeCost(Worker w,int category)=>UpgradePrice(w,category);
+        public static int UpgradePrice(Worker w,int category){int tool=Mathf.Clamp(w.tool,0,4);double cost=UpgradeBase[tool]*UpgradeWeight[tool,category]*Math.Pow(1.55,w.upgrades[w.tool*6+category]);return Math.Max(10,(int)Math.Round(cost/10)*10);}
         // A local CharacterController is already authoritative. During a long frame it can
         // move farther than a remote packet's speed budget; rejecting that pose permanently
         // desynchronizes the ray origin, aim and heat button from the local camera.

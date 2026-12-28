@@ -1,9 +1,10 @@
 using UnityEngine;
 namespace MeltAntarctica
 {
-    public enum CentralStation { None,Shop,Upgrades,Sales,Reports,Collection,Progress,Energy }
+    public enum CentralStation { None,Shop,Reports }
     public static class CentralLayout
     {
+        public static readonly CentralStation[] Stations={CentralStation.Shop,CentralStation.Reports};
         public static readonly Vector3 Spawn=new Vector3(0,1.25f,-18);
         public const double PayPerSquareMeter=8;
         public const double PayPerCubicMeter=8;
@@ -11,13 +12,8 @@ namespace MeltAntarctica
         public static Vector3 Position(CentralStation station)
         {
             switch(station) {
-                case CentralStation.Shop:return new Vector3(-8,1.25f,-19);
-                case CentralStation.Upgrades:return new Vector3(-8,1.25f,-30);
-                case CentralStation.Sales:return new Vector3(8,1.25f,-30);
+                case CentralStation.Shop:return new Vector3(8,1.25f,-19);
                 case CentralStation.Reports:return new Vector3(0,1.25f,-31);
-                case CentralStation.Collection:return new Vector3(8,1.25f,-19);
-                case CentralStation.Progress:return new Vector3(8,1.25f,-24.5f);
-                case CentralStation.Energy:return new Vector3(-8,1.25f,-24.5f);
                 default:return new Vector3(0,-100,0);
             }
         }
@@ -26,14 +22,13 @@ namespace MeltAntarctica
         {
             if(!Contains(position))return CentralStation.None;
             CentralStation nearest=CentralStation.None;float distance=2.9f;
-            for(int i=1;i<=7;i++){float d=Vector3.Distance(position,Position((CentralStation)i));if(d<distance){distance=d;nearest=(CentralStation)i;}}
+            foreach(var station in Stations){float d=Vector3.Distance(position,Position(station));if(d<distance){distance=d;nearest=station;}}
             return nearest;
         }
         public static string Title(CentralStation station,bool english=false)
         {
-            string[] pt={"","EQUIPAMENTOS","OFICINA / MELHORIAS","RECUPERAÇÃO / VENDA","RELATÓRIOS / COMANDO","ARQUIVO / COLEÇÃO","EXPEDIÇÃO / PROGRESSO","ENERGIA / REABASTECIMENTO"};
-            string[] en={"","EQUIPMENT","WORKSHOP / UPGRADES","RECOVERY / SALES","REPORTS / COMMAND","ARCHIVE / COLLECTION","EXPEDITION / PROGRESS","ENERGY / RECHARGE"};
-            return (english?en:pt)[(int)station];
+            if(station==CentralStation.Shop)return english?"EQUIPMENT":"EQUIPAMENTOS";
+            return station==CentralStation.Reports?english?"REPORTS":"RELATÓRIOS":"";
         }
     }
 }

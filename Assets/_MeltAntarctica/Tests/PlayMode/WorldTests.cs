@@ -25,11 +25,12 @@ namespace MeltAntarctica.Tests
             Assert.IsTrue(staticFound);Assert.IsTrue(fragmentFound);Assert.AreEqual(1,v.rules.snowResistance);Assert.AreEqual(4,v.rules.iceResistance);
         }
 
-        [UnityTest] public IEnumerator CentralHasSevenStationsAndAUsableEntrance()
+        [UnityTest] public IEnumerator CentralHasTwoStationsAndAUsableEntrance()
         {
             var g=new Expedition();g.state.volume=new VolumeWorld(new ThermalRules(),true);var world=new GameObject("Central integration").AddComponent<BetaWorld>();world.Generate(g.state);
             Assert.AreEqual(1,world.GetComponentsInChildren<MissionCentral>().Length);
-            for(int i=1;i<=7;i++)Assert.AreEqual((CentralStation)i,CentralLayout.Nearby(CentralLayout.Position((CentralStation)i)));
+            Assert.AreEqual(2,CentralLayout.Stations.Length);foreach(var station in CentralLayout.Stations){Assert.AreEqual(station,CentralLayout.Nearby(CentralLayout.Position(station)));Assert.IsFalse(Physics.CheckSphere(CentralLayout.Position(station)+Vector3.up*.2f,.4f));}
+            for(int i=1;i<=2;i++)Assert.IsNotNull(world.central.transform.Find("Exosuit exhibit "+i));for(int i=0;i<5;i++)Assert.IsNotNull(world.central.transform.Find("Tool exhibit "+i));
             float until=Time.realtimeSinceStartup+.7f;while(Time.realtimeSinceStartup<until){world.central.AnimateDoor(CentralLayout.Spawn);yield return null;}
             Physics.SyncTransforms();Assert.IsFalse(Physics.SphereCast(CentralLayout.Spawn+Vector3.up*.3f,.25f,Vector3.forward,out var obstacle,10));
             Assert.IsTrue(Physics.Raycast(CentralLayout.Spawn+Vector3.up,Vector3.down,out var floor,4));Assert.AreEqual(.35f,floor.point.y,.02f);
@@ -50,7 +51,7 @@ namespace MeltAntarctica.Tests
             var game=new GameObject("Solo integration").AddComponent<BetaGame>();game.StartGame(false,false);yield return null;
             Assert.IsNotNull(game.world.central);Assert.IsNotNull(game.world.GetComponentInChildren<CharacterController>());
             Assert.IsTrue(CentralLayout.Contains(game.session.snapshot.players[0].position));
-            Assert.IsTrue(game.session.authority.InfiniteMoney);int balance=game.session.snapshot.players[0].money;game.dinheiroInfinito=false;yield return null;Assert.IsFalse(game.session.authority.InfiniteMoney);Assert.AreEqual(balance,game.session.snapshot.players[0].money);Assert.AreEqual(0,game.session.snapshot.players[0].ReportValue);
+            Assert.IsTrue(game.session.authority.InfiniteMoney);int balance=game.session.snapshot.players[0].money;game.dinheiroInfinito=false;yield return null;Assert.IsFalse(game.session.authority.InfiniteMoney);Assert.AreEqual(balance,game.session.snapshot.players[0].money);Assert.AreEqual(0,game.session.snapshot.players[0].meltedVolume);Assert.AreEqual(game.session.snapshot.players[0].cargo,game.session.snapshot.players[0].ReportValue);
             Assert.AreEqual(IceLandscape.FineCount,game.session.snapshot.surface.Length);
         }
 
@@ -69,10 +70,9 @@ namespace MeltAntarctica.Tests
             world.central.BindDisplays(g.state,0);var content=new System.Collections.Generic.HashSet<string>();int walls=0;
             foreach(var display in world.central.GetComponentsInChildren<SectorDisplay>()){
                 if(display.identification){walls++;continue;}content.Add(display.Content);
-                if(display.station==CentralStation.Energy)StringAssert.Contains("32 / 100",display.Content);
-                if(display.station==CentralStation.Sales)StringAssert.Contains("210",display.Content);
+                if(display.station==CentralStation.Reports)StringAssert.Contains("310",display.Content);
             }
-            Assert.AreEqual(7,walls);Assert.AreEqual(7,content.Count);Assert.IsNotNull(Resources.Load("CommandArt/StationSans SDF"));
+            Assert.AreEqual(2,walls);Assert.AreEqual(2,content.Count);Assert.IsNotNull(Resources.Load("CommandArt/StationSans SDF"));
         }
         [UnityTest] public IEnumerator DoorSoundDoesNotRetriggerOrDuplicateOnReversal()
         {

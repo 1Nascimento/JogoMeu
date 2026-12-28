@@ -65,15 +65,27 @@ namespace MeltAntarctica
         {
             var data=session?.snapshot?.automation;if(data==null||Me==null)return;var worker=Me;
             if(panel=="autoshop"){
-                Label(420,126,600,"AUTOMAÇÃO GLACIAL",heading);bool here=CentralLayout.CanUse(worker.position,CentralStation.Shop);
-                string[] categories={"Energia","Extração de gelo","Transporte","Produção de água","Venda","Degelo automático"};int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,20,22,21,(int)MachineKind.ThermalSaucer}};Label(420,160,730,categories[shopPage],small);for(int j=0;j<kinds[shopPage].Length;j++){int i=kinds[shopPage][j];var spec=data.rules.specs[i];int x=420+(j%2)*380,y=195+(j/2)*112;var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(x,y,64,64),icon);Label(x+76,y,275,spec.title);if(i==(int)MachineKind.AdvancedThermalCannon)Label(x+76,y+24,275,"Carro térmico · pilotagem manual",small);if(i==(int)MachineKind.AutomaticThermalVehicle)Label(x+76,y+24,275,"Carro térmico · área pelo mapa",small);GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(x+76,y+50,265,"Comprar · $ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;}
-                if(Button(420,540,350,"Pagina anterior"))shopPage=(shopPage+5)%6;if(Button(800,540,350,"Proxima pagina"))shopPage=(shopPage+1)%6; Label(420,575,710,here?"Compra vira item no inventário. Posicione sobre rocha firme; não há energia ou gelo infinitos.":"Compre no balcão de equipamentos dentro da central.",small);
-                if(Button(420,620,730,"Inventário e operação da rede glacial"))panel="automation";return;
+                Label(420,115,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();bool here=CentralLayout.CanUse(worker.position,CentralStation.Shop);
+                string[] categories=settings.english?new[]{"Energy","Ice extraction","Transport","Water","Sales","Automatic melting"}:new[]{"Energia","Extração de gelo","Transporte","Água","Venda","Degelo automático"};
+                int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,20,22,21,(int)MachineKind.ThermalSaucer}};
+                for(int c=0;c<categories.Length;c++){
+                    if(Button(420,222+c*46,210,categories[c]))shopPage=c;
+                    if(shopPage==c)Box(new Rect(414,222+c*46,4,39),new Color(1,.4f,.15f));
+                }
+                if(Button(420,535,210,Text("Minhas máquinas","My machines")))panel="automation";
+                for(int j=0;j<kinds[shopPage].Length;j++){
+                    int i=kinds[shopPage][j],y=222+j*62;var spec=data.rules.specs[i];
+                    var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon==null||i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(655,y-4,50,50),icon);
+                    string note=i==(int)MachineKind.AdvancedThermalCannon?Text("Você dirige","You drive it"):i==(int)MachineKind.AutomaticThermalVehicle?Text("Trabalha sozinho na área do mapa","Works alone in the map area"):"";
+                    Label(720,note==""?y+7:y-2,310,spec.title);if(note!="")Label(720,y+21,310,note,small);
+                    GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(1040,y,130,"$ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;
+                }
+                Label(420,672,750,here?Text("Depois de comprar, abra Minhas máquinas para posicionar.","After buying, open My machines to place it."):Text("Para comprar, use o computador de equipamentos na base.","To buy, use the equipment computer at base."),small);return;
             }
-            Label(420,125,270,"REDE GLACIAL",heading);if(Button(705,137,130,"Mapa · M"))OpenAutomationMap(autoSelected,false);if(Button(845,137,315,"Catálogo · no balcão da loja"))panel="autoshop";
+            Label(420,102,650,"MINHAS MÁQUINAS",heading);if(Button(705,148,130,"Mapa · M"))OpenAutomationMap(autoSelected,false);if(Button(845,148,315,"Comprar máquinas"))panel="autoshop";
             autoScroll=GUI.BeginScrollView(new Rect(415,205,270,370),autoScroll,new Rect(0,0,245,Mathf.Max(370,data.machines.Count*61)));
             for(int i=0;i<data.machines.Count;i++){var m=data.machines[i];var style=new GUIStyle(button){fontSize=12,padding=new RectOffset(8,5,5,5)};if(GUI.Button(new Rect(0,i*61,242,55),"#"+m.id+" "+data.rules.specs[(int)m.kind].title+"\n"+(m.packed?"NO INVENTÁRIO":m.message),style)){autoSelected=m.id;selectedPlant=m.plant;selectedBelt=m.belt;PlayClick();}}
-            GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre equipamentos na loja.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô (ou o drone à estação) e marque a área.\n\nB abre este painel fora da central.");return;}
+            GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre máquinas no computador de equipamentos.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô (ou o drone à estação) e marque a área.\n\nB abre este painel fora da central.");return;}
             var s=data.rules.specs[(int)machine.kind];bool owner=machine.owner==worker.id||worker.id==0,near=Vector3.Distance(worker.position,machine.position+Vector3.up*.6f)<(machine.IsPlant?s.radius+1.6f:4);
             Label(705,195,460,s.title+"  #"+machine.id,heading);string info=machine.message+"\nOperador responsável: "+(machine.owner+1);
             if(machine.IsPlant){int[] tiers=new int[4];foreach(var c in data.machines)if(!c.packed&&c.UsesPower&&c.plant==machine.id||c.kind==MachineKind.Belt&&!c.packed&&previewEngine!=null&&previewEngine.Root(c)?.id==machine.id)tiers[c.EffectivePriority]++;info+="\nConsumidores · alta "+tiers[1]+" · média "+tiers[2]+" (reserva 25%) · baixa "+tiers[3]+" (reserva 50%)";}

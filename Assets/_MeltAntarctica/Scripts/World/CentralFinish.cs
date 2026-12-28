@@ -14,7 +14,7 @@ namespace MeltAntarctica
             // Original collision objects remain in place; visual skins use metre-sized bevels.
             var originals=new Transform[root.childCount];for(int i=0;i<originals.Length;i++)originals[i]=root.GetChild(i);
             foreach(var t in originals){string n=t.name;
-                bool obsolete=n=="Sector sign board"||n=="Aisle guide"||n.StartsWith("Counter ")||n=="Counter top"||n.StartsWith("Terminal display")||n=="Console pedestal"||n=="Console control"||n.StartsWith("Equipment showcase")||n=="Archive recovered sample";
+                bool obsolete=n=="Sector sign board"||n=="Aisle guide"||n.StartsWith("Counter ")||n=="Counter top"||n.StartsWith("Terminal display")||n=="Console pedestal"||n=="Console control";
                 if(obsolete){foreach(var r in t.GetComponentsInChildren<Renderer>())r.enabled=false;continue;}
                 if(n.StartsWith("Floor zone")){t.GetComponent<Renderer>().enabled=false;continue;}
                 if(n=="Central floor"){
@@ -61,8 +61,7 @@ namespace MeltAntarctica
             }
             foreach(float x in new[]{-2.08f,2.08f})IndustrialArt.Box("Door insulated jamb",root,new Vector3(x,2.1f,-12.7f),new Vector3(.14f,3.6f,.21f),metal);
             bool prototype=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-benchPrototype")>=0;
-            for(int i=1;i<=7;i++){
-                var station=(CentralStation)i;
+            foreach(var station in CentralLayout.Stations){
                 if(!prototype||station==CentralStation.Reports)CommandBench.Build(w,root,station);
                 var p=CentralLayout.Position(station);
                 bool left=p.x<0,right=p.x>0;

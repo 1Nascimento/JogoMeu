@@ -50,12 +50,9 @@ namespace MeltAntarctica
             for(int i=0;i<3;i++)w.Shape(PrimitiveType.Cylinder,"Tactile control",new Vector3(.54f+i*.12f,1.68f,.25f),new Vector3(.07f,.015f,.07f),i==0?IndustrialArt.Mat(0):rubber,false,root);
             IndustrialArt.Tube("Monitor power lead",root,new[]{new Vector3(-.1f,2.04f,-.36f),new Vector3(-.1f,1.74f,-.43f),new Vector3(.15f,1.63f,-.45f),new Vector3(.82f,1.61f,-.45f),new Vector3(.95f,1.3f,-.43f)},.012f,rubber);
             IndustrialArt.Tube("Keyboard lead",root,new[]{new Vector3(-.25f,1.65f,.18f),new Vector3(-.35f,1.62f,-.02f),new Vector3(-.45f,1.62f,-.46f),new Vector3(-.1f,1.8f,-.39f)},.006f,rubber);
-            // Different equipment per sector, placed at the rear corner of the slab.
-            if(station==CentralStation.Sales){Profile("Shipping label printer",root,new Vector3(.9f,1.8f,-.24f),.32f,.3f,.3f,paint);IndustrialArt.Box("Printer output slot",root,new Vector3(.9f,1.8f,-.078f),new Vector3(.24f,.022f,.007f),rubber);}
-            if(station==CentralStation.Collection)w.Shape(PrimitiveType.Capsule,"Specimen container",new Vector3(.93f,1.84f,-.24f),new Vector3(.18f,.19f,.18f),steel,false,root);
-            if(station==CentralStation.Energy){Profile("Charger dock",root,new Vector3(.9f,1.69f,-.24f),.36f,.32f,.12f,blue);for(int i=0;i<3;i++)IndustrialArt.Box("Battery cartridge",root,new Vector3(.8f+i*.1f,1.85f,-.24f),new Vector3(.065f,.24f,.14f),frame);}
-            if(station==CentralStation.Upgrades||station==CentralStation.Shop){var mount=new GameObject("Bench equipment mount").transform;mount.SetParent(root,false);mount.localPosition=new Vector3(.95f,1.86f,-.24f);mount.localRotation=Quaternion.Euler(0,-90,0);EquipmentRig.BuildModel(w,mount,station==CentralStation.Shop?1:2,false);}
-            if(station==CentralStation.Upgrades||station==CentralStation.Shop){
+            // The equipment bench carries a tool at the rear corner of the slab.
+            if(station==CentralStation.Shop){
+                var mount=new GameObject("Bench equipment mount").transform;mount.SetParent(root,false);mount.localPosition=new Vector3(.95f,1.86f,-.24f);mount.localRotation=Quaternion.Euler(0,-90,0);EquipmentRig.BuildModel(w,mount,1,false);
                 Profile("Tool cradle foot",root,new Vector3(.95f,1.625f,-.24f),.36f,.25f,.035f,frame);
                 IndustrialArt.Box("Tool cradle riser",root,new Vector3(.95f,1.69f,-.24f),new Vector3(.07f,.1f,.07f),steel);
                 foreach(float x in new[]{.86f,1.04f})IndustrialArt.Tube("Padded tool saddle",root,new[]{new Vector3(x,1.78f,-.31f),new Vector3(x,1.735f,-.31f),new Vector3(x,1.735f,-.17f),new Vector3(x,1.78f,-.17f)},.014f,rubber);

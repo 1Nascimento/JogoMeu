@@ -1,5 +1,14 @@
 # Histórico
 
+## Base com dois computadores
+
+A base passou de sete computadores para dois. Equipamentos reúne três menus: ferramentas (compra e melhorias na mesma tela), exoesqueletos e máquinas, este com as categorias à esquerda e um atalho para "Minhas máquinas". Relatórios mostra só o que foi derretido desde o último envio e o valor a receber.
+
+- O valor dos objetos recuperados é pago junto com o relatório; não há mais venda separada.
+- Saíram os computadores de oficina, recuperação, arquivo, expedição e energia. A coleção continua no Tab e a ferramenta recarrega sozinha ou com R.
+- Os dois exoesqueletos e as cinco ferramentas ficam em exposição na base.
+- O preço das melhorias mostrado na tela agora é o mesmo que é cobrado.
+
 ## Desempenho: sem limite de FPS e jogo bem mais leve
 
 O limite de FPS agora vem como "sem limite" (configurações antigas com 30, 60 ou 120 passam para sem limite uma vez); o botão nas opções alterna entre sem limite, 30, 60, 120, 144 e 240.

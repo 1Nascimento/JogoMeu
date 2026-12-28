@@ -36,9 +36,9 @@ Nas builds o modo começa desligado. Esta build de desenvolvimento permite ativa
 
 Builds sem Development Build ignoram esse argumento. O modo não é gravado no save.
 
-Saia da central, derreta neve/gelo e registre m³ efetivamente removidos. Volte ao balcão 04 para enviar relatório e receber $25/m³, mais bônus pendentes. Desprender ou mover gelo não paga. Carga recuperada é vendida separadamente no setor 03. Créditos pendentes dos saves antigos são preservados, sem remuneração retroativa de volume.
+Saia da central, derreta neve/gelo e registre m³ efetivamente removidos. Volte ao computador de relatórios, no fundo da base, para enviar o relatório e receber $25/m³, mais bônus pendentes. Desprender ou mover gelo não paga. O valor dos objetos recuperados é pago junto com o relatório. Créditos pendentes dos saves antigos são preservados, sem remuneração retroativa de volume.
 
-WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; R recarregar; 1–5 equipamentos adquiridos; E balcão/máquina próxima; B gestão glacial; F coletar gelo manual; Tab coleção; Esc menu. Durante posicionamento: Q gira, roda do mouse curva a esteira, clique confirma e Esc cancela. Setores: 01 equipamentos, 02 oficina, 03 recuperação, 04 relatórios, 05 arquivo, 06 expedição e 07 energia.
+WASD mover; mouse olhar; Shift correr; Espaço saltar; botão esquerdo aquecer; R recarregar; 1–5 equipamentos adquiridos; E balcão/máquina próxima; B gestão glacial; F coletar gelo manual; Tab coleção; Esc menu. Durante posicionamento: Q gira, roda do mouse curva a esteira, clique confirma e Esc cancela. A base tem dois computadores: equipamentos (ferramentas, exoesqueletos e máquinas) e relatórios.
 
 ## Cooperativo e saves
 

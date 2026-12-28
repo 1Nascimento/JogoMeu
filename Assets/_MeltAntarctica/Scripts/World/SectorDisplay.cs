@@ -9,8 +9,8 @@ namespace MeltAntarctica
         static Material background,accent;
         static readonly ToolSpec[] displayTools=EquipmentCatalog.Defaults();
         public string Content=>details==null?"":details.text;
-        public static string Name(CentralStation s)=>s==CentralStation.Shop?"EQUIPAMENTOS":s==CentralStation.Upgrades?"OFICINA":s==CentralStation.Sales?"RECUPERAÇÃO":s==CentralStation.Reports?"RELATÓRIOS":s==CentralStation.Collection?"ARQUIVO":s==CentralStation.Progress?"EXPEDIÇÃO":"ENERGIA";
-        public static string Subtitle(CentralStation s)=>s==CentralStation.Shop?"01 / SUPRIMENTOS":s==CentralStation.Upgrades?"02 / MANUTENÇÃO":s==CentralStation.Sales?"03 / DESPACHO DE CARGA":s==CentralStation.Reports?"04 / COMANDO DA OPERAÇÃO":s==CentralStation.Collection?"05 / ACERVO CIENTÍFICO":s==CentralStation.Progress?"06 / REGIÕES DA MISSÃO":"07 / REABASTECIMENTO";
+        public static string Name(CentralStation s)=>CentralLayout.Title(s);
+        public static string Subtitle(CentralStation s)=>s==CentralStation.Shop?"FERRAMENTAS / EXOESQUELETOS / MÁQUINAS":"PAGAMENTO DO DEGELO";
         static Material Flat(string name,Color c){var m=new Material(Shader.Find("Universal Render Pipeline/Unlit")){name=name};m.SetColor("_BaseColor",c);return m;}
         TextMeshPro Text(string name,Vector3 pos,Vector2 size,float fontSize,TextAlignmentOptions align)
         {
@@ -33,19 +33,13 @@ namespace MeltAntarctica
             caption=Text("Live chart caption",new Vector3(-.41f,-.24f,.009f),new Vector2(.34f,.08f),.30f,TextAlignmentOptions.Center);
             IndustrialArt.Box("Metric well",transform,new Vector3(-.42f,.02f,.004f),new Vector3(.28f,.33f,.002f),IndustrialArt.Mat(5));
             fill=IndustrialArt.Box("Metric fill",transform,new Vector3(-.42f,-.12f,.007f),new Vector3(.22f,.001f,.002f),accent).transform;
-            // Sector-specific pictograms distinguish the seven real functions at a glance.
+            // A pictogram tells the two computers apart at a glance.
             float gx=-.42f,gy=.04f;
             System.Action<string,Vector3,Vector3> mark=(name,pos,scale)=>IndustrialArt.Box(name,transform,pos,scale,accent);
-            if(sector==CentralStation.Reports||sector==CentralStation.Collection){
+            if(sector==CentralStation.Reports){
                 mark("Document top",new Vector3(gx,gy+.12f,.01f),new Vector3(.17f,.009f,.002f));
                 foreach(float x in new[]{-.085f,.085f})mark("Document edge",new Vector3(gx+x,gy+.025f,.01f),new Vector3(.008f,.2f,.002f));
                 for(int i=0;i<3;i++)mark("Document lines",new Vector3(gx,gy+.07f-i*.055f,.01f),new Vector3(i==2?.07f:.13f,.008f,.002f));
-            }else if(sector==CentralStation.Energy){
-                mark("Battery positive terminal",new Vector3(gx,gy+.165f,.012f),new Vector3(.1f,.023f,.003f));
-            }else if(sector==CentralStation.Progress){
-                for(int i=-1;i<=1;i++){mark("Map latitude",new Vector3(gx,gy+i*.08f,.01f),new Vector3(.23f,.005f,.002f));mark("Map longitude",new Vector3(gx+i*.08f,gy,.01f),new Vector3(.005f,.23f,.002f));}
-            }else if(sector==CentralStation.Sales){
-                mark("Cargo case",new Vector3(gx,gy,.01f),new Vector3(.2f,.13f,.003f));mark("Cargo strap",new Vector3(gx,gy,.014f),new Vector3(.027f,.16f,.002f));
             }else{
                 var handle=IndustrialArt.Box("Tool icon shaft",transform,new Vector3(gx,gy,.01f),new Vector3(.035f,.19f,.003f),accent);handle.transform.localRotation=Quaternion.Euler(0,0,-35);
                 mark("Tool icon jaws",new Vector3(gx+.055f,gy+.08f,.01f),new Vector3(.13f,.035f,.003f));
@@ -58,18 +52,9 @@ namespace MeltAntarctica
         void Refresh()
         {
             if(identification||state==null)return;var w=System.Array.Find(state.players,p=>p.id==localId);if(w==null)return;
-            string tool=displayTools[w.tool].pt;float value=0;string graph="";int availableTypes=w.discoveries;
-            if(station==CentralStation.Sales||station==CentralStation.Collection)foreach(var cell in state.ice)if(cell.loot>0)availableTypes|=1<<cell.loot;
-            int totalTypes=Mathf.Max(1,Bits(availableTypes));
-            switch(station){
-                case CentralStation.Shop:value=Bits(w.owned)/5f;graph="ADQUIRIDOS";details.text="EM USO\n"+tool+"\nFERRAMENTAS  "+Bits(w.owned)+" / 5\nSALDO  $ "+w.money+"\n[E] ABRIR LOJA";break;
-                case CentralStation.Upgrades:value=w.Level(0)/5f;graph="POTÊNCIA";details.text=tool+"\nPOTÊNCIA    "+w.Level(0)+" / 5\nALCANCE     "+w.Level(1)+" / 5\nEFICIÊNCIA  "+w.Level(3)+" / 5\n[E] MELHORIAS";break;
-                case CentralStation.Sales:value=Bits(w.discoveries)/(float)totalTypes;graph="ACHADOS";details.text="CARGA RECUPERADA\n$ "+w.cargo+"\nTIPOS ENCONTRADOS  "+Bits(w.discoveries)+"\n[E] DESPACHAR CARGA";break;
-                case CentralStation.Reports:value=Progress(0);graph="COSTA";details.text="LIMPOS  "+w.meltedVolume.ToString("F2")+" m³\nPENDENTES  "+(w.meltedVolume-w.reportedVolume).ToString("F2")+" m³\nA RECEBER  $ "+w.ReportValue+"\nENVIADOS  "+w.reportsSent+"\n[E] ENVIAR RELATÓRIO";break;
-                case CentralStation.Collection:value=Bits(w.discoveries)/(float)totalTypes;graph="ACERVO";details.text="ARQUIVO DO OPERADOR\nTIPOS RECUPERADOS  "+Bits(w.discoveries)+"\nREGISTRO DA EXPEDIÇÃO\n[E] CONSULTAR COLEÇÃO";break;
-                case CentralStation.Progress:value=Progress(0);graph="COSTA";details.text="COSTA AURORA  "+(value*100).ToString("F1")+"%\nESTAÇÃO 02  "+(Progress(1)*100).ToString("F1")+"%\nOPERADORES  "+state.players.Length+" / 4\nPASSAGEM  "+(state.secondRegion?"ABERTA":"BLOQUEADA");break;
-                default:value=w.energy/(100+w.Level(4)*25);graph="CARGA";details.text="ENERGIA DA FERRAMENTA\n"+w.energy.ToString("F0")+" / "+(100+w.Level(4)*25)+"\nRECARGA DISPONÍVEL\n[E] REABASTECER";break;
-            }
+            string tool=displayTools[w.tool].pt;float value;string graph;
+            if(station==CentralStation.Shop){value=Bits(w.owned)/5f;graph="ADQUIRIDOS";details.text="EM USO\n"+tool+"\nSALDO  $ "+w.money+"\n[E] ABRIR";}
+            else{value=Progress(0);graph="COSTA";details.text="DERRETIDO  "+(w.meltedVolume-w.reportedVolume).ToString("F2")+" m³\nA RECEBER  $ "+w.ReportValue+"\n[E] ENVIAR RELATÓRIO";}
             value=Mathf.Clamp01(value);caption.text=graph;fill.localScale=new Vector3(1,Mathf.Max(.005f,value*.29f/.001f),1);fill.localPosition=new Vector3(-.42f,-.125f+value*.145f,.007f);
         }
     }
