@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public const int CurrentProtocol=14; public int protocol=CurrentProtocol, id; public string type; public Command command; public NetSnapshot snapshot; }
+    [Serializable] public class WireMessage { public const int CurrentProtocol=15; public int protocol=CurrentProtocol, id; public string type; public Command command; public NetSnapshot snapshot; }
     [Serializable] public class NetSnapshot
     {
         public VolumeSnapshot volume;public AutomationState automation;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public long zonesCleared;public float elapsed;

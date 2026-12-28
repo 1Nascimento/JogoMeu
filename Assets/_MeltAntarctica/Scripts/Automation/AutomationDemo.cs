@@ -100,17 +100,17 @@ namespace MeltAntarctica
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
             Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
             Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
-            // The automatic vehicle starts with a work area beyond the cleared yard.
+            // The car with the autopilot starts with a work area beyond the cleared yard.
             var westMooring=Add(MachineKind.VehicleDock,Floor(-27,16));westMooring.plant=basic.id;
             var eastMooring=Add(MachineKind.VehicleDock,Floor(0,25));eastMooring.plant=advanced.id;
-            foreach(var pair in new[]{(MachineKind.AutomaticThermalVehicle,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
+            foreach(var pair in new[]{(true,westMooring),(false,eastMooring)}){var ship=Add(MachineKind.AdvancedThermalCannon,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.autopilot=ship.autoMode=pair.Item1;ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
             // The thermal saucer waits on its own pad, ready to fly over the mountains.
             var saucerPad=Add(MachineKind.VehicleDock,Floor(58,22));saucerPad.plant=advanced.id;var saucer=Add(MachineKind.ThermalSaucer,AutomationEngine.ThermalVehicleBerth(saucerPad)+Vector3.up*AutomationEngine.SaucerRest);saucer.chargeStation=saucerPad.id;saucer.docked=true;saucer.vehicleVersion=1;saucer.battery=game.Automation.Spec(saucer).battery;
 
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
-            var automatic=state.machines.Find(m=>m.IsAutomaticVehicle);
+            var automatic=state.machines.Find(m=>m.HasAutopilot);
             game.Apply(worker.id,new Command{kind="auto/area",value=automatic.id,position=Floor(-23,50),radius=7});
             game.InfiniteMoney=true;game.InfiniteEnergy=true;game.DemoUnlimitedEquipment=true;state.Validate();
         }

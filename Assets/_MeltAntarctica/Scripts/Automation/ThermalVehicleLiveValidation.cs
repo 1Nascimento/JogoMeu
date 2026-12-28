@@ -37,8 +37,8 @@ namespace MeltAntarctica
             game.state.volume = new VolumeWorld(null, true);
             var worker = game.AddPlayer(0);
             var state = game.Automation.State;
-            var manual = AddCar(MachineKind.AdvancedThermalCannon, -14, 9);
-            var automatic = AddCar(MachineKind.AutomaticThermalVehicle, .5f, 7.5f);
+            var manual = AddCar(false, -14, 9);
+            var automatic = AddCar(true, .5f, 7.5f);
             for (int z = 100; z <= 103; z++)
             for (int x = 94; x <= 98; x++)
             for (int y = 0; y < 6; y++)
@@ -58,14 +58,14 @@ namespace MeltAntarctica
             if (!game.Apply(0, new Command { kind = "auto/operate", value = manual.id }) ||
                 !game.Apply(0, new Command { kind = "auto/operate", value = manual.id }))
                 throw new Exception("Cabine manual indisponível");
-            exoTestStatus = "CARRO TÉRMICO AVANÇADO\nA versão manual continua disponível.";
+            exoTestStatus = "CARRO TÉRMICO\nVocê dirige.";
             float until = Time.time + 4;
             while (Time.time < until) { Follow(manual); yield return null; }
 
             if (!game.Apply(0, new Command { kind = "auto/area", value = automatic.id, position = new Vector3(.5f, .16f, 23.5f), radius = 4 }))
                 throw new Exception("Área automática recusada");
             liveThermalVehicle = automatic.id;
-            exoTestStatus = "CARRO TÉRMICO AUTOMÁTICO\nAvanço em rocha firme e degelo por camadas.";
+            exoTestStatus = "PILOTO AUTOMÁTICO\nDegelo de cima para baixo na área marcada.";
             until = Time.time + 55;
             while (!automatic.taskComplete && Time.time < until)
             {
@@ -81,9 +81,9 @@ namespace MeltAntarctica
             exoTestStatus = "TESTE CONCLUÍDO\nCarro manual disponível e área automática concluída.";
             Debug.Log("THERMAL_VEHICLES_LIVE_PASSED melted=" + worker.meltedVolume);
 
-            MachineState AddCar(MachineKind kind, float x, float z)
+            MachineState AddCar(bool pilot, float x, float z)
             {
-                var car = new MachineState { id = state.nextId++, kind = kind, packed = false,
+                var car = new MachineState { id = state.nextId++, kind = MachineKind.AdvancedThermalCannon, autopilot = pilot, autoMode = pilot, packed = false,
                     position = new Vector3(x, IceLandscape.Bedrock(x, z), z), vehicleVersion = 1 };
                 car.battery = game.Automation.Spec(car).battery;
                 state.machines.Add(car);
