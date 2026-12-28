@@ -9,10 +9,10 @@ namespace MeltAntarctica
     {
         public const int MaxSpots=16;public const float WetSeconds=.8f,DrySeconds=5;const int MaxWisps=70;
         sealed class Contact{public Vector3 at;public float radius,next;public bool hot;}
-        readonly Vector4[] spots=new Vector4[MaxSpots];readonly float[] amounts=new float[MaxSpots];
+        readonly Vector4[] spots=new Vector4[MaxSpots];readonly float[] amounts=new float[MaxSpots];readonly Vector4[] drawnSpots=new Vector4[MaxSpots];readonly float[] drawnAmounts=new float[MaxSpots];
         readonly Dictionary<int,Contact> contacts=new Dictionary<int,Contact>();readonly System.Random random=new System.Random();
         ParticleSystem vapor;Material material;Texture2D wisp;bool shown;
-        static readonly int SpotsId=Shader.PropertyToID("_MeltWetSpots"),AmountsId=Shader.PropertyToID("_MeltWetAmounts"),BoundsId=Shader.PropertyToID("_MeltWetBounds");
+        static readonly int SpotsId=Shader.PropertyToID("_MeltWetSpots"),AmountsId=Shader.PropertyToID("_MeltWetAmounts"),BoundsId=Shader.PropertyToID("_MeltWetBounds"),CountId=Shader.PropertyToID("_MeltWetCount");
         public int WispsEmitted{get;private set;}
         // How wet the surface is at a point, 0 to 1, as the shader draws it (without its ragged edge).
         public float WetnessAt(Vector3 p){float dry=1;for(int i=0;i<MaxSpots;i++)if(amounts[i]>0)dry*=1-amounts[i]*Mathf.SmoothStep(1,0,Mathf.InverseLerp(.15f,1,Vector3.Distance(p,spots[i])/spots[i].w));return 1-dry;}
@@ -73,10 +73,10 @@ namespace MeltAntarctica
         float Range(float a,float b)=>a+(b-a)*(float)random.NextDouble();
         void Upload()
         {
-            // One sphere around every wet spot: the rest of the ice skips the whole calculation.
-            Vector3 low=Vector3.one*1e6f,high=-low;bool any=false;for(int i=0;i<MaxSpots;i++){if(amounts[i]<=0)continue;any=true;Vector3 p=spots[i],r=Vector3.one*spots[i].w;low=Vector3.Min(low,p-r);high=Vector3.Max(high,p+r);}
+            // One sphere around every wet spot: the rest of the ice skips the whole calculation, and inside it only wet spots are visited.
+            Vector3 low=Vector3.one*1e6f,high=-low;bool any=false;int count=0;for(int i=0;i<MaxSpots;i++){if(amounts[i]<=0)continue;any=true;drawnSpots[count]=spots[i];drawnAmounts[count++]=amounts[i];Vector3 p=spots[i],r=Vector3.one*spots[i].w;low=Vector3.Min(low,p-r);high=Vector3.Max(high,p+r);}
             if(!any&&!shown)return;shown=any;var centre=(low+high)*.5f;Shader.SetGlobalVector(BoundsId,any?new Vector4(centre.x,centre.y,centre.z,(high-low).magnitude*.5f*1.15f):Vector4.zero);
-            Shader.SetGlobalVectorArray(SpotsId,spots);Shader.SetGlobalFloatArray(AmountsId,amounts);
+            Shader.SetGlobalVectorArray(SpotsId,drawnSpots);Shader.SetGlobalFloatArray(AmountsId,drawnAmounts);Shader.SetGlobalFloat(CountId,count);
         }
         void OnDestroy(){Shader.SetGlobalVector(BoundsId,Vector4.zero);if(material!=null)Destroy(material);if(wisp!=null)Destroy(wisp);}
     }

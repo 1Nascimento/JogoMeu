@@ -53,7 +53,7 @@ Shader "Melt Antarctica/Volumetric Ice"
             float _SnowScale,_SnowRelief,_WindRipples,_Sparkle,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_BubbleAmount,_IceDepth,_Translucency,_SnowThreshold,_LayerBlend,_RimFrost;
             CBUFFER_END
             // Wet spots left by heat (MeltLook.cs): centre and radius, how wet each one is, and a sphere around them all.
-            float4 _MeltWetSpots[16];float _MeltWetAmounts[16];float4 _MeltWetBounds;
+            float4 _MeltWetSpots[16];float _MeltWetAmounts[16];float4 _MeltWetBounds;float _MeltWetCount;
             float hash(float3 p){p=frac(p*.1031);p+=dot(p,p.yzx+33.33);return frac((p.x+p.y)*p.z);}
             // Arithmetic hash (no sin): the cellular patterns call it 81 times per ice pixel.
             float3 hash3(float3 p){p=frac(p*float3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return frac((p.xxy+p.yxx)*p.zyx);}
@@ -67,7 +67,7 @@ Shader "Melt Antarctica/Volumetric Ice"
                 [branch] if(dot(away,away)<_MeltWetBounds.w*_MeltWetBounds.w){
                     // An uneven edge, like damp soaking outwards, instead of a drawn circle.
                     float edge=(noise(p*1.3)*.65+noise(p*4.1+5.3)*.35-.5)*.5,dry=1;
-                    [loop] for(int k=0;k<16;k++){float t=distance(world,_MeltWetSpots[k].xyz)/max(.01,_MeltWetSpots[k].w)+edge;dry*=1-_MeltWetAmounts[k]*(1-smoothstep(.15,1,t));}
+                    [loop] for(int k=0;k<(int)_MeltWetCount;k++){float t=distance(world,_MeltWetSpots[k].xyz)/max(.01,_MeltWetSpots[k].w)+edge;dry*=1-_MeltWetAmounts[k]*(1-smoothstep(.15,1,t));}
                     result=1-dry;}
                 return result;
             }
@@ -158,7 +158,7 @@ Shader "Melt Antarctica/Volumetric Ice"
                 float3 nIce=ReliefNormal(i.world,geometric,iceHeight);
                 float3 n=normalize(lerp(nIce,nSnow,snow));
                 // The film of water lies in soft uneven swells, so its shine breaks up like on real wet ground.
-                float3 film=geometric;[branch] if(wet>.002){float3 w3=p*3.7;film=normalize(geometric+(float3(noise(w3),noise(w3+11.3),noise(w3+23.7))-.5)*lerp(.26,.42,snow)+(float3(noise(w3*3.1),0,noise(w3*3.1+7.9))-.5)*.1);n=normalize(lerp(n,film,wet*.85));}
+                float3 film=geometric;[branch] if(wet>.002){float3 w3=p*3.7;film=normalize(geometric+(float3(noise(w3),.5,noise(w3+23.7))-.5)*lerp(.26,.42,snow));n=normalize(lerp(n,film,wet*.85));}
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=lerp(iceAlbedo,snowAlbedo,snow);
                 surface.metallic=0;
