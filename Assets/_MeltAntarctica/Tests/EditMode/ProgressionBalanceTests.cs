@@ -77,6 +77,23 @@ namespace MeltAntarctica.Tests
             Assert.AreEqual(0,a.RetireDiscontinued(new[]{owner}));Assert.AreEqual(1234+prices[MachineKind.ThermalCannon],owner.money);
         }
 
+        [Test] public void EarlyToolsStayCheapAndTheGameUsesTheSameNumbers()
+        {
+            var tools=EquipmentCatalog.Defaults();int[] prices={0,250,800,1700,4500};float[] power={1,3.5f,10,25,60};
+            var asset=UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset").tools;
+            for(int i=0;i<tools.Length;i++){
+                Assert.AreEqual(prices[i],tools[i].price);Assert.AreEqual(power[i],tools[i].power);
+                Assert.AreEqual(tools[i].price,asset[i].price,"Scene catalog "+i);Assert.AreEqual(tools[i].power,asset[i].power,"Scene catalog "+i);
+                Assert.AreEqual(tools[i].range,asset[i].range);Assert.AreEqual(tools[i].radius,asset[i].radius);Assert.AreEqual(tools[i].drain,asset[i].drain);
+            }
+            int[] first={30,60,120,250,900};
+            for(int i=0;i<first.Length;i++)Assert.AreEqual(first[i],Expedition.UpgradePrice(new Worker{tool=i},0));
+            Assert.AreEqual(45000,ExosuitRules.Basic.price);Assert.AreEqual(110000,ExosuitRules.Advanced.price);
+            // Finishing a small zone near the base pays half of what its ice pays; a big one keeps the old tenth, plus the cap.
+            Assert.AreEqual(290,MapZones.Bonus(72));Assert.AreEqual(41500,MapZones.Bonus(50000),500);
+            int last=0;for(double v=10;v<60000;v*=1.1){int b=MapZones.Bonus(v);Assert.GreaterOrEqual(b,last);last=b;}
+        }
+
         [Test] public void ManualTiersAndAutomationPremiumHaveDistinctProgression()
         {
             var r=AutomationCatalog.Load();var tools=EquipmentCatalog.Defaults();

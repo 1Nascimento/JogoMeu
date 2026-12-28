@@ -12,6 +12,8 @@ namespace MeltAntarctica
         public const int Count=34;
         // What a cleared zone adds, as a share of what melting it pays.
         public const double BonusShare=.1;
+        // Extra on top of it, capped: it makes the small zones around the base worth finishing and is loose change on the big ones.
+        public const double StarterShare=.4,StarterCap=1500;
         static readonly sbyte[] columns=Decode();
         static sbyte[] Decode()
         {
@@ -35,7 +37,7 @@ namespace MeltAntarctica
         // Rounded to a number that reads well on screen.
         public static int Bonus(double volume)
         {
-            double value=volume*CentralLayout.PayPerCubicMeter*BonusShare,step=value<100?5:value<1000?10:value<10000?100:1000;
+            double pay=volume*CentralLayout.PayPerCubicMeter,value=pay*BonusShare+Math.Min(pay*StarterShare,StarterCap),step=value<100?5:value<1000?10:value<10000?100:1000;
             return (int)(Math.Round(value/step)*step);
         }
         // The crew splits it, so playing with friends does not multiply the money on the map.

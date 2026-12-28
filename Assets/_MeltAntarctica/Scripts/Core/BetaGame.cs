@@ -433,6 +433,16 @@ namespace MeltAntarctica
             Label(x,y,gap,Text("Força ","Power ")+Number(force),small);
             Bar(x+gap,y+7,width,strongest>0?Mathf.Max(.015f,force/strongest):0,new Color(1,.4f,.15f));
         }
+        string ToolDescription(int index){
+            switch(index){
+                case 0:return Text("Derrete pequenas áreas de neve e gelo.","Melts small areas of snow and ice.");
+                case 1:return Text("Limpa superfícies mais rápido que o secador inicial.","Clears surfaces faster than the starter dryer.");
+                case 2:return Text("Sopra calor em uma área maior.","Blows heat over a wider area.");
+                case 3:return Text("Concentra calor para derreter gelo resistente.","Focuses heat to melt dense ice.");
+                case 4:return Text("Derrete grandes volumes de neve e gelo.","Melts large volumes of snow and ice.");
+                default:return "";
+            }
+        }
         void DrawTerminals()
         {
             var w=Me;if(w==null)return;
@@ -443,8 +453,9 @@ namespace MeltAntarctica
                 float strongest=0;for(int i=0;i<tools.Length;i++)strongest=Mathf.Max(strongest,ToolRules.Power(tools[i],w.Level(i,0)));
                 for(int i=0;i<tools.Length;i++) {
                     var t=tools[i];int y=226+i*70;bool owned=(w.owned&(1<<i))!=0;
-                    Label(420,y,235,settings.english?t.en:t.pt);
-                    ForceBar(420,y+25,ToolRules.Power(t,w.Level(i,0)),strongest,80,95);Label(604,y+25,56,Number(ToolRules.Range(t,w.Level(i,1)))+" m",small);
+                    GUI.Label(new Rect(420,y,235,23),settings.english?t.en:t.pt,bodyStyle);
+                    GUI.Label(new Rect(420,y+23,235,30),ToolDescription(i),small);
+                    ForceBar(420,y+52,ToolRules.Power(t,w.Level(i,0)),strongest,80,95);Label(604,y+52,56,Number(ToolRules.Range(t,w.Level(i,1)))+" m",small);
                     GUI.enabled=owned||here;if(Button(660,y,130,owned?w.tool==i?Text("Em uso","In use"):Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
                 }
                 Box(new Rect(808,226,2,350),new Color(.12f,.23f,.3f));
