@@ -49,8 +49,8 @@ namespace MeltAntarctica.Tests
         [Test]public void EveryZoneReachesOneHundredWhenEmptied()
         {
             var g=new Expedition();g.AddPlayer(0);for(int z=0;z<MapZones.Count;z++){Clear(g.state.volume,z);Assert.AreEqual(0,g.state.volume.zoneLeft[z],.02,MapZones.Name(z,false));}
-            g.Tick(.1f);Assert.AreEqual(MapZones.All,g.state.zonesCleared);double pay=0;foreach(double d in g.state.volume.zoneInitial)pay+=d*CentralLayout.PayPerCubicMeter;
-            Assert.AreEqual(pay*.1,g.Player(0).pendingBonus-3500,pay*.004,"All zones together add ten percent of what the ice pays");
+            g.Tick(.1f);Assert.AreEqual(MapZones.All,g.state.zonesCleared);double pay=0,starter=0;foreach(double d in g.state.volume.zoneInitial){double p=d*CentralLayout.PayPerCubicMeter;pay+=p;starter+=Math.Min(p*MapZones.StarterShare,MapZones.StarterCap);}
+            Assert.AreEqual(pay*.1+starter,g.Player(0).pendingBonus-3500,pay*.004,"All zones together add ten percent of what the ice pays, plus the starter part");
         }
         [Test]public void LastThinRemainsMeltAloneAndPayOnce()
         {
