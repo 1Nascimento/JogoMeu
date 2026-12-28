@@ -40,7 +40,7 @@ namespace MeltAntarctica
             transform.localRotation=Quaternion.Euler(2+reloadBlend*32+Mathf.Sin(Time.time*7)*walking*.6f,Mathf.Sin(Time.time*5)*walking, -reloadBlend*28);
             if(fan!=null)fan.Rotate(0,0,Time.deltaTime*(use?2400:120),Space.Self);
             if(valve!=null)valve.localRotation=Quaternion.Euler(0,0,-reloadBlend*120+trigger*20);
-            air.Drive(use,index/4f,effects);
+            air.Drive(use,index,effects);
             Vector3 origin=nozzle.position,dir=aim-origin;if(dir.sqrMagnitude<1)dir=transform.forward;jet.transform.SetPositionAndRotation(origin,Quaternion.LookRotation(dir.normalized));
             float speed=Mathf.Max(index==4?12:8,range/1.25f);var main=jet.main;main.startSpeed=speed;main.startLifetime=Mathf.Clamp(Mathf.Min(range,dir.magnitude)/speed,.08f,1.25f);main.startSize=new ParticleSystem.MinMaxCurve(index==4?.13f:.035f,index==4?.42f:.09f+index*.025f);var shape=jet.shape;shape.angle=Mathf.Clamp(Mathf.Atan(radius/Mathf.Max(2,dir.magnitude))*Mathf.Rad2Deg,3,28);
             if(use){if(!jet.isPlaying)jet.Play();jet.Emit(index==4?5:2);}
