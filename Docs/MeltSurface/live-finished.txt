@@ -1,0 +1,1 @@
+PASSED melted=2,21132761240005 energy=64,50135 unchangedFrames=1979/3533

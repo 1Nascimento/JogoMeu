@@ -11,7 +11,7 @@ namespace MeltAntarctica
         static readonly Color[] crewColors={new Color(.3f,.72f,1),new Color(1,.42f,.75f),new Color(1,.87f,.25f),new Color(.6f,.42f,1)};
         public static Color CrewColor(int id)=>crewColors[Mathf.Clamp(id,0,crewColors.Length-1)];
         Material miniMaterial;RenderTexture miniTarget;Texture2D miniZones,miniArrow,miniCone;Task<Color32[]> miniBake;readonly float[] miniCleared=new float[40];
-        GUIStyle miniName,miniPercent,miniNorth,toastTitle,toastText;int miniZone=-1,frameDrawn=-1;
+        GUIStyle miniName,miniPercent,miniNorth,miniRest,toastTitle,toastText;int miniZone=-1,frameDrawn=-1;
         long zonesSeen;readonly Queue<(string title,string text)> toasts=new Queue<(string,string)>();(string title,string text) toast;float toastUntil;
         const float ToastTime=5;const int ZoneArtScale=5;
 
@@ -79,7 +79,8 @@ namespace MeltAntarctica
         void MiniStyles()
         {
             if(miniName!=null)return;miniName=new GUIStyle(bodyStyle){fontStyle=FontStyle.Bold,wordWrap=false,clipping=TextClipping.Clip,normal={textColor=Color.white}};
-            miniPercent=new GUIStyle(miniName){alignment=TextAnchor.UpperRight,normal={textColor=new Color(.27f,.9f,.89f)}};miniNorth=new GUIStyle(miniName){fontSize=12,alignment=TextAnchor.MiddleCenter};
+            miniRest=new GUIStyle(miniName){fontSize=11,fontStyle=FontStyle.Normal,clipping=TextClipping.Overflow,normal={textColor=new Color(.82f,.91f,.96f,.55f)}};
+            miniPercent=new GUIStyle(miniName){fontSize=22,alignment=TextAnchor.UpperRight,normal={textColor=new Color(.27f,.9f,.89f)}};miniNorth=new GUIStyle(miniName){fontSize=12,alignment=TextAnchor.MiddleCenter};
             toastTitle=new GUIStyle(miniName){fontSize=30,alignment=TextAnchor.MiddleCenter,richText=true};toastText=new GUIStyle(bodyStyle){fontSize=16,alignment=TextAnchor.MiddleCenter};
         }
         // Turns a drawing around a point of the 1280x720 layout.
@@ -116,12 +117,13 @@ namespace MeltAntarctica
                 var north=new Vector2(-sin,-cos);float reach=Mathf.Min((miniRect.width/2-13)/Mathf.Max(.0001f,Mathf.Abs(north.x)),(miniRect.height/2-13)/Mathf.Max(.0001f,Mathf.Abs(north.y)));var at=centre+north*reach;
                 GUI.color=new Color(.03f,.08f,.12f,.95f);GUI.DrawTexture(new Rect(at.x-9,at.y-9,18,18),mapCircle);GUI.color=Color.white;GUI.Label(new Rect(at.x-12,at.y-10,24,20),"N",miniNorth);
             }
-            GUI.Label(new Rect(1022,259,175,26),zone<0?Text("Base","Base"):MapZones.Name(zone,settings.english),miniName);
+            GUI.Label(new Rect(1022,262,175,26),zone<0?Text("Base","Base"):MapZones.Name(zone,settings.english),miniName);
             // 100% is only written once the zone is really empty.
-            if(zone>=0){GUI.Label(new Rect(1172,259,70,26),(clear?100:Mathf.Min(99,Mathf.FloorToInt(progress*100)))+"%",miniPercent);Bar(1022,287,220,progress,new Color(.27f,.9f,.89f));}
+            if(zone>=0){GUI.Label(new Rect(1172,257,70,32),(clear?100:Mathf.Min(99,Mathf.FloorToInt(progress*100)))+"%",miniPercent);Bar(1022,292,220,progress,new Color(.27f,.9f,.89f));}
+            // The whole map barely moves in the first hours, so it stays small under the zone, which does.
             float coast=Progress(0),inland=Progress(1);
-            GUI.Label(new Rect(1022,298,230,20),Text("Costa Aurora ","Aurora Coast ")+(coast*100).ToString("F1")+"%",small);GUI.Label(new Rect(1022,315,230,20),Text("Estação 02 ","Station 02 ")+(inland*100).ToString("F1")+"%",small);
-            GUI.Label(new Rect(1022,332,230,20),Text("Expedição ","Expedition ")+((coast+inland)*50).ToString("F1")+"% · "+state.players.Length+"/4",small);
+            GUI.Label(new Rect(1022,311,232,17),Text("Costa Aurora ","Aurora Coast ")+(coast*100).ToString("F1")+"%  ·  "+Text("Estação 02 ","Station 02 ")+(inland*100).ToString("F1")+"%",miniRest);
+            GUI.Label(new Rect(1022,328,232,17),Text("Expedição ","Expedition ")+((coast+inland)*50).ToString("F1")+"%  ·  "+state.players.Length+"/4",miniRest);
         }
         void DrawZoneToast()
         {

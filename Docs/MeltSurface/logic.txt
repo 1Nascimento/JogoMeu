@@ -1,0 +1,1 @@
+PASS 18 offset/angle heating checks; untouched field; edit serialization roundtrip
