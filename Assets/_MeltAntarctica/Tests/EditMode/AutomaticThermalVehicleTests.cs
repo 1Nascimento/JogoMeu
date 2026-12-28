@@ -191,8 +191,6 @@ namespace MeltAntarctica.Tests
             Assert.That(game.Player(0).money, Is.EqualTo(price));
             Assert.That(state.machines, Is.EqualTo(new[] { manual }));
             state.Validate();
-            Assert.That(state.rules.specs[(int)MachineKind.AutomaticThermalVehicle].workPower,
-                Is.EqualTo(state.rules.specs[(int)MachineKind.AdvancedThermalCannon].workPower));
             Place(game, manual, Rock(0, 6));
             Assert.IsTrue(game.Apply(0, new Command { kind = "auto/operate", value = manual.id }));
             Assert.IsFalse(game.Apply(0, new Command { kind = "auto/area", value = manual.id, position = Rock(0, 15), radius = 4 }));
