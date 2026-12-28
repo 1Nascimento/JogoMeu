@@ -40,7 +40,7 @@ namespace MeltAntarctica
             // MeltLook draws the vapor now; the old puffs in BetaGame stay switched off.
             if(steam.gameObject.activeSelf)steam.gameObject.SetActive(false);
             bool heating=w.exosuit>0?localSuit.Heating:rig!=null&&rig.InUse;
-            float radius=w.exosuit>0?ExosuitRules.Spec(w.exosuit).radius:(catalog==null?fallbackTools:catalog.tools)[w.tool].radius*(1+w.Level(2)*.22f);
+            float radius=w.exosuit>0?ExosuitRules.Spec(w.exosuit).radius:ToolRules.Radius((catalog==null?fallbackTools:catalog.tools)[w.tool],w.Level(2));
             world.MeltContact(w.id,heating&&aimedCell>=0&&(session.snapshot.volume!=null||IceLandscape.MeltableAt(session.snapshot,aim.x,aim.z))&&MeltSounds.Reaches(session.snapshot,eye,aim),aim,radius);
         }
         void DrawExosuitShop(){
@@ -48,8 +48,9 @@ namespace MeltAntarctica
             bool here=CentralLayout.CanUse(w.position,CentralStation.Shop);
             for(int i=1;i<=2;i++){var spec=ExosuitRules.Spec(i);float y=222+(i-1)*140;bool owned=(w.exosuits&(1<<(i-1)))!=0;Box(new Rect(420,y,740,124),new Color(.055f,.12f,.15f));
                 GUI.Label(new Rect(438,y+8,500,35),spec.name,heading);
-                GUI.Label(new Rect(438,y+43,490,34),i==1?Text("Armadura pilotável com luvas térmicas e propulsores para alcançar pontos altos.","Pilotable suit with thermal gauntlets and thrusters to reach high places."):Text("Armadura mais potente, com maior alcance, bateria e impulso para grandes degelos.","More powerful suit with greater range, battery and thrust for large melting operations."),small);
-                GUI.Label(new Rect(438,y+78,490,40),spec.heatPower+Text("× calor total · alcance ","× combined heat · reach ")+spec.range+" m\n"+Text("Bateria ","Battery ")+spec.capacity+Text(" · raio térmico "," · thermal radius ")+spec.radius.ToString("F1")+" m",small);
+                GUI.Label(new Rect(438,y+43,515,34),i==1?Text("Armadura pilotável com luvas térmicas e propulsores para alcançar pontos altos.","Pilotable suit with thermal gauntlets and thrusters to reach high places."):Text("Armadura mais potente, com maior alcance, bateria e impulso para grandes degelos.","More powerful suit with greater range, battery and thrust for large melting operations."),small);
+                ForceBar(438,y+79,spec.heatPower,Mathf.Max(ExosuitRules.Basic.heatPower,ExosuitRules.Advanced.heatPower),220,95);
+                GUI.Label(new Rect(438,y+99,490,22),Text("Alcance ","Range ")+Number(spec.range)+Text(" m  ·  Raio "," m  ·  Radius ")+Number(spec.radius)+Text(" m  ·  Bateria "," m  ·  Battery ")+Number(spec.capacity/spec.fireDrain)+" s",small);
                 GUI.enabled=!exoSpectator&&(owned||here);if(Button(965,y+51,175,w.exosuit==i?Text("Em uso","Equipped"):owned?Text("Pilotar [", "Pilot [")+(i+5)+"]":"$ "+spec.price))session.Send(new Command{kind=owned?"exo/equip":"exo/buy",value=i});GUI.enabled=!exoSpectator;
             }
             if(Button(420,515,350,Text("Guardar exoesqueleto [X]","Store exosuit [X]")))session.Send(new Command{kind="exo/equip",value=0});

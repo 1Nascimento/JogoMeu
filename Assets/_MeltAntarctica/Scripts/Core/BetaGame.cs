@@ -431,6 +431,13 @@ namespace MeltAntarctica
                 if(panel==panels[i])Box(new Rect(420+i*250,200,240,3),new Color(1,.4f,.15f));
             }
         }
+        string Number(float value)=>ToolRules.Number(value,settings.english);
+        // Strength on the one heat scale shared by tools, suits and machines, next to the strongest of the same list.
+        void ForceBar(float x,float y,float force,float strongest,float width,float gap)
+        {
+            Label(x,y,gap,Text("Força ","Power ")+Number(force),small);
+            Bar(x+gap,y+7,width,strongest>0?Mathf.Max(.015f,force/strongest):0,new Color(1,.4f,.15f));
+        }
         string ToolDescription(int index){
             switch(index){
                 case 0:return Text("Derrete pequenas áreas de neve e gelo.","Melts small areas of snow and ice.");
@@ -448,14 +455,15 @@ namespace MeltAntarctica
             if(panel=="shop") {
                 bool here=CentralLayout.CanUse(body.transform.position,CentralStation.Shop);
                 Label(420,115,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();
+                float strongest=0;for(int i=0;i<tools.Length;i++)strongest=Mathf.Max(strongest,ToolRules.Power(tools[i],w.Level(i,0)));
                 for(int i=0;i<tools.Length;i++) {
-                    var t=tools[i];int y=226+i*70;bool owned=(w.owned&(1<<i))!=0;
+                    var t=tools[i];int y=226+i*82;bool owned=(w.owned&(1<<i))!=0;
                     GUI.Label(new Rect(420,y,235,23),settings.english?t.en:t.pt,bodyStyle);
-                    GUI.Label(new Rect(420,y+23,235,30),ToolDescription(i),small);
-                    GUI.Label(new Rect(420,y+52,235,17),t.power+"× · "+t.range+" m",small);
+                    GUI.Label(new Rect(420,y+23,235,36),ToolDescription(i),small);
+                    ForceBar(420,y+59,ToolRules.Power(t,w.Level(i,0)),strongest,80,95);Label(604,y+59,56,Number(ToolRules.Range(t,w.Level(i,1)))+" m",small);
                     GUI.enabled=owned||here;if(Button(660,y,130,owned?w.tool==i?Text("Em uso","In use"):Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
                 }
-                Box(new Rect(808,226,2,350),new Color(.12f,.23f,.3f));
+                Box(new Rect(808,226,2,403),new Color(.12f,.23f,.3f));
                 string[] labels=settings.english?new[]{"Power","Range","Radius","Efficiency","Battery","Recharge"}:new[]{"Potência","Alcance","Raio","Eficiência","Bateria","Recarga"};
                 Label(830,226,340,Text("Melhorar: ","Upgrade: ")+(settings.english?tools[w.tool].en:tools[w.tool].pt));
                 for(int i=0;i<6;i++){int y=270+i*52,level=w.Level(i);Label(830,y-2,205,labels[i]+"  "+level+"/"+ToolRules.MaxLevel);Label(830,y+20,205,ToolRules.UpgradeText(tools[w.tool],w,i,settings.english));GUI.enabled=here&&level<ToolRules.MaxLevel;if(Button(1040,y,130,level==ToolRules.MaxLevel?"MAX":"$ "+Expedition.UpgradePrice(w,i)))session.Send(new Command{kind="upgrade",value=i});GUI.enabled=true;}

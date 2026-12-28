@@ -11,8 +11,19 @@
 ## Relatórios perto da porta e valores das melhorias
 
 - Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada ferramenta, exoesqueleto e máquina que derrete ou quebra gelo mostra a **Força** e uma barra comparando com a mais forte da lista. A força da ferramenta já conta as melhorias. A dos quebradores é convertida para a mesma escala: é o calor que tiraria a mesma quantidade de gelo.
 - Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
 - Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
+
+## Um carro térmico só, com piloto automático
+
+O carro que se dirige e o carro automático viraram um só. Você sempre pode dirigir; o piloto automático é uma melhoria que faz o carro trabalhar sozinho na área marcada no mapa. Entrar assume o volante e sair devolve o trabalho ao piloto.
+
+- Carro $ 150.000 (como na progressão v3) e piloto $ 60.000: o carro que trabalha sozinho continua custando $ 210.000 ao todo.
+- O piloto anda sobre neve e gelo, não só em rocha limpa, e derrete a face mais alta que enxerga. Antes ficava parado a maior parte do tempo. Também derrete o gelo que fica entre ele e a área, em vez de rodear a montanha.
+- Ritmo medido: de 85 a 100 m³/s dirigindo e cerca de 70 m³/s no piloto, em montanha alta. O piloto também limpa a película fina de neve que fica sobre a rocha.
+- Saves antigos: o carro automático vira o carro com o piloto instalado, com a mesma bateria e a mesma área.
+- Salvar com o canhão apontado para baixo não invalida mais o save.
 
 ## Um som para cada equipamento
 
