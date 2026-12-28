@@ -42,7 +42,7 @@ Partida inteira com o robô casual sozinho, já com o começo rápido, uma execu
 | 2 | 4,54 h | 4,53 h | 49 min | $ 407.882 |
 | 3 | 4,48 h | 4,47 h | 52 min | $ 303.543 |
 
-A linha rende muito mais do que custa e não encurta o jogo. Comprada antes do lança-chamas, ela o atrasa de 6 a 12 minutos. O robô monta tudo de uma vez, assim que tem o dinheiro; uma pessoa leva mais tempo.
+A linha rende muito mais do que custa e não encurta o jogo. O tempo total não muda porque a renda dela pesa no meio do jogo e some no fim: a partida toda rende perto de $ 6 milhões, e a última parte depende de quanto o disco derrete, não de dinheiro. Comprada antes do lança-chamas, ela o atrasa de 6 a 9 minutos. Comprada logo depois, não o atrasa: o EX-1 chega de 2 a 8 minutos mais tarde e o primeiro disco, de 1 a 6 minutos mais cedo (3 sementes). O robô monta tudo de uma vez, assim que tem o dinheiro; uma pessoa leva mais tempo.
 
 ## Persistência e co-op
 
