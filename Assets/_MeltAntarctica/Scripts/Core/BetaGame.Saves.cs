@@ -8,9 +8,6 @@ namespace MeltAntarctica
     // Main menu around the saved expedition: continue it, start another one without losing it, bring an old one back.
     public sealed partial class BetaGame
     {
-        // Automated runs (-batchmode) and tests never touch the files of the person who plays on this computer.
-        public static string SaveFolderOverride;
-        static string SaveFolder()=>SaveFolderOverride??(Application.isBatchMode?Path.Combine(Application.temporaryCachePath,"batch-saves"):Application.persistentDataPath);
         static readonly NumberFormatInfo ptNumbers=new NumberFormatInfo{NumberGroupSeparator=".",NumberDecimalSeparator=","};
         bool menuRead,menuHasSave,menuHasOld,newGameOnline;SaveInfo menuSave;List<SaveInfo> oldGames;Vector2 oldScroll;GUIStyle mainButton;
         void WriteSettings(){Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));File.WriteAllText(settingsPath,JsonUtility.ToJson(settings));}

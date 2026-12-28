@@ -22,11 +22,7 @@ namespace MeltAntarctica.Tests
         {
             foreach(var w in UnityEngine.Object.FindObjectsByType<BetaWorld>(FindObjectsSortMode.None))UnityEngine.Object.Destroy(w.gameObject);
             foreach(var g in UnityEngine.Object.FindObjectsByType<BetaGame>(FindObjectsSortMode.None))UnityEngine.Object.Destroy(g.gameObject);
-            yield return null;BetaGame.SaveFolderOverride=null;Directory.Delete(folder,true);
-        }
-        [Test]public void AutomatedRunsStayAwayFromTheRealSave()
-        {
-            BetaGame.SaveFolderOverride=null;var g=Open();if(Application.isBatchMode)StringAssert.DoesNotStartWith(Application.persistentDataPath.Replace('\\','/'),Get<string>(g,"savePath").Replace('\\','/'));
+            yield return null;BetaGame.SaveFolderOverride=SaveFolderGuard.Folder;Directory.Delete(folder,true);
         }
         [UnityTest]public IEnumerator NewExpeditionAsksFirstAndKeepsTheOldOne()
         {
