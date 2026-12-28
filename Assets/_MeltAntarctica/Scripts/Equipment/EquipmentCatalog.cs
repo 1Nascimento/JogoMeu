@@ -7,11 +7,13 @@ namespace MeltAntarctica
     {
         public ToolSpec[] tools=Defaults();
         public static ToolSpec[] Defaults()=>new[] {
+            // The first four tools are cheap and strong on purpose: a new one every 10 to 15 minutes, flame thrower
+            // at 45 to 50 (robot playthroughs, casual player alone). From the EX-1 on nothing is discounted.
             // Progression pass: one total heat budget per tool; prices include reach, footprint and duty cycle.
-            new ToolSpec("Secador doméstico","Hair dryer",0,.8f,4.5f,.35f,3),
-            new ToolSpec("Secador profissional","Pro dryer",400,2.4f,6,.6f,4.5f),
-            new ToolSpec("Soprador térmico","Heat blower",1800,8,8.5f,1.1f,6.5f),
-            new ToolSpec("Pistola térmica","Heat gun",6000,24,12,2,9),
-            new ToolSpec("Lança-chamas Aurora","Aurora flame thrower",16000,60,16,3,12) };
+            new ToolSpec("Secador doméstico","Hair dryer",0,1,4.5f,.35f,3),
+            new ToolSpec("Secador profissional","Pro dryer",250,3.5f,6,.6f,4.5f),
+            new ToolSpec("Soprador térmico","Heat blower",800,10,8.5f,1.1f,6.5f),
+            new ToolSpec("Pistola térmica","Heat gun",1700,25,12,2,9),
+            new ToolSpec("Lança-chamas Aurora","Aurora flame thrower",4500,60,16,3,12) };
     }
 }

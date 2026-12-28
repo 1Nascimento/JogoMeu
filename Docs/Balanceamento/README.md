@@ -4,11 +4,11 @@ A revisão mede orçamento térmico total, limpeza real, raio, alcance e tempo d
 
 | Equipamento | Preço | Calor total/s | Alcance | Raio | Uso contínuo base |
 |---|---:|---:|---:|---:|---:|
-| Secador doméstico | 0 | 0,8 | 4,5 m | 0,35 m | 33,3 s |
-| Secador profissional | 400 | 2,4 | 6 m | 0,6 m | 22,2 s |
-| Soprador térmico | 1.800 | 8 | 8,5 m | 1,1 m | 15,4 s |
-| Pistola térmica | 6.000 | 24 | 12 m | 2 m | 11,1 s |
-| Lança-chamas Aurora | 16.000 | 60 | 16 m | 3 m | 8,3 s |
+| Secador doméstico | 0 | 1 | 4,5 m | 0,35 m | 33,3 s |
+| Secador profissional | 250 | 3,5 | 6 m | 0,6 m | 22,2 s |
+| Soprador térmico | 800 | 10 | 8,5 m | 1,1 m | 15,4 s |
+| Pistola térmica | 1.700 | 25 | 12 m | 2 m | 11,1 s |
+| Lança-chamas Aurora | 4.500 | 60 | 16 m | 3 m | 8,3 s |
 | EX-1 Demolidor | 45.000 | 370 | 18 m | 6 m | 15 s |
 | EX-2 Colosso | 110.000 | 820 | 24 m | 7,5 m | 25 s |
 | Drone térmico | 12.500 | 25 | voo autônomo | 2,8 m | consumo 14 kW + voo |
@@ -35,4 +35,26 @@ Na cópia isolada MeltAntartica-balance, menu Melt Antarctica / Balance / Run li
 
 Os resultados finais e eventuais limitações são registrados em resultados.md após a execução. Os testes são comparações controladas de produção; não substituem uma campanha completa de várias horas.
 
-Melhorias: bases de custo 50/120/300/600/900 por ferramenta, mantendo os cinco níveis e os efeitos anteriores. O lança-chamas com todas as melhorias custa aproximadamente 38.370 ao todo, antes do EX-1 de 45.000. Consumo dos veículos reduzido para incluir recarga no desempenho sustentado: carro manual 80 kW e automático 90 kW, disco 180 kW. Não é necessário esperar uma carga completa para desatracar.
+Melhorias: bases de custo 30/60/120/250/900 por ferramenta, mantendo os cinco níveis e os efeitos anteriores. O lança-chamas com todas as melhorias custa aproximadamente 26.870 ao todo, antes do EX-1 de 45.000. Consumo dos veículos reduzido para incluir recarga no desempenho sustentado: carro manual 80 kW e automático 90 kW, disco 180 kW. Não é necessário esperar uma carga completa para desatracar.
+
+## Começo rápido (28/12)
+
+Só mudam os cinco primeiros equipamentos, as melhorias dos quatro primeiros e o bônus das zonas. Preços e potências do EX-1 em diante continuam iguais. O bônus ganha 40% do valor do gelo da zona, com teto de $1.500, então pesa nas zonas pequenas perto da base.
+
+Partidas do robô fora da Unity, com o derretimento do commit 8e26a04. Casual sozinho, em minutos:
+
+| Compra | Antes | Agora (3 partidas) |
+|---|---:|---:|
+| Primeira melhoria | 4 a 5 | 2 a 3 |
+| Secador profissional | 17 a 20 | 8 a 9 |
+| Soprador térmico | 49 a 51 | 19 a 21 |
+| Pistola térmica | 82 a 83 | 32 a 35 |
+| Lança-chamas Aurora | 116 a 119 | 46 a 49 |
+
+| Até 100% do mapa | Antes (h) | Agora (h) |
+|---|---:|---:|
+| Focado, sozinho | 4,0 | 3,0 |
+| Casual, sozinho | 5,9 a 6,0 | 4,6 a 4,7 |
+| Distraído, sozinho | 7,9 | 6,2 |
+| Casual, 2 jogadores | 4,6 | 3,4 |
+| Casual, 4 jogadores | 4,3 | 2,7 |
