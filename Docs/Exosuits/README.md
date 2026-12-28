@@ -17,7 +17,7 @@ Compre no balcão de equipamentos da central, em **EXO · EXOESQUELETOS**. Use *
 
 As mãos têm palmas com emissores cerâmicos embutidos, quatro dedos com três falanges, polegar articulado, juntas, tendões aparentes, microatuadores, contatos de diagnóstico e pequenas proteções removíveis. O avançado acrescenta dissipadores compactos. Não há canhões ou carcaças grandes nos antebraços em primeira pessoa. As mãos ficam abaixo da mira, com um pequeno movimento de caminhada e articulação dos dedos ao disparar.
 
-A armadura do corpo e os propulsores continuam presentes na visão externa e nos outros jogadores. Os materiais industriais texturizados são reutilizados, e as peças estáticas são combinadas por material, preservando os dedos e as articulações animadas. Os modelos são originais do projeto.
+A armadura do corpo tem silhueta humana esguia: cada membro é uma forma anatômica lisa e as placas são recortes dessa mesma superfície, levantados poucos milímetros. O EX-1 é laranja e grafite, com visor em fenda única, luz vertical no peito e propulsores nas panturrilhas. O EX-2 é branco e petróleo, com viseira alta, duas barras de luz, ombros em camadas e mais dois propulsores nas costas. Na base os trajes ficam com os braços abaixados; pilotados, levantam as palmas. As peças estáticas são combinadas por material, preservando os dedos e as articulações animadas. O desenho é original do projeto e não deve copiar capacete, reator ou cores de personagens existentes.
 
 ## Teste ao vivo
 
@@ -31,7 +31,8 @@ Validação executada no jogo Windows em 19/12/2026, concluída às 04:12: os do
 
 - `Equipment/Exosuits.cs`: especificações, compra, equipamento e simulação térmica autorizada pelo host.
 - `Equipment/ExosuitHands.cs`: mãos robóticas e emissores embutidos.
-- `Equipment/ExosuitModels.cs` e `ExosuitArmour.cs`: montagem e armadura externa.
+- `Equipment/ExosuitModels.cs` e `ExosuitArmour.cs`: montagem, placas e capacetes.
+- `Equipment/ExosuitForm.cs`: formas do corpo, geração das placas e acabamentos dos trajes.
 - `Equipment/ExosuitVisual.cs`: duas chamas, dedos, áudio e propulsores.
 - `Equipment/BetaExosuits.cs`: comandos, loja, enquadramento e visor de observação.
 - `Equipment/ExosuitLiveValidation.cs`: teste real em execução.

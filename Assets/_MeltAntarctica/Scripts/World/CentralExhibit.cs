@@ -16,13 +16,13 @@ namespace MeltAntarctica
             var orange=IndustrialArt.Mat(0);var frame=IndustrialArt.Mat(1);var metal=IndustrialArt.Mat(2);var paint=IndustrialArt.Mat(4);var blue=IndustrialArt.Mat(5);
             for(int i=0;i<2;i++){
                 float z=SuitZ[i];
-                Solid("Exosuit plinth",root,new Vector3(SuitX,Floor+.1f,z),new Vector3(2.6f,.2f,2.6f),frame);
-                IndustrialArt.Box("Exosuit plinth edge",root,new Vector3(SuitX+1.31f,Floor+.13f,z),new Vector3(.02f,.05f,2.4f),orange);
-                IndustrialArt.Box("Exosuit back panel",root,new Vector3(-13.27f,2.1f,z),new Vector3(.12f,3.1f,2.8f),blue);
+                Solid("Exosuit plinth",root,new Vector3(SuitX,Floor+.1f,z),new Vector3(1.6f,.2f,1.6f),frame);
+                IndustrialArt.Box("Exosuit plinth edge",root,new Vector3(SuitX+.81f,Floor+.13f,z),new Vector3(.02f,.05f,1.4f),orange);
+                IndustrialArt.Box("Exosuit back panel",root,new Vector3(-13.27f,2.1f,z),new Vector3(.12f,3.1f,2f),blue);
                 // The model's origin is at chest height; its boots end .91 m below it.
-                var suit=ExosuitModels.Build(i+1,false).transform;suit.name="Exosuit exhibit "+(i+1);suit.SetParent(root,false);
+                var suit=ExosuitModels.Build(i+1,false,true).transform;suit.name="Exosuit exhibit "+(i+1);suit.SetParent(root,false);
                 suit.localScale=Vector3.one*SuitScale;suit.localPosition=new Vector3(SuitX,Floor+.2f+.91f*SuitScale,z);suit.localRotation=Quaternion.Euler(0,90,0);
-                var body=suit.gameObject.AddComponent<BoxCollider>();body.center=new Vector3(0,.05f,-.1f);body.size=new Vector3(1.6f,1.9f,1.2f);
+                var body=suit.gameObject.AddComponent<BoxCollider>();body.center=Vector3.zero;body.size=new Vector3(.85f,1.82f,.5f);
             }
             const float benchZ=-26,length=5.4f;
             Solid("Tool exhibit bench",root,new Vector3(BenchX,Floor+.45f,benchZ),new Vector3(.95f,.9f,length),blue);
