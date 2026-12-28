@@ -55,9 +55,9 @@ namespace MeltAntarctica
                 if(c.loot>0) {
                     var l=Shape(c.loot>=5?PrimitiveType.Sphere:PrimitiveType.Cube,"Buried expedition find "+c.loot,c.position+Vector3.up*.4f,new Vector3(.6f,.8f,.6f),c.loot>=5?cyan:orange,false);
                     l.transform.rotation=Quaternion.Euler(0,c.id*47,12); loot[c.id]=l;lootVisuals.Add(l);
-                    if(c.id%12==0) { // A little buried expedition rover, built from original primitives.
-                        l.transform.localScale=new Vector3(1.5f,.7f,2); Shape(PrimitiveType.Cube,"Rover cabin",new Vector3(0,.7f,0),new Vector3(.7f,1,.6f),metal,false,l.transform);
-                        for(int k=0;k<4;k++) { var wheel=Shape(PrimitiveType.Cylinder,"Rover wheel",new Vector3(k%2==0?-.55f:.55f,-.3f,k<2?-.3f:.3f),new Vector3(.4f,.2f,.4f),dark,false,l.transform); wheel.transform.localRotation=Quaternion.Euler(0,0,90); }
+                    if(c.loot==Expedition.VehicleKind) { // A little buried expedition rover, built from original primitives.
+                        l.transform.localScale=new Vector3(1.5f,.7f,2);l.transform.position+=Vector3.up*.25f; Shape(PrimitiveType.Cube,"Rover cabin",new Vector3(0,.7f,0),new Vector3(.7f,1,.6f),metal,false,l.transform);Shape(PrimitiveType.Cube,"Rover windshield",new Vector3(0,.88f,.3f),new Vector3(.58f,.45f,.03f),cyan,false,l.transform);
+                        for(int k=0;k<4;k++) { var wheel=Shape(PrimitiveType.Cylinder,"Rover wheel",new Vector3(k%2==0?-.55f:.55f,-.35f,k<2?-.3f:.3f),new Vector3(.86f,.09f,.3f),dark,false,l.transform); wheel.transform.localRotation=Quaternion.Euler(0,0,90); }
                     }
                 }
             }

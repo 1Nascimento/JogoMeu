@@ -1,5 +1,11 @@
 # Histórico
 
+## Achados mais valiosos e veículo antigo no mapa
+
+- O **Veículo antigo** (épico) agora está enterrado no gelo, à frente da porta da base. A Coleção pode ser completada: os seis tipos existem no mapa.
+- Cada objeto tem valor próprio, pago uma única vez: Lata $ 150, Relógio $ 400, Sonda $ 600, Veículo antigo $ 3.000, Fóssil $ 6.000 e Fragmento anômalo $ 15.000. Os nove achados somam $ 26.750 (antes, os oito existentes somavam $ 875).
+- Saves anteriores continuam abrindo e recebem o veículo. Se o gelo daquele ponto já derreteu, ele aparece no gelo mais próximo. O que já foi pago não é pago de novo nem recebe diferença.
+
 ## Partida nova começa em $ 0
 
 Três objetos enterrados ficavam em pontos sem gelo e contavam como achados logo no início, o que dava $ 210 e três descobertas sem derreter nada. Eles foram para pontos próximos com gelo e só contam quando esse gelo derrete. Saves antigos continuam abrindo: quem já recebeu mantém o dinheiro e as descobertas, sem receber de novo.

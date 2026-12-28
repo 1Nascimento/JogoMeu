@@ -37,7 +37,8 @@ namespace MeltAntarctica
 
         public bool secondRegion, coastReward, baseReward; public float elapsed;
         // 0: save from before three finds moved out of cells that never had ice. claimedFinds: which of those three it had already paid.
-        public int findLayout,claimedFinds;
+        // 1: save from before the old vehicle was on the map. vehicleCell: where it is buried, or -1 if this crew already had one.
+        public int findLayout,claimedFinds,vehicleCell;
     }
     [Serializable] public class Command
     {
@@ -56,14 +57,20 @@ namespace MeltAntarctica
         public Func<Vector3,Vector3,float,float> HeatObstacle;
         AutomationEngine automation;public AutomationEngine Automation=>automation??(automation=new AutomationEngine(this));
         public Expedition(ToolSpec[] catalog=null) { tools=catalog??EquipmentCatalog.Defaults(); state=Create(); }
-        // Buried finds: map cell and kind (worth 35 per kind). Every one of these cells starts with ice.
-        static readonly int[,] Finds={{973,1},{784,2},{794,3},{1204,3},{1646,3},{2407,2},{3052,5},{3659,6}};
+        // What each kind of find pays with the next report: tin, watch, probe, old vehicle, fossil, anomaly fragment.
+        // The four in the base yard add up to about one heat blower, the fragment to a basic drone, and the whole
+        // map to well under 1% of what melting it pays.
+        static readonly int[] FindValues={0,150,400,600,3000,6000,15000};
+        public static int FindValue(int kind)=>kind>0&&kind<FindValues.Length?FindValues[kind]:0;
+        public const int VehicleKind=4,VehicleCell=2652;
+        // Buried finds: map cell and kind. Every one of these cells starts with ice. The vehicle lies on the way inland from the base door.
+        static readonly int[,] Finds={{973,1},{784,2},{794,3},{1204,3},{1646,3},{2407,2},{VehicleCell,VehicleKind},{3052,5},{3659,6}};
         // Where three of them used to be: outside the ice, so a new game found and paid them on its first tick.
         internal static readonly int[,] MovedFinds={{0,973},{397,784},{1142,1204}};
         public static ExpeditionState Create(int version=5,bool withSurface=true)
         {
             if(version==5||version==4||version==3) {
-                var landscape=new ExpeditionState {version=version,findLayout=1,ice=new IceState[IceLandscape.Count],secondRegion=true};
+                var landscape=new ExpeditionState {version=version,findLayout=2,vehicleCell=VehicleCell,ice=new IceState[IceLandscape.Count],secondRegion=true};
                 if(version>=4&&withSurface){landscape.surface=new float[IceLandscape.FineCount];Array.Fill(landscape.surface,1f);}
                 for(int i=0;i<landscape.ice.Length;i++) {
                     Vector3 p=IceLandscape.Center(i);int region=i<IceLandscape.Columns*IceLandscape.CoastRows?0:1;
@@ -197,7 +204,7 @@ namespace MeltAntarctica
         {
             for(int i=0;i<state.ice.Length;i++){
                 var c=state.ice[i];float before=c.remaining;c.remaining=state.volume.CellRemaining(i);
-                if(before>0&&c.remaining==0&&c.loot>0&&state.volume.initialByCell[i]>0){int operatorId=state.volume.lastOperators.TryGetValue(i,out var owner)?owner:0;var w=Player(operatorId)??(state.players.Length==0?null:state.players[0]);if(w!=null){w.cargo+=c.loot*35;w.discoveries|=1<<c.loot;}}
+                if(before>0&&c.remaining==0&&c.loot>0&&state.volume.initialByCell[i]>0){int operatorId=state.volume.lastOperators.TryGetValue(i,out var owner)?owner:0;var w=Player(operatorId)??(state.players.Length==0?null:state.players[0]);if(w!=null){w.cargo+=FindValue(c.loot);w.discoveries|=1<<c.loot;}}
             }
             if(!state.secondRegion&&Progress(0)>=.65f){state.secondRegion=true;foreach(var w in state.players)w.pendingBonus+=300;}
             if(!state.coastReward&&Progress(0)>=.99999f){state.coastReward=true;foreach(var w in state.players)w.pendingBonus+=1000;}
@@ -220,7 +227,7 @@ namespace MeltAntarctica
                     if(before>0&&after==0)w.cleanedArea+=IceLandscape.FineWidth*IceLandscape.FineWidth;
                     changed.Add(parent);
                 }
-                foreach(int id in changed){var ice=state.ice[id];float before=ice.remaining;IceLandscape.RefreshCell(state,id);if(before>0&&ice.remaining==0&&ice.loot>0){w.cargo+=ice.loot*35;w.discoveries|=1<<ice.loot;}}
+                foreach(int id in changed){var ice=state.ice[id];float before=ice.remaining;IceLandscape.RefreshCell(state,id);if(before>0&&ice.remaining==0&&ice.loot>0){w.cargo+=FindValue(ice.loot);w.discoveries|=1<<ice.loot;}}
         }
     }
     public static class SaveStore
@@ -246,7 +253,7 @@ namespace MeltAntarctica
                 if(prior.Length!=oldFine)throw new InvalidDataException("Invalid legacy surface");
                 state.surface=new float[IceLandscape.FineCount];Array.Fill(state.surface,1f);Array.Copy(prior,0,state.surface,shift*64,oldFine);
             }
-            state.ice=expanded;state.findLayout=1;state.claimedFinds=0;
+            state.ice=expanded;state.findLayout=1;state.claimedFinds=0;expanded[Expedition.VehicleCell].loot=0;
         }
         // Older saves keep the three moved finds in their former cells. One already paid stays paid and is not buried again.
         static void MoveFinds(ExpeditionState s)
@@ -258,18 +265,39 @@ namespace MeltAntarctica
             for(int k=0;k<moved.GetLength(0);k++){var from=s.ice[moved[k,0]];if(from.remaining<=0)s.claimedFinds|=1<<k;else s.ice[moved[k,1]].loot=from.loot;from.loot=0;}
             s.findLayout=1;
         }
-        static void ApplyClaims(ExpeditionState s,int claimed)
+        // Older saves had no vehicle. It goes to its usual cell, or to the nearest one that still has ice.
+        static void PlaceVehicle(ExpeditionState s)
         {
+            if(s==null||s.version<3||s.version>5||s.findLayout!=1||s.ice==null||s.ice.Length!=IceLandscape.Count||s.players==null)return;
+            foreach(var c in s.ice)if(c==null||c.loot==Expedition.VehicleKind)throw new InvalidDataException("Invalid ice");
+            int cell=-1;
+            if(!Array.Exists(s.players,w=>w!=null&&(w.discoveries&(1<<Expedition.VehicleKind))!=0)){
+                var home=IceLandscape.Center(Expedition.VehicleCell);
+                foreach(float covered in new[]{.5f,0}){
+                    float nearest=float.MaxValue;
+                    foreach(var c in s.ice){if(c.loot>0||c.size<.6f||c.remaining<=covered)continue;float d=(IceLandscape.Center(c.id)-home).sqrMagnitude;if(d<nearest){nearest=d;cell=c.id;}}
+                    if(cell>=0)break;
+                }
+                // No ice left anywhere: it lies in the open and counts as found on the next tick.
+                if(cell<0){cell=Expedition.VehicleCell;s.ice[cell].remaining=1;}
+                s.ice[cell].loot=Expedition.VehicleKind;
+            }
+            s.vehicleCell=cell;s.findLayout=2;
+        }
+        // Gives a freshly created map the find positions of a loaded save.
+        static void ApplyFinds(ExpeditionState s,int claimed,int vehicle)
+        {
+            s.ice[Expedition.VehicleCell].loot=0;s.vehicleCell=vehicle;if(vehicle>=0)s.ice[vehicle].loot=Expedition.VehicleKind;
             s.claimedFinds=claimed;for(int k=0;k<Expedition.MovedFinds.GetLength(0);k++)if((claimed&(1<<k))!=0)s.ice[Expedition.MovedFinds[k,1]].loot=0;
         }
         public static void Validate(ExpeditionState s)
         {
-            ExpandLegacyMap(s);MoveFinds(s);
+            ExpandLegacyMap(s);MoveFinds(s);PlaceVehicle(s);
             if(s==null||(s.version<1||s.version>5)||s.ice==null||s.ice.Length!=(s.version==1?84:s.version==2?480:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
             if(s.version==5){if((s.removedVolume!=null&&s.removedVolume.Length!=2)||(s.removedCells!=null&&s.removedCells.Length!=IceLandscape.Count))throw new InvalidDataException("Invalid volume counters");s.EnsureVolume();s.thermalRules.Validate();VolumeSnapshot.From(s).Apply(Expedition.Create(5,false));}
             if(s.version==4){if(s.surface==null)s.surface=SurfaceCodec.Decode(s.surfaceData);if(s.surface.Length!=IceLandscape.FineCount)throw new InvalidDataException("Invalid fine surface");foreach(float f in s.surface)if(!Expedition.Finite(f)||f<0||f>1)throw new InvalidDataException("Invalid surface sample");}
             var canonical=Expedition.Create(s.version,false);
-            if(s.version>=3){if(s.findLayout!=1||s.claimedFinds<0||s.claimedFinds>=1<<Expedition.MovedFinds.GetLength(0))throw new InvalidDataException("Invalid finds");ApplyClaims(canonical,s.claimedFinds);}
+            if(s.version>=3){if(s.findLayout!=2||s.vehicleCell<-1||s.vehicleCell>=IceLandscape.Count||s.vehicleCell>=0&&s.vehicleCell!=Expedition.VehicleCell&&(canonical.ice[s.vehicleCell].loot>0||canonical.ice[s.vehicleCell].size<.6f)||s.claimedFinds<0||s.claimedFinds>=1<<Expedition.MovedFinds.GetLength(0))throw new InvalidDataException("Invalid finds");ApplyFinds(canonical,s.claimedFinds,s.vehicleCell);}
             for(int i=0;i<s.ice.Length;i++) {
                 var c=s.ice[i]; var b=canonical.ice[i];
                 if(c==null||c.id!=i||c.region!=b.region||c.position!=b.position||c.size!=b.size||c.resistance!=b.resistance||c.loot!=b.loot||!Expedition.Finite(c.remaining)||c.remaining<0||c.remaining>1) throw new InvalidDataException("Invalid ice");
@@ -303,12 +331,12 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Migrate(ExpeditionState old)
         {
-            ExpandLegacyMap(old);MoveFinds(old);
+            ExpandLegacyMap(old);MoveFinds(old);PlaceVehicle(old);
             // The old barrier between the coast and Station 02 is gone: the whole map is open from the start.
             if(old!=null)old.secondRegion=true;
             if(old.version==5){old.EnsureVolume();return old;}
             if(old.version==4){
-                Validate(old);var converted=Expedition.Create();ApplyClaims(converted,old.claimedFinds);converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;
+                Validate(old);var converted=Expedition.Create();ApplyFinds(converted,old.claimedFinds,old.vehicleCell);converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;
                 for(int z=0;z<VolumeWorld.NZ;z++)for(int x=0;x<VolumeWorld.NX;x++){
                     float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f,fraction=IceLandscape.Fraction(old.surface,px,pz);if(fraction>=.99999f)continue;
                     float top=IceLandscape.Bedrock(px,pz)+IceLandscape.InitialDepth(px,pz)*fraction;
@@ -316,12 +344,13 @@ namespace MeltAntarctica
                 }
                 for(int i=0;i<converted.ice.Length;i++)converted.ice[i].remaining=converted.volume.CellRemaining(i);return converted;
             }
-            Validate(old);var current=Expedition.Create(4);if(old.version==3)ApplyClaims(current,old.claimedFinds);current.players=old.players;current.elapsed=old.elapsed;
+            Validate(old);var current=Expedition.Create(4);if(old.version==3)ApplyFinds(current,old.claimedFinds,old.vehicleCell);current.players=old.players;current.elapsed=old.elapsed;
             current.secondRegion=old.secondRegion;current.coastReward=old.coastReward;current.baseReward=old.baseReward;
             for(int region=0;region<2;region++) {
                 float total=0,left=0;foreach(var c in old.ice)if(c.region==region){float volume=old.version==1?c.size*c.size*c.size:old.version==2?c.size*4.5f*(c.id/24<12?3:4.25f):IceLandscape.Volume(c);total+=volume;left+=volume*c.remaining;}
                 foreach(var c in current.ice)if(c.region==region)c.remaining=old.version==3?old.ice[c.id].remaining:left/total;
             }
+            if(old.version<3){current.ice[Expedition.VehicleCell].loot=0;current.findLayout=1;PlaceVehicle(current);}
             for(int i=0;i<current.surface.Length;i++)current.surface[i]=current.ice[IceLandscape.ParentCell(i)].remaining;
             // Preserve income/equipment/collection; restart at camp rather than inside a new mountain.
             foreach(var w in current.players)w.position=CentralLayout.Spawn+Vector3.right*w.id;
