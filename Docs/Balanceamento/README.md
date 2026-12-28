@@ -25,22 +25,24 @@ Linha de água inicial, $ 7.000: usina de energia 2.500, quebrador 2.500, usina 
 
 Água bruta: 0,40/L; purificada: 0,80/L, com rendimento de 90%; 900 L por m³ de gelo. O ritmo da usina de água, uma por jogador, é o teto do ganho, qualquer que seja o número de quebradores. A venda é automática.
 
-Medido no simulador, 20 min por linha, com a busca de caminho em partes como no jogo quando indicado:
+Medido no simulador, com a busca de caminho em partes, como no jogo. A renda se mantém durante todo o teste:
 
-| Linha | Custo | $/min | Paga em |
-|---|---:|---:|---:|
-| Inicial (caminho em partes) | 7.000 | 864 | 8 min |
-| 2 quebradores e purificador | 14.500 | 2.322 | 6 min |
-| 2 quebradores, purificador e todas as melhorias (caminho em partes) | 39.500 | 3.162 | 12 min |
+| Linha | Custo | Duração do teste | $/min | Paga em |
+|---|---:|---:|---:|---:|
+| Inicial | 7.000 | 120 min | 954 | 7 a 8 min |
+| 2 quebradores e purificador | 14.500 | 80 min | 2.497 | 6 min |
+| 2 quebradores, purificador e todas as melhorias | 39.500 | 60 min | 4.966 | 8 min |
+| 3 quebradores, purificador e todas as melhorias | 48.000 | 60 min | 5.176 | 9 min |
 
-Partida inteira com o robô casual, uma execução por caso, com o derretimento anterior ao commit d559325:
+Partida inteira com o robô casual sozinho, já com o começo rápido, uma execução por caso:
 
-| Semente | Sem água | Linha antiga | Linha nova | Compra e fica pronta |
-|---|---:|---:|---:|---|
-| 1 | 5,97 h | 5,88 a 6,16 h | 5,76 h | 106 e 107 min |
-| 2 | 5,93 h | 6,71 a 6,74 h | 5,54 h | 110 e 110 min |
+| Semente | 99,9% sem água | 99,9% com a linha | Linha pronta | A linha vendeu |
+|---|---:|---:|---:|---:|
+| 1 | 4,55 h | 4,67 h | 52 min | $ 174.296 |
+| 2 | 4,54 h | 4,53 h | 49 min | $ 407.882 |
+| 3 | 4,48 h | 4,47 h | 52 min | $ 303.543 |
 
-O robô monta a linha de uma vez, assim que tem o dinheiro; uma pessoa leva mais tempo. Ele também não compra as melhorias da linha.
+A linha rende muito mais do que custa e não encurta o jogo. Comprada antes do lança-chamas, ela o atrasa de 6 a 12 minutos. O robô monta tudo de uma vez, assim que tem o dinheiro; uma pessoa leva mais tempo.
 
 ## Persistência e co-op
 

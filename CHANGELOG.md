@@ -9,7 +9,7 @@ Montar a linha agora são quatro peças: usina de energia, quebrador, usina de �
 - Os canos aparecem sozinhos entre máquinas a até 12 m. A esteira é opcional: o quebrador despeja direto na usina.
 - A usina avançada e o quebrador avançado saíram da loja. Cada máquina tem uma melhoria no painel **B**: usina de energia $ 5.000, quebrador $ 6.000, usina de água $ 8.000 (o dobro de gelo por minuto).
 - O purificador ($ 5.000) é opcional e deixa o litro valendo o dobro. Uma usina de água por jogador.
-- Água a $ 0,40 por litro (era 0,06) e purificada a $ 0,80 (era 0,14). A linha de $ 7.000 rende cerca de $ 900 por minuto e se paga em uns 8 minutos.
+- Água a $ 0,40 por litro (era 0,06) e purificada a $ 0,80 (era 0,14). A linha de $ 7.000 rende cerca de $ 950 por minuto e se paga em uns 8 minutos.
 - Divisor, reservatório e cano avulso saíram do jogo.
 - Quebradores não ficam mais parados um de frente para o outro, na fila de descarga, tentando sair da recarga, insistindo em gelo sem caminho ou diante de uma saliência estreita. Antes a linha podia parar de render depois de meia hora.
 - Saves antigos: usina e quebrador avançados viram a máquina normal já melhorada; divisor, reservatório e cano são reembolsados com a água e o gelo que tinham dentro.
