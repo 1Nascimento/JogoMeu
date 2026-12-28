@@ -36,6 +36,7 @@ namespace MeltAntarctica
         public void EnsureVolume(){if(volume!=null)return;volume=new VolumeWorld(thermalRules??CryosphereSettings.LoadRules());thermalRules=volume.rules;if(!string.IsNullOrEmpty(volumeData))volume.ApplyEdits(VolumeCodec.Decode(volumeData),1);volume.QueueSavedSupport();if(removedVolume!=null)Array.Copy(removedVolume,volume.removedByRegion,Math.Min(2,removedVolume.Length));if(removedCells!=null)Array.Copy(removedCells,volume.removedByCell,Math.Min(IceLandscape.Count,removedCells.Length));if(frozenFragments!=null)foreach(var f in frozenFragments){f.cells=VolumeCodec.Decode(f.data);volume.fragments.Add(f);volume.nextFragment=Math.Max(volume.nextFragment,f.id+1);}}
 
         public bool secondRegion, coastReward, baseReward; public float elapsed;
+        public float savedProgress; // written with each save, for the main menu
         public long zonesCleared; // one bit for each MapZones zone already finished and paid
         // 0: save from before three finds moved out of cells that never had ice. claimedFinds: which of those three it had already paid.
         // 1: save from before the old vehicle was on the map. vehicleCell: where it is buried, or -1 if this crew already had one.
@@ -330,7 +331,7 @@ namespace MeltAntarctica
         }
         public static void Write(string path, ExpeditionState state)
         {
-            Validate(state);if(state.volume!=null){state.volumeData=state.volume.Encode();state.thermalRules=state.volume.rules;state.removedVolume=(double[])state.volume.removedByRegion.Clone();state.removedCells=(double[])state.volume.removedByCell.Clone();state.frozenFragments=state.volume.fragments.ToArray();foreach(var f in state.frozenFragments)f.data=VolumeCodec.Encode(f.cells);}
+            Validate(state);if(state.volume!=null){state.volumeData=state.volume.Encode();state.thermalRules=state.volume.rules;state.removedVolume=(double[])state.volume.removedByRegion.Clone();state.removedCells=(double[])state.volume.removedByCell.Clone();state.savedProgress=(state.volume.Progress(0)+state.volume.Progress(1))*.5f;state.frozenFragments=state.volume.fragments.ToArray();foreach(var f in state.frozenFragments)f.data=VolumeCodec.Encode(f.cells);}
             if(state.version==4)state.surfaceData=SurfaceCodec.Encode(state.surface);Directory.CreateDirectory(Path.GetDirectoryName(path));
             string tmp=path+".tmp"; File.WriteAllText(tmp,JsonUtility.ToJson(state));
             if(File.Exists(path)) File.Replace(tmp,path,path+".bak"); else File.Move(tmp,path);
