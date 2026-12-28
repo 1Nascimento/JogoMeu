@@ -60,5 +60,23 @@ namespace MeltAntarctica.Tests
             Assert.Greater(depth,.2f,"The dryer did not melt");
             Assert.Less(worst,.3f,"The hole is not round: its corners reach further than its sides, like a square");Assert.Greater(wall,.35f,"The hole has straight vertical walls");
         }
+        // Thin snow lying on the lowest rock of the map: a partly melted sheet must still reach the ground. The
+        // cells under the bottom row of the grid were read as air, so the snow was drawn as a slab with its own
+        // underside a few tenths of a metre above the rock, floating with a shadow beneath it.
+        [Test] public void ThinSnowOnTheLowestRockStaysOnTheGround()
+        {
+            var v=new VolumeWorld(new ThermalRules());int sx=-1,sz=-1;
+            for(int z=6;z<66&&sx<0;z+=2)for(int x=40;x<150;x+=2){if(Top(v,x,z)!=0)continue;bool flat=true;
+                for(int dz=-4;dz<=4&&flat;dz++)for(int dx=-4;dx<=4;dx++)if(Top(v,x+dx,z+dz)!=0){flat=false;break;}if(flat){sx=x;sz=z;break;}}
+            Assert.Greater(sx,0,"No thin snow on the lowest rock found");
+            var c=VolumeWorld.Center(VolumeWorld.Id(sx,0,sz));c.y=v.SurfaceHeight(c.x,c.z);
+            for(int i=0;i<120;i++){v.Heat(c+Vector3.up*3,Vector3.down,8,.65f,.06f,true);v.ProcessSupport();v.ProcessSnow(.02f);}
+            var start=new Vector3Int(sx-4,-1,sz-4);var mesh=VolumeMesher.Build(v,start,9,3,9);
+            var vertices=mesh.vertices;var normals=mesh.normals;int floating=0;float worst=0;
+            for(int i=0;i<vertices.Length;i++){var p=vertices[i];if(normals[i].y>-.3f)continue;
+                float gap=p.y-IceLandscape.Bedrock(p.x,p.z);if(gap>.05f){floating++;worst=Mathf.Max(worst,gap);}}
+            Debug.Log("THIN_FLOAT site="+sx+","+sz+" floating="+floating+" worstGap="+worst.ToString("F2"));
+            Assert.AreEqual(0,floating,"Snow is drawn with an underside above the rock, floating ("+worst.ToString("F2")+" m)");
+        }
     }
 }
