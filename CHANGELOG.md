@@ -10,7 +10,6 @@
 
 - Os dois secadores, o soprador amarelo, o vermelho a bateria e os dois exoesqueletos têm cada um o seu som, no lugar do sopro único, todos no mesmo volume.
 - Ao ligar, volume e tom sobem juntos; ao soltar, caem juntos, no tempo de cada equipamento. Na troca, o som antigo termina enquanto o novo começa, sem corte. Os colegas se ouvem do mesmo jeito, em 3D.
-
 - O lança-chamas virou um rugido forte, mais alto que as outras ferramentas, com uma explosão de partida a cada vez que acende. Cliques repetidos não empilham explosões: há um intervalo mínimo de 0,5 s.
 
 ## Gelo e neve molhados ao derreter

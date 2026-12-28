@@ -22,7 +22,7 @@ namespace MeltAntarctica.Tests
         [Test]public void EveryClipLoadsReadyToPlay()
         {
             var names=new List<string>(Loops){"Zone_Clear_Plim","Tool_4_Ignite"};for(int i=1;i<=12;i++)names.Add("Ice_Drop_"+i.ToString("D2"));for(int i=1;i<=8;i++)names.Add("Ice_Tick_"+i.ToString("D2"));for(int i=1;i<=3;i++){names.Add("Ice_Crack_0"+i);names.Add("Snow_Fall_0"+i);}
-            Assert.AreEqual(36,names.Count);foreach(string name in names){var clip=Clip(name);Assert.IsNotNull(clip,name);Assert.AreEqual(48000,clip.frequency,name);Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType,name);Assert.AreEqual(AudioDataLoadState.Loaded,clip.loadState,name);}
+            Assert.AreEqual(36,names.Count);foreach(string name in names){var clip=Clip(name);Assert.IsNotNull(clip,name);Assert.AreEqual(48000,clip.frequency,name);Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType,name);Assert.IsTrue(clip.preloadAudioData,name+" would load on its first use");Assert.AreEqual(AudioDataLoadState.Loaded,clip.loadState,name);}
         }
         [Test]public void LoopsJoinWithoutAJump()
         {
