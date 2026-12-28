@@ -1,5 +1,9 @@
 # Histórico
 
+## Partida nova começa em $ 0
+
+Três objetos enterrados ficavam em pontos sem gelo e contavam como achados logo no início, o que dava $ 210 e três descobertas sem derreter nada. Eles foram para pontos próximos com gelo e só contam quando esse gelo derrete. Saves antigos continuam abrindo: quem já recebeu mantém o dinheiro e as descobertas, sem receber de novo.
+
 ## Base com dois computadores
 
 A base passou de sete computadores para dois. Equipamentos reúne três menus: ferramentas (compra e melhorias na mesma tela), exoesqueletos e máquinas, este com as categorias à esquerda e um atalho para "Minhas máquinas". Relatórios mostra só o que foi derretido desde o último envio e o valor a receber.
