@@ -7,7 +7,7 @@ namespace MeltAntarctica
     public sealed partial class BetaGame
     {
         int shopPage,placementId,areaMachineId,autoSelected,selectedPlant,selectedBelt,previewConnection,previewBend;float previewYaw,markRadius=4,nextManual;
-        GameObject placementGhost;Material ghostMaterial;LineRenderer markRing;AutomationEngine previewEngine;Vector2 autoScroll;Vector3 previewPosition;bool previewValid;string placementReason="";
+        GameObject placementGhost;Material ghostMaterial;LineRenderer markRing;AutomationEngine previewEngine;Vector2 autoScroll,shopScroll;Vector3 previewPosition;bool previewValid;string placementReason="";
         bool automationDiagnostic;float nextCannonAim;
         MachineState OperatedCannon(){var data=session?.snapshot?.automation;if(data==null)return null;foreach(var m in data.machines)if((m.IsManualVehicle||m.IsSaucer)&&!m.packed&&m.operatorSlot==session.localId+1)return m;return null;}
         // Manual cannon control: the barrel converges on the point under the crosshair. Returns true while operating,
@@ -61,6 +61,30 @@ namespace MeltAntarctica
             }
         }
         int Cycle(int selected,List<MachineState> choices){if(choices.Count==0)return 0;int index=choices.FindIndex(m=>m.id==selected);return choices[(index+1)%choices.Count].id;}
+        string MachineDescription(MachineKind kind){
+            switch(kind){
+                case MachineKind.Plant:return Text("Extrai energia do gelo sólido para alimentar máquinas e recarregar quebradores.","Extracts energy from solid ice to power machines and recharge breakers.");
+                case MachineKind.AdvancedPlant:return Text("Processa mais gelo e fornece mais energia para operações maiores.","Processes more ice and supplies more power for larger operations.");
+                case MachineKind.Breaker:return Text("Extrai gelo da área marcada e descarrega na esteira. Recarrega na usina.","Extracts ice in the marked area and unloads onto a belt. Recharges at the plant.");
+                case MachineKind.AdvancedBreaker:return Text("Extrai gelo mais rápido, transporta mais carga e retorna à usina para recarga.","Extracts ice faster, carries more cargo and returns to the plant to recharge.");
+                case MachineKind.Belt:return Text("Leva gelo sólido do quebrador até a usina, o divisor ou o derretedor.","Carries solid ice from the breaker to a plant, splitter or melter.");
+                case MachineKind.Splitter:return Text("Divide o gelo recebido entre duas saídas: geração de energia e produção de água.","Splits incoming ice between two outputs: power generation and water production.");
+                case MachineKind.Pipe:return Text("Transporta água entre máquinas com energia. Use para prolongar as conexões.","Transfers water between machines using power. Extends connections.");
+                case MachineKind.WaterMelter:return Text("Recebe gelo pela esteira, derrete com energia e envia água bruta pela tubulação.","Receives ice from a belt, melts it using power and pipes out raw water.");
+                case MachineKind.Tank:return Text("Armazena água bruta ou purificada. Para venda, envie um lote pelo painel.","Stores raw or purified water. To sell it, send a batch from its panel.");
+                case MachineKind.Purifier:return Text("Transforma água bruta em água purificada, que vale mais na venda. Precisa de energia.","Uses power to turn raw water into purified water, which sells for more.");
+                case MachineKind.Seller:return Text("Recebe água bruta ou purificada e paga por litro ao autorizar a venda no painel.","Receives raw or purified water and pays per litre when a sale is authorized in its panel.");
+                case MachineKind.ThermalDrone:return Text("Derrete neve e gelo automaticamente na área marcada. Recarrega na estação de drones.","Automatically melts snow and ice in its marked area. Recharges at a drone station.");
+                case MachineKind.AdvancedThermalDrone:return Text("Drone de maior alcance e potência para limpar áreas maiores. Usa estação de drones.","More powerful drone with greater reach for larger areas. Uses a drone station.");
+                case MachineKind.DroneStation:return Text("Conecta-se à usina e recarrega os drones térmicos automaticamente.","Connects to a plant and automatically recharges thermal drones.");
+                case MachineKind.AdvancedThermalCannon:return Text("Veículo que você dirige e usa para derreter gelo com um canhão térmico.","A vehicle you drive and use to melt ice with a thermal cannon.");
+                case MachineKind.AutomaticThermalVehicle:return Text("Derrete por camadas na área do mapa e retorna à estação de recarga.","Melts in layers within its map area and returns to the charging dock.");
+                case MachineKind.VehicleDock:return Text("Usa energia da usina para recarregar veículos térmicos e o disco voador.","Uses plant power to recharge thermal vehicles and the flying saucer.");
+                case MachineKind.ThermalSaucer:return Text("Aeronave pilotável com feixe térmico de alta potência para derreter grandes volumes.","Pilotable aircraft with a high-power thermal beam for melting large volumes.");
+                default:return "";
+            }
+        }
+        string WaterShopGuide()=>Text("Gelo → derretedor → água bruta → purificador → reservatório → terminal de venda. Conecte as máquinas e associe uma usina.","Ice → melter → raw water → purifier → tank → sales terminal. Connect the machines and assign a power plant.");
         void DrawAutomationPanel()
         {
             var data=session?.snapshot?.automation;if(data==null||Me==null)return;var worker=Me;
@@ -69,24 +93,33 @@ namespace MeltAntarctica
                 string[] categories=settings.english?new[]{"Energy","Ice extraction","Transport","Water","Sales","Automatic melting"}:new[]{"Energia","Extração de gelo","Transporte","Água","Venda","Degelo automático"};
                 int[][] kinds={new[]{0,1},new[]{2,3},new[]{4,13,14},new[]{9,10,11},new[]{12},new[]{16,17,18,20,22,21,(int)MachineKind.ThermalSaucer}};
                 for(int c=0;c<categories.Length;c++){
-                    if(Button(420,222+c*46,210,categories[c]))shopPage=c;
+                    if(Button(420,222+c*46,210,categories[c])&&shopPage!=c){shopPage=c;shopScroll=Vector2.zero;}
                     if(shopPage==c)Box(new Rect(414,222+c*46,4,39),new Color(1,.4f,.15f));
                 }
                 if(Button(420,535,210,Text("Minhas máquinas","My machines")))panel="automation";
+                // Leave room for wrapped titles and descriptions; longer categories can scroll.
+                const float rowHeight=90;
+                shopScroll=GUI.BeginScrollView(new Rect(646,220,540,410),shopScroll,new Rect(0,0,520,Mathf.Max(410,kinds[shopPage].Length*rowHeight)));
                 for(int j=0;j<kinds[shopPage].Length;j++){
-                    int i=kinds[shopPage][j],y=222+j*62;var spec=data.rules.specs[i];
-                    var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon==null||i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(655,y-4,50,50),icon);
-                    string note=i==(int)MachineKind.AdvancedThermalCannon?Text("Você dirige","You drive it"):i==(int)MachineKind.AutomaticThermalVehicle?Text("Trabalha sozinho na área do mapa","Works alone in the map area"):"";
-                    Label(720,note==""?y+7:y-2,310,spec.title);if(note!="")Label(720,y+21,310,note,small);
-                    GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(1040,y,130,"$ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;
+                    int i=kinds[shopPage][j];float y=j*rowHeight;var spec=data.rules.specs[i];
+                    Box(new Rect(0,y,516,rowHeight-5),new Color(.055f,.105f,.14f,.95f));
+                    var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon==null||i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(6,y+14,52,52),icon);
+                    GUI.Label(new Rect(67,y+3,310,34),spec.title,bodyStyle);
+                    GUI.Label(new Rect(67,y+36,310,47),MachineDescription((MachineKind)i),small);
+                    GUI.enabled=here&&data.machines.Count<64&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(384,y+22,130,"$ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;
                 }
+                GUI.EndScrollView();
+                if(shopPage>=2&&shopPage<=4)GUI.Label(new Rect(420,635,750,34),WaterShopGuide(),small);
                 Label(420,672,750,here?Text("Depois de comprar, abra Minhas máquinas para posicionar.","After buying, open My machines to place it."):Text("Para comprar, use o computador de equipamentos na base.","To buy, use the equipment computer at base."),small);return;
             }
             Label(420,102,650,"MINHAS MÁQUINAS",heading);if(Button(705,148,130,"Mapa · M"))OpenAutomationMap(autoSelected,false);if(Button(845,148,315,"Comprar máquinas"))panel="autoshop";
-            autoScroll=GUI.BeginScrollView(new Rect(415,205,270,370),autoScroll,new Rect(0,0,245,Mathf.Max(370,data.machines.Count*61)));
+            autoScroll=GUI.BeginScrollView(new Rect(415,205,270,292),autoScroll,new Rect(0,0,245,Mathf.Max(292,data.machines.Count*61)));
             for(int i=0;i<data.machines.Count;i++){var m=data.machines[i];var style=new GUIStyle(button){fontSize=12,padding=new RectOffset(8,5,5,5)};if(GUI.Button(new Rect(0,i*61,242,55),"#"+m.id+" "+data.rules.specs[(int)m.kind].title+"\n"+(m.packed?"NO INVENTÁRIO":m.message),style)){autoSelected=m.id;selectedPlant=m.plant;selectedBelt=m.belt;PlayClick();}}
             GUI.EndScrollView();var machine=data.Find(autoSelected);if(machine==null){Label(705,225,450,"Compre máquinas no computador de equipamentos.\n\n1 · Posicione a usina em rocha limpa.\n2 · Encaixe a saída da esteira na entrada da usina.\n3 · Associe o robô (ou o drone à estação) e marque a área.\n\nB abre este painel fora da central.");return;}
             var s=data.rules.specs[(int)machine.kind];bool owner=machine.owner==worker.id||worker.id==0,near=Vector3.Distance(worker.position,machine.position+Vector3.up*.6f)<(machine.IsPlant?s.radius+1.6f:4);
+            Box(new Rect(420,505,260,79),new Color(.055f,.105f,.14f));
+            GUI.Label(new Rect(430,508,240,19),Text("O QUE FAZ","WHAT IT DOES"),small);
+            GUI.Label(new Rect(430,528,240,53),MachineDescription(machine.kind),small);
             Label(705,195,460,s.title+"  #"+machine.id,heading);string info=machine.message+"\nOperador responsável: "+(machine.owner+1);
             if(machine.IsPlant){int[] tiers=new int[4];foreach(var c in data.machines)if(!c.packed&&c.UsesPower&&c.plant==machine.id||c.kind==MachineKind.Belt&&!c.packed&&previewEngine!=null&&previewEngine.Root(c)?.id==machine.id)tiers[c.EffectivePriority]++;info+="\nConsumidores · alta "+tiers[1]+" · média "+tiers[2]+" (reserva 25%) · baixa "+tiers[3]+" (reserva 50%)";}
             if(machine.IsPlant)info+="\nEstoque: "+machine.stock.ToString("F2")+" / "+s.stock+" m³\nEnergia: "+machine.energy.ToString("F2")+" / "+s.energy+" kWh\nGeração: "+machine.generatedKW.ToString("F1")+" kW · saída: "+machine.consumedKW.ToString("F1")+" kW";
