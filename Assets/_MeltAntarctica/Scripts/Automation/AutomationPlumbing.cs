@@ -8,6 +8,8 @@ namespace MeltAntarctica
     // One source of truth for simulation, sockets, meshes and obstruction tests.
     public static class AutomationPlumbing
     {
+        // Longest gap a pipe bridges by itself, centre to centre.
+        public const float MaxReach=12;
         public static bool Liquid(MachineState m)=>m.kind==MachineKind.WaterMelter||m.kind==MachineKind.Tank||m.kind==MachineKind.Purifier||m.kind==MachineKind.Pipe;
         public static bool Compatible(MachineState from,MachineState to){
             if(from==null||to==null||from.id==to.id)return false;
@@ -29,8 +31,8 @@ namespace MeltAntarctica
         public static bool TryPath(MachineState from,MachineState to,int slot,Func<Vector3[],int,int,bool> clear,out Vector3[] path,out string reason)
         {
             path=null;reason="Encaixe incompatível";if(!Compatible(from,to)||from.packed||to.packed)return false;
-            reason="Conexão distante · intercale tubulação";if(Vector3.Distance(from.position,to.position)>7.001f)return false;
-            Vector3 a=Outlet(from,slot),b=Input(to,from);if(Vector3.Distance(a,b)>9)return false;
+            reason="Longe demais · aproxime as máquinas";if(Vector3.Distance(from.position,to.position)>MaxReach+.001f)return false;
+            Vector3 a=Outlet(from,slot),b=Input(to,from);if(Vector3.Distance(a,b)>MaxReach+2)return false;
             Vector3 first=a+Outward(from,OutletLocal(from.kind,slot))*.3f,last=b+Outward(to,InputLocal(to,from))*.3f;
             // Two orthogonal routes. End tangents always point out of the actual sockets.
             for(int route=0;route<6;route++){

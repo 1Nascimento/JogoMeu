@@ -40,9 +40,8 @@ namespace MeltAntarctica
             var advancedBreaker=Set(MachineKind.AdvancedBreaker,8500,16);Battery(advancedBreaker,1.2f);
             if(advancedBreaker!=null){advancedBreaker.workKW=24;advancedBreaker.speed=3;advancedBreaker.cargo=UnityEngine.Mathf.Max(advancedBreaker.cargo,8);}
             Set(MachineKind.Belt,250);beltSpeed=1.25f;
-            Set(MachineKind.WaterMelter,2500);Set(MachineKind.Tank,1000);Set(MachineKind.Purifier,3000);
-            Set(MachineKind.Seller,2000);Set(MachineKind.Pipe,150);
-            var splitter=Set(MachineKind.Splitter,1000);if(splitter!=null)splitter.processRate=.6f;
+            Set(MachineKind.WaterMelter,2500);Set(MachineKind.Purifier,3000);
+            Set(MachineKind.Seller,2000);
             iceLitres=900;purificationYield=.9f;rawPrice=.06f;purePrice=.14f;
             var drone=Set(MachineKind.ThermalDrone,12500,25);Battery(drone,.8f);
             if(drone!=null){drone.beamRadius=2.8f;drone.workKW=14;}
