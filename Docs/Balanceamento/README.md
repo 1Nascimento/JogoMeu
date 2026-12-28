@@ -33,6 +33,15 @@ Medido no simulador, 20 min por linha, com a busca de caminho em partes como no 
 | 2 quebradores e purificador | 14.500 | 2.322 | 6 min |
 | 2 quebradores, purificador e todas as melhorias (caminho em partes) | 39.500 | 3.162 | 12 min |
 
+Partida inteira com o robô casual, uma execução por caso, com o derretimento anterior ao commit d559325:
+
+| Semente | Sem água | Linha antiga | Linha nova | Compra e fica pronta |
+|---|---:|---:|---:|---|
+| 1 | 5,97 h | 5,88 a 6,16 h | 5,76 h | 106 e 107 min |
+| 2 | 5,93 h | 6,71 a 6,74 h | 5,54 h | 110 e 110 min |
+
+O robô monta a linha de uma vez, assim que tem o dinheiro; uma pessoa leva mais tempo. Ele também não compra as melhorias da linha.
+
 ## Persistência e co-op
 
 AutomationRules.Validate aplica a migração 3 aos catálogos e às regras de saves antigos. Baterias, estoques e cargas existentes nunca são reduzidos; não há mudança em saldo, máquinas compradas ou água armazenada. IDs e preços de reembolso de equipamentos descontinuados são preservados. As regras continuam autoritativas no host e viajam no snapshot existente.
