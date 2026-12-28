@@ -37,7 +37,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void DemoSnowLabStandsStillUntilUndercut()
         {
-            var g=new Expedition();AutomationDemo.Prepare(g);var v=g.state.volume;
+            var g=new Expedition();AutomationDemo.Prepare(g);var v=g.state.volume;SnowLab.Build(v);
             double LabSnow(){double t=0;for(int z=SnowLab.MinZ-6;z<=SnowLab.MaxZ+6;z++)for(int x=SnowLab.MinX-6;x<=SnowLab.MaxX+6;x++)for(int y=0;y<VolumeWorld.NY;y++)t+=v.Get(x,y,z).snow;return t;}
             int f=Mathf.CeilToInt(v.GroundHeight(38,89));double start=LabSnow();
             for(int i=0;i<300;i++){v.ProcessSupport();v.ProcessSnow(VolumeWorld.SnowStep);}
