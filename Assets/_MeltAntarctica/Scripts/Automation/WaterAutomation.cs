@@ -108,6 +108,8 @@ namespace MeltAntarctica
             p.energy-=need;p.consumedKW+=kw;m.consumedKW+=kw;State.spentEnergy+=need;return true;
         }
         bool TryConnection(MachineState from,MachineState to,int slot,out Vector3[] points,out string reason)=>connectionRoute!=null?connectionRoute(from,to,slot,out points,out reason):AutomationPlumbing.TryPath(from,to,slot,connectionClear,out points,out reason);
+        // Says whether the terminal is missing or the pipe has no room to reach it.
+        string NoTerminal(MachineState m)=>State.machines.Exists(t=>t.kind==MachineKind.Seller&&!t.packed&&t.on&&SameOwner(t,m)&&FlatDistance(t.position,m.position)<=AutomationPlumbing.MaxReach)?"O cano não passa · afaste ou gire as máquinas":"Coloque um terminal de venda a até "+AutomationPlumbing.MaxReach.ToString("F0")+" m";
         MachineState WaterTarget(MachineState m){var t=State.Find(m.output);return t!=null&&!t.packed&&t.on&&TryConnection(m,t,0,out _,out _)?t:null;}
         double WaterCapacity(MachineState m)=>m.IsWaterPlant?3000:Spec(m).stock;
         double WaterRoom(MachineState t,bool pure)
@@ -129,11 +131,11 @@ namespace MeltAntarctica
                 switch(m.kind){
                     case MachineKind.WaterMelter:
                         double volume=Math.Min(m.stock,Math.Min(WaterRate(s,m)*dt,Math.Max(0,WaterCapacity(m)-m.rawWater)/State.rules.iceLitres));
-                        m.message=target==null?"Coloque um terminal de venda a até "+AutomationPlumbing.MaxReach.ToString("F0")+" m":m.stock<=.00001?"Esperando gelo dos quebradores":volume<=0?"Água cheia · esperando a venda":m.message;
+                        m.message=target==null?NoTerminal(m):m.stock<=.00001?"Esperando gelo dos quebradores":volume<=0?"Água cheia · esperando a venda":m.message;
                         if(volume>0&&WaterPower(m,dt,s.workKW*(m.upgraded?2:1))){m.stock-=volume;double litres=volume*State.rules.iceLitres;m.rawWater+=litres;State.waterProduced+=litres;Active(m,target==null?m.message:"Derretendo gelo",dt);}
                         SendWater(m,target,false,dt);break;
                     case MachineKind.Purifier:
-                        m.message=target==null?"Coloque um terminal de venda a até "+AutomationPlumbing.MaxReach.ToString("F0")+" m":"Esperando água da usina";
+                        m.message=target==null?NoTerminal(m):"Esperando água da usina";
                         double input=Math.Min(m.rawWater,Math.Min(s.processRate*dt,Math.Max(0,s.stock-m.pureWater)/State.rules.purificationYield));
                         if(input>0&&WaterPower(m,dt,s.workKW)){m.rawWater-=input;double purified=input*State.rules.purificationYield;m.pureWater+=purified;m.processedLitres+=purified;State.waterPurified+=purified;State.waterWaste+=input-purified;Active(m,"Purificando",dt);}
                         SendWater(m,target,true,dt);break;

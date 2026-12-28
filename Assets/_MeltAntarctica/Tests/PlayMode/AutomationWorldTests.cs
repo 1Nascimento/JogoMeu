@@ -20,6 +20,18 @@ namespace MeltAntarctica.Tests
             var a=new MachineState{id=1,kind=MachineKind.WaterMelter,packed=false,position=new Vector3(0,.16f,100)};var b=new MachineState{id=2,kind=MachineKind.Seller,packed=false,position=new Vector3(5.5f,.16f,100)};
             Assert.IsFalse(AutomationPlumbing.TryPath(a,b,0,world.ConnectionClear,out _,out _));wall.SetActive(false);Physics.SyncTransforms();Assert.IsTrue(AutomationPlumbing.TryPath(a,b,0,world.ConnectionClear,out var path,out _));var mesh=AutomationModels.Connection(root.transform,path,true);Assert.IsNotNull(mesh.GetComponentInChildren<MeshFilter>());Assert.AreEqual(AutomationPlumbing.Outlet(a),path[0]);Assert.AreEqual(AutomationPlumbing.Input(b,a),path[path.Length-1]);Object.Destroy(root);Object.Destroy(wall);yield return null;
         }
+        [UnityTest] public IEnumerator WaterPipeConnectsWhateverWayTheMachinesFace()
+        {
+            var main=new GameObject("Pipe facing fixture").AddComponent<BetaGame>();main.StartGame(false,false);yield return null;var state=main.session.authority.Automation.State;var world=main.world.automation;
+            foreach(var pair in new[]{(MachineKind.WaterMelter,MachineKind.Seller),(MachineKind.WaterMelter,MachineKind.Purifier),(MachineKind.Purifier,MachineKind.Seller)}){
+                state.machines.Clear();var a=new MachineState{id=state.nextId++,kind=pair.Item1,packed=false,position=new Vector3(-6,.22f,-6)};var b=new MachineState{id=state.nextId++,kind=pair.Item2,packed=false,position=new Vector3(0,.22f,-6)};state.machines.Add(a);state.machines.Add(b);
+                for(int i=0;i<16;i++){
+                    a.yaw=i%4*90;b.yaw=i/4*90;for(int f=0;f<3;f++){world.Sync(main.session.authority.state);yield return null;}
+                    foreach(var actor in main.world.GetComponentsInChildren<AutomationActor>()){var m=actor.id==a.id?a:b;actor.transform.SetPositionAndRotation(m.position,Quaternion.Euler(0,m.yaw,0));}Physics.SyncTransforms();world.InvalidateConnections();
+                    Assert.IsTrue(world.TryConnection(a,b,0,out _,out string reason),a.kind+" yaw "+a.yaw+" to "+b.kind+" yaw "+b.yaw+": "+reason);
+                }
+            }
+        }
         [UnityTest] public IEnumerator MainSceneOperationSurvivesWorldReconstruction()
         {
             var game=new GameObject("Automation full runtime integration").AddComponent<BetaGame>();yield return game.AutomationScenario(false);

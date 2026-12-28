@@ -426,6 +426,13 @@ namespace MeltAntarctica
                 if(panel==panels[i])Box(new Rect(420+i*250,200,240,3),new Color(1,.4f,.15f));
             }
         }
+        string Number(float value)=>ToolRules.Number(value,settings.english);
+        // Strength on the one heat scale shared by tools, suits and machines, next to the strongest of the same list.
+        void ForceBar(float x,float y,float force,float strongest,float width,float gap)
+        {
+            Label(x,y,gap,Text("Força ","Power ")+Number(force),small);
+            Bar(x+gap,y+7,width,strongest>0?Mathf.Max(.015f,force/strongest):0,new Color(1,.4f,.15f));
+        }
         void DrawTerminals()
         {
             var w=Me;if(w==null)return;
@@ -433,10 +440,11 @@ namespace MeltAntarctica
             if(panel=="shop") {
                 bool here=CentralLayout.CanUse(body.transform.position,CentralStation.Shop);
                 Label(420,115,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();
+                float strongest=0;for(int i=0;i<tools.Length;i++)strongest=Mathf.Max(strongest,ToolRules.Power(tools[i],w.Level(i,0)));
                 for(int i=0;i<tools.Length;i++) {
                     var t=tools[i];int y=226+i*70;bool owned=(w.owned&(1<<i))!=0;
                     Label(420,y,235,settings.english?t.en:t.pt);
-                    Label(420,y+24,235,t.power+"× · "+t.range+" m",small);
+                    ForceBar(420,y+25,ToolRules.Power(t,w.Level(i,0)),strongest,80,95);Label(604,y+25,56,Number(ToolRules.Range(t,w.Level(i,1)))+" m",small);
                     GUI.enabled=owned||here;if(Button(660,y,130,owned?w.tool==i?Text("Em uso","In use"):Text("Equipar","Equip"):"$ "+t.price))session.Send(new Command{kind=owned?"equip":"buy",value=i});GUI.enabled=true;
                 }
                 Box(new Rect(808,226,2,350),new Color(.12f,.23f,.3f));

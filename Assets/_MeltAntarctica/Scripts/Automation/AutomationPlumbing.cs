@@ -34,10 +34,11 @@ namespace MeltAntarctica
             reason="Longe demais · aproxime as máquinas";if(Vector3.Distance(from.position,to.position)>MaxReach+.001f)return false;
             Vector3 a=Outlet(from,slot),b=Input(to,from);if(Vector3.Distance(a,b)>MaxReach+2)return false;
             Vector3 first=a+Outward(from,OutletLocal(from.kind,slot))*.3f,last=b+Outward(to,InputLocal(to,from))*.3f;
-            // Two orthogonal routes. End tangents always point out of the actual sockets.
-            for(int route=0;route<6;route++){
+            // Orthogonal routes, straightest first; the wide ones go around the machines, so facing the wrong way still connects.
+            // End tangents always point out of the actual sockets.
+            for(int route=0;route<12;route++){
                 var raw=new List<Vector3>{a,first};
-                if(Vector3.Distance(first,last)>.02f){if(route==0||route>=4){float x=route==4?Mathf.Min(first.x,last.x)-.65f:route==5?Mathf.Max(first.x,last.x)+.65f:(first.x+last.x)*.5f;raw.Add(new Vector3(x,first.y,first.z));raw.Add(new Vector3(x,last.y,last.z));}else{float z=route==2?Mathf.Min(first.z,last.z)-.65f:route==3?Mathf.Max(first.z,last.z)+.65f:(first.z+last.z)*.5f;raw.Add(new Vector3(first.x,first.y,z));raw.Add(new Vector3(last.x,last.y,z));}}
+                if(Vector3.Distance(first,last)>.02f){float wide=route<6?.65f:route<8?1.6f:route<10?2.3f:3.2f;if(route==0||route==4||route==5){float x=route==4?Mathf.Min(first.x,last.x)-.65f:route==5?Mathf.Max(first.x,last.x)+.65f:(first.x+last.x)*.5f;raw.Add(new Vector3(x,first.y,first.z));raw.Add(new Vector3(x,last.y,last.z));}else{float z=route==1?(first.z+last.z)*.5f:route%2==0?Mathf.Min(first.z,last.z)-wide:Mathf.Max(first.z,last.z)+wide;raw.Add(new Vector3(first.x,first.y,z));raw.Add(new Vector3(last.x,last.y,z));}}
                 raw.Add(last);raw.Add(b);var points=new List<Vector3>();foreach(var p in raw)if(points.Count==0||Vector3.Distance(points[points.Count-1],p)>.015f)points.Add(p);
                 if(points.Count>2&&(Vector3.Dot((points[1]-points[0]).normalized,(points[2]-points[1]).normalized)<-.01f||Vector3.Dot((points[points.Count-1]-points[points.Count-2]).normalized,(points[points.Count-2]-points[points.Count-3]).normalized)<-.01f))continue;
                 for(int i=1;i<points.Count-1;){var u=(points[i]-points[i-1]).normalized;var v=(points[i+1]-points[i]).normalized;if(Vector3.Dot(u,v)>.9999f)points.RemoveAt(i);else i++;}

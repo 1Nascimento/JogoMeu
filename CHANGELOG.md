@@ -14,6 +14,13 @@ Montar a linha agora são quatro peças: usina de energia, quebrador, usina de �
 - Quebradores não ficam mais parados um de frente para o outro, na fila de descarga, tentando sair da recarga ou insistindo em gelo sem caminho.
 - Saves antigos: usina e quebrador avançados viram a máquina normal já melhorada; divisor, reservatório e cano são reembolsados com a água e o gelo que tinham dentro.
 
+## Relatórios perto da porta e valores das melhorias
+
+- Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada ferramenta, exoesqueleto e máquina que derrete ou quebra gelo mostra a **Força** e uma barra comparando com a mais forte da lista. A força da ferramenta já conta as melhorias. A dos quebradores é convertida para a mesma escala: é o calor que tiraria a mesma quantidade de gelo.
+- Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
+- Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
+
 ## Um carro térmico só, com piloto automático
 
 O carro que se dirige e o carro automático viraram um só. Você sempre pode dirigir; o piloto automático é uma melhoria que faz o carro trabalhar sozinho na área marcada no mapa. Entrar assume o volante e sair devolve o trabalho ao piloto.
@@ -23,12 +30,6 @@ O carro que se dirige e o carro automático viraram um só. Você sempre pode di
 - Ritmo medido: cerca de 100 m³/s dirigindo e de 75 a 80 m³/s no piloto em áreas grandes. O piloto também limpa a película fina de neve que fica sobre a rocha.
 - Saves antigos: o carro automático vira o carro com o piloto instalado, com a mesma bateria e a mesma área.
 - Salvar com o canhão apontado para baixo não invalida mais o save.
-
-## Relatórios perto da porta e valores das melhorias
-
-- Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
-- Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
-- Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
 
 ## Gelo e neve molhados ao derreter
 
