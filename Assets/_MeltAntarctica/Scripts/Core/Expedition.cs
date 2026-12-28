@@ -144,11 +144,12 @@ namespace MeltAntarctica
             return false;
         }
         // Upgrade prices come from melt-rate tests in the real voxel world (Dec 2026, three ice faces per case).
-        // Base: the first power level pays itself back in about 10 minutes of melting with that tool.
+        // Base: the flame thrower's first power level pays itself back in about 10 minutes of melting. The four
+        // tools before it are cheaper so that upgrades keep up with the quick start (see EquipmentCatalog).
         // Weight: what each category adds to the melt rate next to power, measured alone and taken out of a
         // maxed tool. Power doubles a tool; radius and efficiency only matter on the big tools; range and
         // capacity barely change the rate, so they are cheap conveniences (floor 8%).
-        static readonly int[] UpgradeBase={50,120,300,600,900};
+        static readonly int[] UpgradeBase={30,60,120,250,900};
         static readonly float[,] UpgradeWeight={
             {1,.08f,.08f,.08f,.08f,.08f},
             {1,.08f,.08f,.08f,.08f,.08f},
