@@ -103,7 +103,10 @@ namespace MeltAntarctica
             world.landscape.Sync(g.state,true);yield return new WaitForSeconds(.5f);world.landscape.Sync(g.state,true);
             view.transform.position=eye;view.transform.LookAt(look);yield return null;CaptureWorldFrame(Path.Combine(directory,"snow-lab-after.png"));
             double snowAfter=0;for(int z=SnowLab.MinZ-3;z<=SnowLab.MaxZ+3;z++)for(int x=SnowLab.MinX-3;x<=SnowLab.MaxX+3;x++)for(int y=0;y<VolumeWorld.NY;y++)snowAfter+=v.Get(x,y,z).snow;
-            bool floating=false;for(int z=83;z<=87;z++)for(int x=37;x<=39;x++)floating|=v.Get(x,f+7,z).Total>.001f;for(int z=83;z<=85;z++)for(int x=31;x<=33;x++)floating|=v.Get(x,f+7,z).Total>.001f;
+            // Floating means snow above the cut with nothing under it. Snow that slid off and piled up on a full
+            // column (the cut refilled) rests on the ground and is not floating.
+            bool Hangs(int x,int z)=>v.Get(x,f+7,z).Total>.001f&&v.Get(x,f+6,z).Total<=.001f;
+            bool floating=false;for(int z=83;z<=87;z++)for(int x=37;x<=39;x++)floating|=Hangs(x,z);for(int z=83;z<=85;z++)for(int x=31;x<=33;x++)floating|=Hangs(x,z);
             Debug.Log("SNOW_LAB ticks="+ticks+" before="+snowBefore.ToString("F2")+" after="+snowAfter.ToString("F2")+" moved="+v.snowMovedVolume.ToString("F1")+" awake="+v.SnowAwake+" fragments="+v.fragments.Count+" floating="+floating);
             if(floating)throw new Exception("Snow left floating in the lab");if(v.snowMovedVolume<5)throw new Exception("Lab snow did not move");
         }
