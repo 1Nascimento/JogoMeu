@@ -13,8 +13,8 @@ A revisão mede orçamento térmico total, limpeza real, raio, alcance e tempo d
 | EX-2 Colosso | 110.000 | 820 | 24 m | 7,5 m | 25 s |
 | Drone térmico | 12.500 | 25 | voo autônomo | 2,8 m | consumo 14 kW + voo |
 | Drone térmico avançado | 30.000 | 65 | voo autônomo | 3,8 m | consumo 28 kW + voo |
-| Canhão veicular manual | 150.000 | 1.100 | 60 m | 4,2 m | consumo 80 kW + condução |
-| Carro térmico automático | 210.000 | 1.300 | 60 m | 4 m | consumo 90 kW + condução |
+| Carro térmico (dirigindo) | 150.000 | 1.100 | 60 m | 4,2 m | consumo 80 kW + condução |
+| Piloto automático (melhoria do carro, migração 4) | +60.000 | usa o canhão do carro | — | — | — |
 | Disco térmico | 600.000 | 2.600 | emissor inferior | múltiplos emissores | consumo 180 kW + voo |
 
 As potências acima são o total compartilhado pelos emissores, não por mão ou bocal. Calor/s não é m³/s: a resistência e o contato com a superfície alteram a produção. As melhorias atuais continuam funcionando; o lança-chamas maximizado também faz parte do teste para evitar comparar um traje com uma ferramenta incompleta.

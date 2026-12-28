@@ -11,9 +11,10 @@ namespace MeltAntarctica
         public string AutomationScenarioResult{get;private set;}
         MachineState ScenarioBuy(MachineKind kind,Vector3 position,int next=0)
         {
-            var g=session.authority;var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);
-            if(!g.Apply(0,new Command{kind="auto/buy",value=(int)kind}))throw new Exception("Scenario purchase "+kind);
-            var item=g.state.automation.machines[g.state.automation.machines.Count-1];w.position=position+Vector3.up;
+            // Upgraded machines are bought in their basic form and upgraded before being placed.
+            var g=session.authority;var w=g.Player(0);w.position=CentralLayout.Position(CentralStation.Shop);var bought=kind==MachineKind.AdvancedPlant?MachineKind.Plant:kind==MachineKind.AdvancedBreaker?MachineKind.Breaker:kind;
+            if(!g.Apply(0,new Command{kind="auto/buy",value=(int)bought}))throw new Exception("Scenario purchase "+kind);
+            var item=g.state.automation.machines[g.state.automation.machines.Count-1];if(bought!=kind&&!g.Apply(0,new Command{kind="auto/upgrade",value=item.id}))throw new Exception("Scenario upgrade "+kind);w.position=position+Vector3.up;
             if(!g.Automation.CanPlace(item,position,180,0,next,out string reason))throw new Exception("Scenario placement "+kind+": "+reason);
             if(!g.Apply(0,new Command{kind="auto/place",value=item.id,position=position,yaw=180,target=next}))throw new Exception("Scenario placement rejected "+kind);
             world.automation.Sync(g.state);return item;

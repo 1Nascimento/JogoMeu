@@ -2,6 +2,7 @@ namespace MeltAntarctica
 {
     public sealed partial class AutomationRules
     {
+        const string CarTitle="Carro térmico",AutopilotTitle="Piloto automático do carro";
         static MachineSpec VehicleDockSpecification()=>new MachineSpec{title="Estação de recarga veicular",price=7000,radius=4.8f,chargeKW=180,docks=1};
         void InstallThermalVehicles(){
             // Keep saved IDs for the retired basic vehicle, the manual advanced vehicle and its dock.
@@ -11,7 +12,7 @@ namespace MeltAntarctica
             if(specs[(int)MachineKind.AutomaticThermalVehicle]==null){
                 var advanced=specs[(int)MachineKind.AdvancedThermalCannon];
                 specs[(int)MachineKind.AutomaticThermalVehicle]=new MachineSpec{
-                    title="Carro térmico avançado automático", price=48000, radius=advanced.radius,
+                    title=AutopilotTitle, price=48000, radius=advanced.radius,
                     battery=advanced.battery, speed=advanced.speed, driveKW=advanced.driveKW,
                     workKW=advanced.workKW, workPower=advanced.workPower, beamRadius=advanced.beamRadius, range=advanced.range
                 };
@@ -21,12 +22,21 @@ namespace MeltAntarctica
         // Version 3: separate the manual thermal ladder from the automation premium; price a
         // complete extraction/water chain, not its individual heat number. Storage can only grow
         // so an existing save never loses ice, water, charge, owned machines or player money.
+        // Version 4: one thermal car. It keeps version 3's manual price and power, and the autopilot is an upgrade for
+        // the difference to version 3's automatic car (60k), so the car that works alone still costs 210k in all.
+        // The old automatic car's slot now holds the autopilot in the catalogue.
         public int balanceVersion;
-        const int BalanceVersion=3;
+        const int BalanceVersion=4;
         // Keep this outside the constructor: JsonUtility retains constructor field values when
         // a legacy save omits a field. Validate runs after deserialization and catalogue loading.
         void ApplyBalance(){
             if(balanceVersion>=BalanceVersion||specs==null||specs.Length<KindCount)return;
+            if(balanceVersion<3)ApplyProgression();
+            var car=specs[(int)MachineKind.AdvancedThermalCannon];car.title=CarTitle;
+            var pilot=specs[(int)MachineKind.AutomaticThermalVehicle];pilot.title=AutopilotTitle;pilot.price=60000;
+            balanceVersion=BalanceVersion;
+        }
+        void ApplyProgression(){
             MachineSpec Set(MachineKind kind,int price,float workPower=-1){
                 var s=specs[(int)kind];if(s==null)return null;
                 s.price=price;if(workPower>=0)s.workPower=workPower;return s;
@@ -55,7 +65,6 @@ namespace MeltAntarctica
             var saucer=Set(MachineKind.ThermalSaucer,600000,2600);Battery(saucer,360);
             if(saucer!=null)saucer.workKW=180;
             // Retired kinds (including the original basic cannon) retain their refund prices.
-            balanceVersion=BalanceVersion;
         }
     }
 }

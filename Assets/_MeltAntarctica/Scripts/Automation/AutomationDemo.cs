@@ -12,7 +12,7 @@ namespace MeltAntarctica
         {
             switch(index){
                 case 0:return Floor(-12,0)+Vector3.up*1.02f;
-                case 1:return Floor(20,3)+Vector3.up*1.02f;
+                case 1:return Floor(14,3)+Vector3.up*1.02f;
                 case 3:return SnowLab.Viewpoint;
                 default:return Floor(0,24)+Vector3.up*1.02f;
             }
@@ -52,7 +52,7 @@ namespace MeltAntarctica
             }
             void Connect(MachineState from,MachineState to,MachineState power)
             {
-                if(Vector3.Distance(from.position,to.position)>7)throw new InvalidOperationException("Demo output too far apart");
+                if(Vector3.Distance(from.position,to.position)>AutomationPlumbing.MaxReach)throw new InvalidOperationException("Demo output too far apart");
                 from.output=to.id;from.plant=power.id;
             }
             MachineState Water(MachineKind kind,float x,float z,MachineState power,float yaw=0)
@@ -65,30 +65,21 @@ namespace MeltAntarctica
             void Loaded(MachineState robot)
             {robot.cargo=game.Automation.Spec(robot).cargo;robot.returning=true;robot.mode=MachineMode.Returning;}
 
-            // Energy: direct ice delivery, plus an independent splitter feeding power and water.
+            // Energy: one basic plant fed by a conveyor and one with its upgrade, which runs both water lines.
             var basic=Add(MachineKind.Plant,Floor(-19,5),180);
             var advanced=Add(MachineKind.AdvancedPlant,Floor(-4,5),180);
-            var splitter=Water(MachineKind.Splitter,0,10.2f,advanced,180);splitter.stock=1.5;
-            var direct=Belt(basic);var divided=Belt(splitter);
 
-            // Purified-water line, fed only with solid ice from the splitter. Every stock is finite.
-            var melter=Water(MachineKind.WaterMelter,5.5f,10.2f,advanced);melter.stock=4;melter.rawWater=160;
-            var pipe=Water(MachineKind.Pipe,11,10.2f,advanced,90);
-            var tank=Water(MachineKind.Tank,16.5f,10.2f,advanced);tank.rawWater=180;
-            var purifier=Water(MachineKind.Purifier,22,10.2f,advanced);purifier.rawWater=200;purifier.pureWater=80;
-            var cleanPipe=Water(MachineKind.Pipe,27.5f,10.2f,advanced,90);
-            var cleanTank=Water(MachineKind.Tank,33,10.2f,advanced);cleanTank.pureWater=240;
-            var seller=Water(MachineKind.Seller,38.5f,10.2f,advanced);seller.pureWater=320;
-            Connect(melter,pipe,advanced);Connect(pipe,tank,advanced);
-            Connect(tank,purifier,advanced);Connect(purifier,cleanPipe,advanced);Connect(cleanPipe,cleanTank,advanced);Connect(cleanTank,seller,advanced);
-            Connect(splitter,advanced,advanced);splitter.alternate=melter.id;splitter.splitPercent=50;
+            // The full line: upgraded water plant, purifier and terminal. Every stock is finite.
+            var melter=Water(MachineKind.WaterMelter,5.5f,10.2f,advanced,180);melter.upgraded=true;melter.stock=4;melter.rawWater=160;
+            var purifier=Water(MachineKind.Purifier,14,10.2f,advanced);purifier.rawWater=200;purifier.pureWater=80;
+            var seller=Water(MachineKind.Seller,22,10.2f,advanced);seller.pureWater=320;
+            Connect(melter,purifier,advanced);Connect(purifier,seller,advanced);
+            var direct=Belt(basic);var divided=Belt(melter);
 
-            // A second line sells raw water so the player can compare the two revenues.
-            // Its melter starts with a full, finite ice stock; there is no snow-only feed any more.
-            var rawMelter=Water(MachineKind.WaterMelter,22,20,advanced);rawMelter.stock=game.Automation.Spec(rawMelter).stock;rawMelter.rawWater=160;
-            var rawPipe=Water(MachineKind.Pipe,27.5f,20,advanced,90);
-            var rawSeller=Water(MachineKind.Seller,33,20,advanced);rawSeller.rawWater=320;
-            Connect(rawMelter,rawPipe,advanced);Connect(rawPipe,rawSeller,advanced);
+            // A second line sells raw water, far enough not to connect to the first, to compare the two incomes.
+            var rawMelter=Water(MachineKind.WaterMelter,22,24,advanced);rawMelter.stock=game.Automation.Spec(rawMelter).stock;rawMelter.rawWater=160;
+            var rawSeller=Water(MachineKind.Seller,31,24,advanced);rawSeller.rawWater=320;
+            Connect(rawMelter,rawSeller,advanced);
 
             var breaker=Robot(MachineKind.Breaker,AutomationPorts.Dump(direct),basic,direct,-19);Loaded(breaker);
             var heavy=Robot(MachineKind.AdvancedBreaker,AutomationPorts.Dump(divided),advanced,divided,-4);Loaded(heavy);
@@ -101,17 +92,17 @@ namespace MeltAntarctica
             var eastPad=Add(MachineKind.DroneStation,Floor(37,22));eastPad.plant=advanced.id;
             Drone(MachineKind.ThermalDrone,westPad,0,-32);Drone(MachineKind.ThermalDrone,westPad,1,-26);
             Drone(MachineKind.AdvancedThermalDrone,eastPad,0,36);
-            // The automatic vehicle starts with a work area beyond the cleared yard.
+            // The car with the autopilot starts with a work area beyond the cleared yard.
             var westMooring=Add(MachineKind.VehicleDock,Floor(-27,16));westMooring.plant=basic.id;
             var eastMooring=Add(MachineKind.VehicleDock,Floor(0,25));eastMooring.plant=advanced.id;
-            foreach(var pair in new[]{(MachineKind.AutomaticThermalVehicle,westMooring),(MachineKind.AdvancedThermalCannon,eastMooring)}){var ship=Add(pair.Item1,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
+            foreach(var pair in new[]{(true,westMooring),(false,eastMooring)}){var ship=Add(MachineKind.AdvancedThermalCannon,AutomationEngine.ThermalVehicleBerth(pair.Item2));ship.autopilot=ship.autoMode=pair.Item1;ship.chargeStation=pair.Item2.id;ship.docked=true;ship.vehicleVersion=1;ship.battery=game.Automation.Spec(ship).battery*.75f;ship.aimPitch=70;}
             // The thermal saucer waits on its own pad, ready to fly over the mountains.
             var saucerPad=Add(MachineKind.VehicleDock,Floor(58,22));saucerPad.plant=advanced.id;var saucer=Add(MachineKind.ThermalSaucer,AutomationEngine.ThermalVehicleBerth(saucerPad)+Vector3.up*AutomationEngine.SaucerRest);saucer.chargeStation=saucerPad.id;saucer.docked=true;saucer.vehicleVersion=1;saucer.battery=game.Automation.Spec(saucer).battery;
 
 
             var worker=game.Player(0)??game.AddPlayer(0);worker.money=25000;worker.owned=31;
             worker.position=Viewpoint(0);worker.yaw=0;worker.pitch=0;
-            var automatic=state.machines.Find(m=>m.IsAutomaticVehicle);
+            var automatic=state.machines.Find(m=>m.HasAutopilot);
             game.Apply(worker.id,new Command{kind="auto/area",value=automatic.id,position=Floor(-23,50),radius=7});
             game.InfiniteMoney=true;game.InfiniteEnergy=true;game.DemoUnlimitedEquipment=true;state.Validate();
         }
