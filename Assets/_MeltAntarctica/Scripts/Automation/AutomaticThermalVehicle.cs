@@ -15,6 +15,8 @@ namespace MeltAntarctica
         // The beam sweeps around the target like a driver would: held still it empties the nearest cells and wastes heat.
         const float AutopilotSweep = 3.5f;
         const float AutopilotLowYield = 3;
+        // It never misses, so at full power it would nearly match a driver. This leaves it at about 70% of one on tall mountains.
+        const float AutopilotPower = .85f;
         internal const float AutomaticMinPitch = -60;
         static readonly float[] StandGaps = { 6, 12, 20, 30 };
 
@@ -315,7 +317,7 @@ namespace MeltAntarctica
             }
             var origin = Muzzle(m);
             float range = Mathf.Min(Spec(m).range, Vector3.Distance(origin, plan.target) + AutopilotSweep + 1.15f);
-            float removed = FireThermalVehicle(m, game.Player(m.owner) ?? game.Player(0), dt, range, plan.mask, VolumeWorld.At(plan.target));
+            float removed = FireThermalVehicle(m, game.Player(m.owner) ?? game.Player(0), dt * AutopilotPower, range, plan.mask, VolumeWorld.At(plan.target));
             m.target = ThermalVehicleImpact(surveyedTerrain, origin, Aim(m), range);
             // Little left around the target: hold the beam still on it. If that does not finish it either, move on.
             if (removed > AutopilotLowYield * dt) { plan.lastMelt = clock; plan.steady = false; }

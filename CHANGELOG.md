@@ -13,7 +13,7 @@ O carro que se dirige e o carro automático viraram um só. Você sempre pode di
 
 - Carro $ 150.000 (como na progressão v3) e piloto $ 60.000: o carro que trabalha sozinho continua custando $ 210.000 ao todo.
 - O piloto anda sobre neve e gelo, não só em rocha limpa, e derrete a face mais alta que enxerga. Antes ficava parado a maior parte do tempo. Também derrete o gelo que fica entre ele e a área, em vez de rodear a montanha.
-- Ritmo medido: cerca de 100 m³/s dirigindo e de 75 a 80 m³/s no piloto em áreas grandes. O piloto também limpa a película fina de neve que fica sobre a rocha.
+- Ritmo medido: de 85 a 100 m³/s dirigindo e cerca de 70 m³/s no piloto, em montanha alta. O piloto também limpa a película fina de neve que fica sobre a rocha.
 - Saves antigos: o carro automático vira o carro com o piloto instalado, com a mesma bateria e a mesma área.
 - Salvar com o canhão apontado para baixo não invalida mais o save.
 
