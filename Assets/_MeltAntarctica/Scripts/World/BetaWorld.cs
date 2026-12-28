@@ -9,7 +9,9 @@ namespace MeltAntarctica
         readonly List<GameObject> lootVisuals=new List<GameObject>();
         public Material snow, metal, orange, dark, cyan, iceMaterial;
         public FrozenLandscape landscape;
-        public MissionCentral central;public Material professional,heatRed;public AutomationWorld automation;public MeltSounds meltSounds;
+        public MissionCentral central;public Material professional,heatRed;public AutomationWorld automation;public MeltSounds meltSounds;public MeltLook meltLook;
+        // Heat of one player on snow or ice, reported every frame: what it sounds and looks like.
+        public void MeltContact(int player,bool touching,Vector3 at,float radius){meltSounds.Heat(player,touching,at);meltLook.Heat(player,touching,at,radius);}
         readonly Dictionary<int,Transform> avatars=new Dictionary<int,Transform>();
         sealed class RemoteGear{public int tool=-1;public Transform pivot;public EquipmentRig rig;public AudioSource sound;}
         readonly Dictionary<int,RemoteGear> remoteGear=new Dictionary<int,RemoteGear>();
@@ -48,7 +50,7 @@ namespace MeltAntarctica
             }
 
             var machines=new GameObject("Glacial automation runtime");machines.transform.SetParent(transform,false);automation=machines.AddComponent<AutomationWorld>();
-            var sounds=new GameObject("Melting ice sounds");sounds.transform.SetParent(transform,false);meltSounds=sounds.AddComponent<MeltSounds>();meltSounds.Watch(state.volume);
+            var sounds=new GameObject("Melting ice sounds");sounds.transform.SetParent(transform,false);meltSounds=sounds.AddComponent<MeltSounds>();meltSounds.Watch(state.volume);meltLook=new GameObject("Melting surface look").AddComponent<MeltLook>();meltLook.transform.SetParent(transform,false);
             loot=new GameObject[state.ice.Length];lootVisuals.Clear();
             foreach(var c in state.ice) {
                 // Logical samples have no independent mesh, scale or renderer.
@@ -88,7 +90,7 @@ namespace MeltAntarctica
                 if(gear.tool!=w.tool){gear.tool=w.tool;gear.rig.Configure(this,w.tool,gear.sound);}
                 var tool=defaultTools[w.tool];var dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=tool.range+w.Level(1)*1.5f;Vector3 origin=w.position+Vector3.up*.65f,impact;bool touching=IceLandscape.Trace(state,origin,dir,range,out impact);var aim=touching?impact:origin+dir*range;
                 gear.rig.Animate(w.heating&&!w.reload&&w.energy>0&&!CentralLayout.Contains(w.position),w.reload,Mathf.Clamp01(Vector3.Distance(a.position,w.position)),range,tool.radius*(1+w.Level(2)*.22f),aim,meltSounds.Effects);
-                meltSounds.Heat(w.id,gear.rig.InUse&&touching&&(state.volume!=null||IceLandscape.MeltableAt(state,aim.x,aim.z))&&MeltSounds.Reaches(state,origin,aim),aim);
+                MeltContact(w.id,gear.rig.InUse&&touching&&(state.volume!=null||IceLandscape.MeltableAt(state,aim.x,aim.z))&&MeltSounds.Reaches(state,origin,aim),aim,tool.radius*(1+w.Level(2)*.22f));
             }
             foreach(var pair in avatars) if(System.Array.Find(state.players,w=>w.id==pair.Key)==null) pair.Value.gameObject.SetActive(false);
         }

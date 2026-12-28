@@ -4,7 +4,7 @@ Nenhum modelo, textura, áudio ou código extraído de jogos de referência foi 
 
 ## Sons de derreter
 
-Arquivos em `Assets/_MeltAntarctica/Resources/MeltSound`. `Tool_Air_*` e `Zone_Clear_Plim` foram criados do zero para o projeto. O arquivo de créditos não separa a origem de `Ice_Fizz_Loop`: é som próprio ou trecho das mesmas gravações abaixo, sem restrição de uso nos dois casos. Os demais usam trechos editados destas gravações do Freesound, todas CC0 1.0 (domínio público, uso comercial permitido, crédito opcional), com a licença conferida na página de cada uma em 2026-12-28. Foi usada a prévia em MP3 de cada gravação; os arquivos originais exigem conta no Freesound.
+Arquivos em `Assets/_MeltAntarctica/Resources/MeltSound`. `Tool_Air_*`, `Ice_Fizz_Loop` e `Zone_Clear_Plim` foram criados do zero para o projeto. Os demais usam trechos editados destas gravações do Freesound, todas CC0 1.0 (domínio público, uso comercial permitido, crédito opcional), com a licença conferida na página de cada uma em 2026-12-28. Foi usada a prévia em MP3 de cada gravação; os arquivos originais exigem conta no Freesound.
 
 | Arquivos | Gravação | Autor | Página |
 |---|---|---|---|
@@ -26,8 +26,8 @@ Refinamento da expansão de água: `WaterModels.cs` cria reservatório, purifica
 | Geleiras, montanhas, base, veículos, ferramentas | Código procedural original no projeto | Sem licença de asset externo |
 | Shaders de gelo e texto com profundidade | HLSL original, APIs URP | Código do projeto; dependência Unity |
 | Vento, passos gelo/solo/metal e descoberta | Síntese procedural original | Sem gravações externas |
-| Sopro das ferramentas e "plim" de zona limpa | Sons originais do projeto, criados do zero | Sem gravações externas |
-| Gotas, estalinhos, chiado do gelo, estalo do pedaço e queda na neve | Seis gravações do Freesound, editadas | CC0 1.0; ver "Sons de derreter" |
+| Sopro das ferramentas, chiado do gelo e "plim" de zona limpa | Sons originais do projeto, criados do zero | Sem gravações externas |
+| Gotas, estalinhos, estalo do pedaço e queda na neve | Seis gravações do Freesound, editadas | CC0 1.0; ver "Sons de derreter" |
 | Fontes e primitivas padrão | Recursos embarcados Unity | Termos de uso da Unity |
 | URP 17.7.0, Input System 6.7.0 e demais pacotes do template | Instalação Unity / manifest existente | Consultar LICENSE.md e Third Party Notices nos pacotes |
 | Scripts e assets de tutorial do template | Template URP original preservado | Termos originais da Unity |

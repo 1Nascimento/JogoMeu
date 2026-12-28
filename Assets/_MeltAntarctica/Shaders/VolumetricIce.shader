@@ -28,8 +28,6 @@ Shader "Melt Antarctica/Volumetric Ice"
         _SnowThreshold("Limiar da cobertura de neve",Range(.05,.9))=.45
         _LayerBlend("Largura da transicao de material",Range(.005,.2))=.06
         _RimFrost("Borda cristalina da camada",Range(0,1))=.7
-        [HideInInspector] _HeatSpot("Heat spot",Vector)=(0,0,0,1)
-        [HideInInspector] _HeatAmount("Heat",Float)=0
     }
     SubShader
     {
@@ -51,9 +49,11 @@ Shader "Melt Antarctica/Volumetric Ice"
             TEXTURE2D(_SnowDetail);SAMPLER(sampler_SnowDetail);
             TEXTURE2D(_IceDetail);SAMPLER(sampler_IceDetail);
             CBUFFER_START(UnityPerMaterial)
-            float4 _SnowColor,_SnowShade,_IceColor,_IceShallow,_IceFrostColor,_HeatSpot;
-            float _SnowScale,_SnowRelief,_WindRipples,_Sparkle,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_BubbleAmount,_IceDepth,_Translucency,_SnowThreshold,_LayerBlend,_RimFrost,_HeatAmount;
+            float4 _SnowColor,_SnowShade,_IceColor,_IceShallow,_IceFrostColor;
+            float _SnowScale,_SnowRelief,_WindRipples,_Sparkle,_SnowSmoothness,_IceScale,_IceRelief,_IceSmoothness,_IceRoughnessVariation,_FissureStrength,_BubbleAmount,_IceDepth,_Translucency,_SnowThreshold,_LayerBlend,_RimFrost;
             CBUFFER_END
+            // Wet spots left by heat (MeltLook.cs): centre and radius, how wet each one is, and a sphere around them all.
+            float4 _MeltWetSpots[16];float _MeltWetAmounts[16];float4 _MeltWetBounds;
             float hash(float3 p){p=frac(p*.1031);p+=dot(p,p.yzx+33.33);return frac((p.x+p.y)*p.z);}
             // Arithmetic hash (no sin): the cellular patterns call it 81 times per ice pixel.
             float3 hash3(float3 p){p=frac(p*float3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return frac((p.xxy+p.yxx)*p.zyx);}
@@ -61,6 +61,16 @@ Shader "Melt Antarctica/Volumetric Ice"
             // same values shifted by (37,17) in G, so one bilinear sample returns two neighbouring z slices.
             TEXTURE2D(_MeltNoise);SAMPLER(sampler_MeltNoise);
             float noise(float3 p){float3 i=floor(p),f=frac(p);f=f*f*(3-2*f);float2 uv=i.xy+float2(37,17)*i.z+f.xy;float2 rg=SAMPLE_TEXTURE2D_LOD(_MeltNoise,sampler_MeltNoise,(uv+.5)/256,0).rg;return lerp(rg.x,rg.y,f.z);}
+            float Wetness(float3 world,float3 p)
+            {
+                float result=0;float3 away=world-_MeltWetBounds.xyz;
+                [branch] if(dot(away,away)<_MeltWetBounds.w*_MeltWetBounds.w){
+                    // An uneven edge, like damp soaking outwards, instead of a drawn circle.
+                    float edge=(noise(p*1.3)*.65+noise(p*4.1+5.3)*.35-.5)*.5,dry=1;
+                    [loop] for(int k=0;k<16;k++){float t=distance(world,_MeltWetSpots[k].xyz)/max(.01,_MeltWetSpots[k].w)+edge;dry*=1-_MeltWetAmounts[k]*(1-smoothstep(.15,1,t));}
+                    result=1-dry;}
+                return result;
+            }
             float fbm(float3 p){return noise(p)*.55+noise(p*2.03+7.1)*.3+noise(p*4.07+3.7)*.15;}
             // Cellular distances: F1 for round air bubbles, F2-F1 for thin crack lines between cells.
             float2 cells(float3 p){float3 i=floor(p),f=frac(p);float f1=8,f2=8;
@@ -142,9 +152,13 @@ Shader "Melt Antarctica/Volumetric Ice"
                     iceEmit=_Translucency*(.16+.4*pow(1-ndv,2))*(.7+.3*stria+.4*crackDeep);
                 }
 
+                // Meltwater fills the grain and lies smooth on the surface: less relief, darker, glossy.
+                float wet=Wetness(i.world,p);snowHeight*=1-.8*wet;iceHeight*=1-.4*wet;
                 float3 nSnow=ReliefNormal(i.world,geometric,snowHeight);
                 float3 nIce=ReliefNormal(i.world,geometric,iceHeight);
                 float3 n=normalize(lerp(nIce,nSnow,snow));
+                // The film of water lies in soft uneven swells, so its shine breaks up like on real wet ground.
+                float3 film=geometric;[branch] if(wet>.002){float3 w3=p*3.7;film=normalize(geometric+(float3(noise(w3),noise(w3+11.3),noise(w3+23.7))-.5)*lerp(.26,.42,snow)+(float3(noise(w3*3.1),0,noise(w3*3.1+7.9))-.5)*.1);n=normalize(lerp(n,film,wet*.85));}
                 SurfaceData surface=(SurfaceData)0;
                 surface.albedo=lerp(iceAlbedo,snowAlbedo,snow);
                 surface.metallic=0;
@@ -155,15 +169,15 @@ Shader "Melt Antarctica/Volumetric Ice"
                 Light sun=GetMainLight(lighting.shadowCoord);float lit=sun.shadowAttenuation*sun.distanceAttenuation;
                 // Glints: a few crystals per square metre catch the sun at the right angle.
                 float3 cellId=floor(p*38);float3 facet=normalize(hash3(cellId)*2-1+n*1.5);float3 h=normalize(sun.direction+view);
-                float glint=step(.93,hash(cellId+3.1))*pow(saturate(dot(facet,h)),60)*_Sparkle*(snow+rim);
+                float glint=step(.93,hash(cellId+3.1))*pow(saturate(dot(facet,h)),60)*_Sparkle*(snow+rim)*(1-wet);
                 // Light scattered inside the ice reads as depth instead of a flat plastic colour.
                 float wrap=saturate(dot(n,sun.direction)*.5+.5);
-                float3 scatter=_IceShallow.rgb*iceEmit*(1-snow)*(.35+.65*wrap*lit)*sun.color;
-                float heat=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.2,_HeatSpot.w))*_HeatAmount;
-                // Melting surface: wet, darker and glossier around the working beam.
-                float wet=saturate(1-distance(i.world,_HeatSpot.xyz)/max(.3,_HeatSpot.w*1.7))*_HeatAmount;
-                surface.albedo*=1-.14*wet*snow;surface.smoothness=saturate(surface.smoothness+wet*(.45*snow+.12));
-                surface.emission=scatter+sun.color*glint*lit*.8+float3(.65,.25,.06)*heat*.18*(.8+.2*sin(_Time.y*22+broad*8));
+                float3 scatter=_IceShallow.rgb*iceEmit*(1-snow)*(.35+.65*wrap*lit)*sun.color*(1-.3*wet);
+                surface.albedo*=lerp(1,lerp(float3(.5,.7,.8),float3(.68,.72,.77),snow),wet);surface.smoothness=lerp(surface.smoothness,lerp(.93,.82,snow),wet);
+                // The world has no reflection probe, so the film mirrors the sky colours itself.
+                float3 mirror=reflect(-view,film);float graze=.1+.9*pow(1-saturate(dot(film,view)),5);
+                float3 sheen=lerp(float3(.62,.72,.8),float3(.36,.5,.68),saturate(mirror.y))*graze*.8+sun.color*(pow(saturate(dot(film,h)),220)*.9+pow(saturate(dot(film,h)),28)*.16)*lit;
+                surface.emission=wet*sheen+scatter+sun.color*glint*lit*.8;
                 half4 result=UniversalFragmentPBR(lighting,surface,false,true,false,false,true,false,true);result.rgb=MixFog(result.rgb,i.fog);result.a=1;return result;
             }
             ENDHLSL

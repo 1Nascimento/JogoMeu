@@ -71,7 +71,7 @@ namespace MeltAntarctica
         }
         public void SetHeat(Vector3 point,float radius,bool active)
         {
-            if(volumetric!=null){if(active)heatSpot=new Vector4(point.x,point.y,point.z,radius);heatAmount=Mathf.MoveTowards(heatAmount,active?1:0,Time.deltaTime*7);volumetric.FrozenMaterial.SetVector("_HeatSpot",heatSpot);volumetric.FrozenMaterial.SetFloat("_HeatAmount",heatAmount);return;}
+            if(volumetric!=null)return; // The voxel ice is wetted by MeltLook, for every player.
             if(active)heatSpot=new Vector4(point.x,point.y,point.z,radius);heatAmount=Mathf.MoveTowards(heatAmount,active?1:0,Time.deltaTime*7);material.SetVector("_HeatSpot",heatSpot);material.SetFloat("_HeatAmount",heatAmount);
         }
         public void Sync(ExpeditionState state,bool force=false)

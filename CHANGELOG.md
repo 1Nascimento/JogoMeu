@@ -1,5 +1,12 @@
 # Histórico
 
+## Gelo e neve molhados ao derreter
+
+- Onde o calor encosta, a neve e o gelo escurecem um pouco e ganham brilho de molhado, com transição suave. Quando o calor sai, secam em cerca de 5 s. Vale também para os colegas e os exoesqueletos.
+- O vapor antigo, azulado no gelo, saiu. Ficaram poucos fiapos claros e transparentes que sobem do ponto quente e somem em até 1,6 s, sem tapar a visão.
+- O brilho laranja que piscava no gelo aquecido também saiu.
+- Só a aparência mudou: a quantidade e a velocidade do derretimento são as mesmas.
+
 ## Som novo de derreter
 
 - As ferramentas trocaram o zumbido sintético por um sopro quente em duas camadas: o grave entra primeiro, o ar abre aos poucos e, ao soltar, tudo some sem corte. As mais fortes soam mais graves e encorpadas. Vale também para o lança-chamas, as luvas dos exoesqueletos e os colegas, que se ouvem em 3D.
