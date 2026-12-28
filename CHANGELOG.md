@@ -10,6 +10,12 @@ O carro que se dirige e o carro automático viraram um só. Você sempre pode di
 - Saves antigos: o carro automático vira o carro com o piloto instalado, com a mesma bateria e a mesma área.
 - Salvar com o canhão apontado para baixo não invalida mais o save.
 
+## Relatórios perto da porta e valores das melhorias
+
+- Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
+- Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
+
 ## Gelo e neve molhados ao derreter
 
 - Onde o calor encosta, a neve e o gelo escurecem um pouco e ganham brilho de molhado, com transição suave. Quando o calor sai, secam em cerca de 5 s. Vale também para os colegas e os exoesqueletos.
