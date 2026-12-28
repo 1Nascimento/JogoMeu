@@ -13,12 +13,12 @@ namespace MeltAntarctica.Tests
         [Test] public void VersionTwoMigratesTheWholeProgressionAndOnlyOnce()
         {
             var rules=Legacy();rules.Validate();
-            Assert.AreEqual(3,rules.balanceVersion);
+            Assert.AreEqual(4,rules.balanceVersion);
             Assert.AreEqual(12500,Spec(rules,MachineKind.ThermalDrone).price);
             Assert.AreEqual(65,Spec(rules,MachineKind.AdvancedThermalDrone).workPower);
             Assert.AreEqual(150000,Spec(rules,MachineKind.AdvancedThermalCannon).price);
             Assert.AreEqual(1100,Spec(rules,MachineKind.AdvancedThermalCannon).workPower);
-            Assert.AreEqual(210000,Spec(rules,MachineKind.AutomaticThermalVehicle).price);
+            Assert.AreEqual(60000,Spec(rules,MachineKind.AutomaticThermalVehicle).price,"The autopilot is an upgrade for the car");
             Assert.AreEqual(600000,Spec(rules,MachineKind.ThermalSaucer).price);
             Assert.AreEqual(180,Spec(rules,MachineKind.ThermalSaucer).workKW);
             Assert.AreEqual(.06f,rules.rawPrice,1e-6f);Assert.AreEqual(.14f,rules.purePrice,1e-6f);
@@ -58,7 +58,7 @@ namespace MeltAntarctica.Tests
             var original=new SaveProbe{automation=a,players=new[]{new Worker{id=0,money=123456,owned=31,exosuits=3,exosuit=2,exoEnergy=599}}};
             string machineJson=JsonUtility.ToJson(new MachineList{machines=a.machines});
             var restored=JsonUtility.FromJson<SaveProbe>(JsonUtility.ToJson(original));restored.automation.Validate();
-            Assert.AreEqual(3,restored.automation.rules.balanceVersion);
+            Assert.AreEqual(4,restored.automation.rules.balanceVersion);
             Assert.AreEqual(machineJson,JsonUtility.ToJson(new MachineList{machines=restored.automation.machines}));
             Assert.AreEqual(123456,restored.players[0].money);Assert.AreEqual(31,restored.players[0].owned);
             Assert.AreEqual(3,restored.players[0].exosuits);Assert.AreEqual(599,restored.players[0].exoEnergy);
@@ -86,9 +86,8 @@ namespace MeltAntarctica.Tests
             Assert.That(advanced.price,Is.InRange(basic.price*2,basic.price*3));
             var manual=Spec(r,MachineKind.AdvancedThermalCannon);var auto=Spec(r,MachineKind.AutomaticThermalVehicle);var saucer=Spec(r,MachineKind.ThermalSaucer);
             Assert.Greater(manual.price,advanced.price);Assert.Greater(manual.workPower,advanced.heatPower);
-            Assert.Greater(auto.price,manual.price,"Automatic operation carries its own premium");
-            Assert.Greater(auto.workPower,manual.workPower,"The more expensive automatic car also improves thermal output");
-            Assert.Greater(saucer.price,auto.price);Assert.Greater(saucer.workPower,manual.workPower);
+            Assert.That(auto.price,Is.InRange(manual.price/4,manual.price),"The autopilot carries its own premium on top of the car");
+            Assert.Greater(saucer.price,manual.price+auto.price);Assert.Greater(saucer.workPower,manual.workPower);
             Assert.Greater(Spec(r,MachineKind.AdvancedThermalDrone).workPower,Spec(r,MachineKind.ThermalDrone).workPower*2);
             Assert.Greater(r.iceLitres*r.purificationYield*r.purePrice,r.iceLitres*r.rawPrice,"Purification remains worthwhile after losses");
         }

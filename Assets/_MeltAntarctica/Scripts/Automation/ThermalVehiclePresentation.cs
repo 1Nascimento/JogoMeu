@@ -12,7 +12,7 @@ namespace MeltAntarctica
         }
         public void Sync(MachineState m,MachineSpec spec,VolumeWorld volume,float elapsed){
             turret.rotation=Quaternion.Euler(0,m.aimYaw,0);cradle.rotation=Quaternion.LookRotation(AutomationEngine.Aim(m),Vector3.up);
-            for(int i=0;i<beams.Count;i++){var beam=beams[i];beam.enabled=m.on&&!m.docked&&m.mode==MachineMode.Working;if(!beam.enabled)continue;var start=AutomationEngine.ThermalVehicleEmitter(m,i);beam.SetPosition(0,start);beam.SetPosition(1,m.IsAutomaticVehicle?m.target:AutomationEngine.ThermalVehicleImpact(volume,start,AutomationEngine.Aim(m),spec.range));beam.startWidth=.1f;beam.endWidth=spec.beamRadius*.65f;}
+            for(int i=0;i<beams.Count;i++){var beam=beams[i];beam.enabled=m.on&&!m.docked&&m.mode==MachineMode.Working;if(!beam.enabled)continue;var start=AutomationEngine.ThermalVehicleEmitter(m,i);beam.SetPosition(0,start);beam.SetPosition(1,m.SelfDriving?m.target:AutomationEngine.ThermalVehicleImpact(volume,start,AutomationEngine.Aim(m),spec.range));beam.startWidth=.1f;beam.endWidth=spec.beamRadius*.65f;}
             for(int i=0;i<wheels.Count;i++)wheels[i].localRotation=wheelBase[i]*Quaternion.AngleAxis(m.wheelAngle,Vector3.up);foreach(var t in steering)t.localRotation=Quaternion.Euler(0,m.steering*25,0);
             if(Time.unscaledTime<nextText)return;nextText=Time.unscaledTime+.15f;dashboard.text="BAT "+(m.battery/spec.battery*100).ToString("F0")+"%   "+(m.driveVelocity.magnitude*3.6f).ToString("F0")+" km/h\n"+(m.docked?"CHARGING":"DRIVE")+"   "+m.consumedKW.ToString("F0")+" kW";
         }
@@ -24,6 +24,6 @@ namespace MeltAntarctica
         public bool VehicleSweep(Vector3 from,Vector3 to,float radius,int id){if(state==null)return true;var vehicle=state.automation.Find(id);if(vehicle==null)return false;Vector3 delta=to-from;if(delta.sqrMagnitude<.000001f)return true;var orientation=vehicle.Rotation;int count=Physics.BoxCastNonAlloc(from+orientation*Vector3.up*1.8f,new Vector3(1.7f,1.4f,3.7f),delta.normalized,vehicleHits,orientation,delta.magnitude,~0,QueryTriggerInteraction.Ignore);if(count==vehicleHits.Length)return false;for(int i=0;i<count;i++){var hit=vehicleHits[i];var actor=hit.collider.GetComponentInParent<AutomationActor>();if(actor!=null&&actor.id==id||hit.collider.GetComponentInParent<CharacterController>()!=null)continue;
                 // The snow and ice ground is judged by the wheel contacts (slope and step limits), not by the body box:
                 // on a climb the box clipped the rising slope ahead and stopped the vehicle on any steep face.
-                if(hit.collider.GetComponentInParent<VolumetricLandscape>()!=null&&(!vehicle.IsAutomaticVehicle||hit.collider.attachedRigidbody==null))continue;return false;}return true;}
+                if(hit.collider.GetComponentInParent<VolumetricLandscape>()!=null&&(!vehicle.SelfDriving||hit.collider.attachedRigidbody==null))continue;return false;}return true;}
     }
 }
