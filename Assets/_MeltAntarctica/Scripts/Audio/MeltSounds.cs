@@ -6,7 +6,7 @@ namespace MeltAntarctica
     // a big piece that came loose. One per world. Sources are pooled and nothing is allocated per frame.
     public sealed class MeltSounds:MonoBehaviour
     {
-        public const float FizzLevel=.16f*ToolAir.Level,DropsPerSecond=3.5f,TicksPerSecond=5,MinDropGap=.08f,MinTickGap=.04f,DropTail=1.2f;
+        public const float FizzLevel=.096f,DropsPerSecond=3.5f,TicksPerSecond=5,MinDropGap=.08f,MinTickGap=.04f,DropTail=1.2f;
         public const float CollapseInterval=4,FallDelay=.65f,CollapseReach=90,DuckReach=45,DuckLevel=.6f;
         sealed class Contact{public AudioSource fizz;public Vector3 at;public bool hot;public float open,cold=DropTail+1,nextDrop,nextTick;}
         // Plays every clip once before any repeats.

@@ -4,7 +4,7 @@ Nenhum modelo, textura, áudio ou código extraído de jogos de referência foi 
 
 ## Sons de derreter
 
-Arquivos em `Assets/_MeltAntarctica/Resources/MeltSound`. `Tool_Air_*`, `Ice_Fizz_Loop`, `Zone_Clear_Plim`, `Exo_1_Loop` e `Exo_2_Loop` (os dois exoesqueletos) são síntese própria, criados do zero para o projeto. Os demais usam trechos editados destas gravações do Freesound, todas CC0 1.0 (domínio público, uso comercial permitido, crédito opcional), com a licença conferida na página de cada uma em 2026-12-28. Foi usada a prévia em MP3 de cada gravação; os arquivos originais exigem conta no Freesound.
+Arquivos em `Assets/_MeltAntarctica/Resources/MeltSound`. `Ice_Fizz_Loop`, `Zone_Clear_Plim`, `Tool_4_Ignite` (a partida do lança-chamas), `Exo_1_Loop` e `Exo_2_Loop` (os dois exoesqueletos) são síntese própria, criados do zero para o projeto. Os demais usam trechos editados destas gravações do Freesound, todas CC0 1.0 (domínio público, uso comercial permitido, crédito opcional), com a licença conferida na página de cada uma em 2026-12-28. Foi usada a prévia em MP3 de cada gravação; os arquivos originais exigem conta no Freesound.
 
 | Arquivos | Gravação | Autor | Página |
 |---|---|---|---|
@@ -18,6 +18,8 @@ Arquivos em `Assets/_MeltAntarctica/Resources/MeltSound`. `Tool_Air_*`, `Ice_Fiz
 | `Tool_1_Loop` | Hairdryer | organicmanpl | https://freesound.org/s/405525/ |
 | `Tool_2_Loop` | Fan heater 01 | leonelmail | https://freesound.org/s/579798/ |
 | `Tool_3_Loop` | Handheld Electric Blower | Robo9418 | https://freesound.org/s/861707/ |
+| `Tool_4_Loop` | Flamethrower_Weapon_Long_Bursts.wav | AslakHostaker | https://freesound.org/s/395039/ |
+| `Tool_4_Loop` | Flamethrower (loop) | raphavpires | https://freesound.org/s/867029/ |
 
 ## Automação glacial 0.6
 
