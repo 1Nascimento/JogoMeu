@@ -29,7 +29,7 @@ namespace MeltAntarctica
         bool MainButton(float x,float y,float w,float h,string text)
         {
             if(mainButton==null)mainButton=new GUIStyle(button){richText=true,fontSize=19};
-            GUI.backgroundColor=new Color(1,.5f,.2f);bool pressed=GUI.Button(new Rect(x,y,w,h),text,mainButton)&&!exoSpectator;GUI.backgroundColor=Color.white;if(pressed)PlayClick();return pressed;
+            GUI.backgroundColor=new Color(1.6f,.75f,.3f);bool pressed=GUI.Button(new Rect(x,y,w,h),text,mainButton)&&!exoSpectator;GUI.backgroundColor=Color.white;Box(new Rect(x,y,5,h),new Color(1,.4f,.15f));if(pressed)PlayClick();return pressed;
         }
         void DrawMainMenu()
         {

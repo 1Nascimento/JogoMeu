@@ -472,7 +472,7 @@ namespace MeltAntarctica
             settings.english=GUI.Toggle(new Rect(420,205,280,28),settings.english,"English / Português brasileiro");
             Slider(240,Text("Sensibilidade","Sensitivity"),ref settings.sensitivity,.03f,.35f);Slider(280,"FOV",ref settings.fov,60,105);
             Slider(320,Text("Volume geral","Master volume"),ref settings.master,0,1);Slider(360,Text("Efeitos","Effects"),ref settings.effects,0,1);Slider(400,Text("Ambiente","Ambient"),ref settings.ambient,0,1);
-            bool tips=GUI.Toggle(new Rect(420,424,600,24),settings.tutorial!=Tutorial.Finished,Text("Dicas do começo (aparecem em partida nova)","First steps tips (shown in a new expedition)"));if(tips!=(settings.tutorial!=Tutorial.Finished))settings.tutorial=tips?Tutorial.Waiting:Tutorial.Finished;
+            bool tips=GUI.Toggle(new Rect(420,530,600,24),settings.tutorial!=Tutorial.Finished,Text("Dicas do começo (aparecem em partida nova)","First steps tips (shown in a new expedition)"));if(tips!=(settings.tutorial!=Tutorial.Finished))settings.tutorial=tips?Tutorial.Waiting:Tutorial.Finished;
             if(Button(420,450,330,Text("Qualidade: ","Quality: ")+new[]{"Low","Medium","High","Ultra"}[settings.quality]))settings.quality=(settings.quality+1)%4;
             if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+(settings.fps<=0?Text("sem limite","unlimited"):settings.fps.ToString())))settings.fps=settings.fps<=0?30:settings.fps==30?60:settings.fps==60?120:settings.fps==120?144:settings.fps==144?240:0;
             settings.minimapFixed=GUI.Toggle(new Rect(740,205,400,28),settings.minimapFixed,Text("Minimapa fixo (norte sempre em cima)","Fixed minimap (north always up)"));

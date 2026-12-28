@@ -24,7 +24,7 @@ namespace MeltAntarctica
             tutorialStep=step;tutorialShown=step!=TutorialStep.Done;if(!tutorialShown){SetTutorial(Tutorial.Finished);return;}
             if(step==TutorialStep.Melt&&Time.unscaledTime>=nextTutorialIce){nextTutorialIce=Time.unscaledTime+.5f;tutorialIceFound=FindTutorialIce(out tutorialIce);}
         }
-        string TutorialTitle(TutorialStep step)=>step==TutorialStep.Melt?Text("Derreta gelo lá fora","Melt some ice outside"):step==TutorialStep.Report?Text("Envie o relatório e receba","Send the report and get paid"):Text("Compre sua primeira melhoria","Buy your first upgrade");
+        string TutorialTitle(TutorialStep step)=>step==TutorialStep.Melt?Text("Derreta neve e gelo lá fora","Melt snow and ice outside"):step==TutorialStep.Report?Text("Envie o relatório e receba","Send the report and get paid"):Text("Compre sua primeira melhoria","Buy your first upgrade");
         string TutorialHint(Worker me)
         {
             if(tutorialStep==TutorialStep.Report)return Text("Computador de relatórios, na base · tecla E","Reports computer, at base · E key");
