@@ -64,6 +64,37 @@ namespace MeltAntarctica.Tests
             for(int i=0;i<30;i++)g.Tick(.1f);Assert.AreEqual(MapZones.Bonus(v.zoneInitial[zone]),w.pendingBonus);
             w.position=CentralLayout.Position(CentralStation.Reports);int due=w.ReportValue,before=w.money;Assert.GreaterOrEqual(due,w.pendingBonus);Assert.IsTrue(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(before+due,w.money);Assert.AreEqual(0,w.pendingBonus);
         }
+        // On shallow ground the ice too worn to be drawn is well over 3% of the zone: nobody can see it or hit it.
+        [Test]public void IceThatCannotBeSeenNeverHoldsAZoneBack([Values("Pátio da Base","Primeira Encosta","Colinas Baixas")]string name)
+        {
+            var g=new Expedition();var w=g.AddPlayer(0);var v=g.state.volume;int zone=Zone(name),shown=-1;
+            float Hidden(int c,int y){int id=y*Layer+c;float all=v.Get(id).Total;for(float part=.6f;part>.05f;part-=.05f)if(all*part>VolumeWorld.MinRemainder&&v.NodeDensity(id,new FrozenMass(all*part,0))<.5f)return all*part;return 0;}
+            // While a tenth of the columns is still on screen, the undrawn ice waits too.
+            Clear(v,zone,(c,y)=>c%10==0?9:Hidden(c,y));Assert.Less(v.ZoneProgress(zone),VolumeWorld.ZoneFinish);
+            double left=v.zoneLeft[zone];for(int i=0;i<100;i++)g.Tick(.1f);Assert.AreEqual(left,v.zoneLeft[zone],.05);Assert.IsFalse(MapZones.Cleared(g.state.zonesCleared,zone));
+            // A speck or two too small to aim at must not hold it back either.
+            for(int c=0;c<Layer;c++)if(c%10==0&&MapZones.OfColumn(c)==zone){bool speck=shown<0;for(int y=0;y<VolumeWorld.NY;y++){int id=y*Layer+c;var m=v.Get(id);if(m.Total<=0)continue;if(speck&&m.Total>.3f&&v.NodeDensity(id,m)>=.5f){shown=c;continue;}v.Set(id,default,false);}}
+            Assert.GreaterOrEqual(shown,0);Assert.Less(v.ZoneProgress(zone),VolumeWorld.ZoneFinish);
+            float seconds=0;while(!MapZones.Cleared(g.state.zonesCleared,zone)&&seconds<60){g.Tick(.1f);seconds+=.1f;}
+            Assert.Less(seconds,60);Assert.AreEqual(MapZones.Bonus(v.zoneInitial[zone]),w.pendingBonus);
+        }
+        // Seen in a full playthrough: a wisp of faint ice hanging 27 m up, 2.3 m in all, with one cell barely drawn.
+        [Test]public void TallFaintWispsMeltAlone()
+        {
+            var g=new Expedition();g.AddPlayer(0);var v=g.state.volume;int zone=Zone("Dorso da Baleia"),tall=-1;
+            for(int c=0;c<Layer&&tall<0;c++)if(MapZones.OfColumn(c)==zone&&v.Get(20*Layer+c).Total>=1)tall=c;Assert.GreaterOrEqual(tall,0);
+            Clear(v,zone,(c,y)=>c==tall&&y>5&&y<=20?(y==12?.55f:.2f):0);Assert.Greater(v.zoneLeft[zone],VolumeWorld.ThinRemainder);
+            float seconds=0;while(!MapZones.Cleared(g.state.zonesCleared,zone)&&seconds<60){g.Tick(.1f);seconds+=.1f;}Assert.Less(seconds,60);
+        }
+        [Test]public void ScrapsOutsideEveryZoneMeltOnceAllZonesAreClear()
+        {
+            var g=new Expedition();g.AddPlayer(0);var v=g.state.volume;for(int z=0;z<MapZones.Count;z++)Clear(v,z);
+            var worn=new HashSet<int>();Clear(v,-1,(c,y)=>worn.Add(c)?.3f:0);
+            double Left(){double sum=0;for(int c=0;c<Layer;c++)for(int y=0;y<VolumeWorld.NY;y++)sum+=v.Get(y*Layer+c).Total;return sum;}
+            Assert.Greater(Left(),1,"There is ice outside the zones");float seconds=0;
+            while(Left()>=.02&&seconds<90){for(int i=0;i<20;i++)g.Tick(.1f);seconds+=2;}
+            Assert.Less(seconds,90);
+        }
         [Test]public void ThickBlocksAndUnfinishedZonesWaitForThePlayer()
         {
             var g=new Expedition();var w=g.AddPlayer(0);var v=g.state.volume;int zone=Zone("Enseada Leste"),other=Zone("Baixada Clara"),block=-1;
