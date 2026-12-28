@@ -36,6 +36,7 @@ namespace MeltAntarctica
         public void EnsureVolume(){if(volume!=null)return;volume=new VolumeWorld(thermalRules??CryosphereSettings.LoadRules());thermalRules=volume.rules;if(!string.IsNullOrEmpty(volumeData))volume.ApplyEdits(VolumeCodec.Decode(volumeData),1);volume.QueueSavedSupport();if(removedVolume!=null)Array.Copy(removedVolume,volume.removedByRegion,Math.Min(2,removedVolume.Length));if(removedCells!=null)Array.Copy(removedCells,volume.removedByCell,Math.Min(IceLandscape.Count,removedCells.Length));if(frozenFragments!=null)foreach(var f in frozenFragments){f.cells=VolumeCodec.Decode(f.data);volume.fragments.Add(f);volume.nextFragment=Math.Max(volume.nextFragment,f.id+1);}}
 
         public bool secondRegion, coastReward, baseReward; public float elapsed;
+        public long zonesCleared; // one bit for each MapZones zone already finished and paid
         // 0: save from before three finds moved out of cells that never had ice. claimedFinds: which of those three it had already paid.
         // 1: save from before the old vehicle was on the map. vehicleCell: where it is buried, or -1 if this crew already had one.
         public int findLayout,claimedFinds,vehicleCell;
@@ -198,7 +199,16 @@ namespace MeltAntarctica
                 float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*(1+w.Level(0)*.35f),state.secondRegion,HeatObstacle);
                 if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/(1+w.Level(3)*.3f));}
             }
-            Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);RefreshVolumeProgress();
+            Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);TickZones(elapsed);RefreshVolumeProgress();
+        }
+        readonly System.Collections.Generic.List<int> finishedZones=new System.Collections.Generic.List<int>();
+        void TickZones(float elapsed)
+        {
+            if(state.players.Length==0)return;state.volume.SweepZones(elapsed,state.zonesCleared,finishedZones);
+            foreach(int zone in finishedZones){
+                state.zonesCleared|=1L<<zone;int share=MapZones.Share(MapZones.Bonus(state.volume.zoneInitial[zone]),state.players.Length);
+                foreach(var w in state.players)w.pendingBonus=Math.Min(1000000,w.pendingBonus+share);
+            }
         }
         public void RefreshVolumeProgress()
         {
@@ -294,6 +304,7 @@ namespace MeltAntarctica
         {
             ExpandLegacyMap(s);MoveFinds(s);PlaceVehicle(s);
             if(s==null||(s.version<1||s.version>5)||s.ice==null||s.ice.Length!=(s.version==1?84:s.version==2?480:IceLandscape.Count)||s.players==null||s.players.Length>4) throw new InvalidDataException("Invalid save schema");
+            if((s.zonesCleared&~MapZones.All)!=0)throw new InvalidDataException("Invalid zones");
             if(s.version==5){if((s.removedVolume!=null&&s.removedVolume.Length!=2)||(s.removedCells!=null&&s.removedCells.Length!=IceLandscape.Count))throw new InvalidDataException("Invalid volume counters");s.EnsureVolume();s.thermalRules.Validate();VolumeSnapshot.From(s).Apply(Expedition.Create(5,false));}
             if(s.version==4){if(s.surface==null)s.surface=SurfaceCodec.Decode(s.surfaceData);if(s.surface.Length!=IceLandscape.FineCount)throw new InvalidDataException("Invalid fine surface");foreach(float f in s.surface)if(!Expedition.Finite(f)||f<0||f>1)throw new InvalidDataException("Invalid surface sample");}
             var canonical=Expedition.Create(s.version,false);
@@ -336,7 +347,7 @@ namespace MeltAntarctica
             if(old!=null)old.secondRegion=true;
             if(old.version==5){old.EnsureVolume();return old;}
             if(old.version==4){
-                Validate(old);var converted=Expedition.Create();ApplyFinds(converted,old.claimedFinds,old.vehicleCell);converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;
+                Validate(old);var converted=Expedition.Create();ApplyFinds(converted,old.claimedFinds,old.vehicleCell);converted.players=old.players;converted.elapsed=old.elapsed;converted.secondRegion=old.secondRegion;converted.coastReward=old.coastReward;converted.baseReward=old.baseReward;converted.zonesCleared=old.zonesCleared;
                 for(int z=0;z<VolumeWorld.NZ;z++)for(int x=0;x<VolumeWorld.NX;x++){
                     float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f,fraction=IceLandscape.Fraction(old.surface,px,pz);if(fraction>=.99999f)continue;
                     float top=IceLandscape.Bedrock(px,pz)+IceLandscape.InitialDepth(px,pz)*fraction;

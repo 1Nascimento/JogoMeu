@@ -7,13 +7,13 @@ using UnityEngine;
 
 namespace MeltAntarctica
 {
-    [Serializable] public class WireMessage { public const int CurrentProtocol=13; public int protocol=CurrentProtocol, id; public string type; public Command command; public NetSnapshot snapshot; }
+    [Serializable] public class WireMessage { public const int CurrentProtocol=14; public int protocol=CurrentProtocol, id; public string type; public Command command; public NetSnapshot snapshot; }
     [Serializable] public class NetSnapshot
     {
-        public VolumeSnapshot volume;public AutomationState automation;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public float elapsed;
+        public VolumeSnapshot volume;public AutomationState automation;public float[] remaining;public string surface;public Worker[] players;public bool secondRegion,coastReward,baseReward;public long zonesCleared;public float elapsed;
         public static NetSnapshot From(ExpeditionState state)
         {
-            var result=new NetSnapshot{remaining=new float[state.ice.Length],surface=state.volume==null?SurfaceCodec.Encode(state.surface):null,volume=state.volume==null?null:VolumeSnapshot.From(state),players=state.players,secondRegion=state.secondRegion,coastReward=state.coastReward,baseReward=state.baseReward,elapsed=state.elapsed};
+            var result=new NetSnapshot{remaining=new float[state.ice.Length],surface=state.volume==null?SurfaceCodec.Encode(state.surface):null,volume=state.volume==null?null:VolumeSnapshot.From(state),players=state.players,secondRegion=state.secondRegion,coastReward=state.coastReward,baseReward=state.baseReward,zonesCleared=state.zonesCleared,elapsed=state.elapsed};
             result.automation=state.automation;for(int i=0;i<result.remaining.Length;i++)result.remaining[i]=state.ice[i].remaining;
             return result;
         }
@@ -25,7 +25,7 @@ namespace MeltAntarctica
             automation?.Validate();float[] decoded=volume==null?SurfaceCodec.Decode(surface,current?.surface):null;
             current=current??Expedition.Create(volume==null?4:5,false);
             if(volume!=null)volume.Apply(current);
-            current.automation=automation;current.players=players;current.secondRegion=secondRegion;current.coastReward=coastReward;current.baseReward=baseReward;current.elapsed=elapsed;
+            current.automation=automation;current.players=players;current.secondRegion=secondRegion;current.coastReward=coastReward;current.baseReward=baseReward;current.zonesCleared=zonesCleared;current.elapsed=elapsed;
             if(decoded!=null)current.surface=decoded;
             for(int i=0;i<remaining.Length;i++)current.ice[i].remaining=remaining[i];
             return current;

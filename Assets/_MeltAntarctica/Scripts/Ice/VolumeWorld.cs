@@ -28,7 +28,7 @@ namespace MeltAntarctica
                 // bare ice bands between them; keep the layer continuous.
                 cover=Mathf.Max(cover/ny,.6f*slope+.2f);
                 snowBase[c]=Mathf.Max(ground[c],tops[c]-cover);
-                double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=RegionStart?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;
+                double volume=empty?0:tops[c]-ground[c];initialByRegion[z>=RegionStart?1:0]+=volume;initialByCell[(z/3)*64+x/3]+=volume;StartZones(c,volume);
             }
         }
         public static bool Valid(int x,int y,int z)=>x>=0&&x<NX&&z>=0&&z<NZ&&y>=0&&y<NY;
@@ -121,7 +121,7 @@ namespace MeltAntarctica
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
-            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;Mark(id);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;Mark(id);ZoneChanged(id,value.Total-before.Total);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)||(value.ice>0&&NodeDensity(id,before)>=.5f&&NodeDensity(id,value)<.5f))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
@@ -371,7 +371,7 @@ namespace MeltAntarctica
         public float CellRemaining(int cell)=>initialByCell[cell]<=0?0:Mathf.Clamp01(1-(float)(removedByCell[cell]/initialByCell[cell]));
         public string Encode(){if(cacheRevision!=revision){cache=VolumeCodec.Encode(edits);cacheRevision=revision;}return cache??VolumeCodec.Encode(edits);}
         public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.snow>MinSnow&&HangingSnow(change.Key))snowAwake.Add(change.Key);foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
-        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key))Mark(p.Key);foreach(var p in incoming)if(!edits.TryGetValue(p.Key,out var old)||old.ice!=p.Value.ice||old.snow!=p.Value.snow)Mark(p.Key);foreach(var p in edits)edited[p.Key]=false;edits.Clear();foreach(var p in incoming){edits[p.Key]=p.Value;if(p.Key>=0&&p.Key<Count)edited[p.Key]=true;}revision=incomingRevision;}
+        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key)){Mark(p.Key);ZoneChanged(p.Key,Initial(p.Key).Total-p.Value.Total);}foreach(var p in incoming){bool known=edits.TryGetValue(p.Key,out var old);if(known&&old.ice==p.Value.ice&&old.snow==p.Value.snow)continue;Mark(p.Key);if(p.Key>=0&&p.Key<Count)ZoneChanged(p.Key,p.Value.Total-(known?old:Initial(p.Key)).Total);}foreach(var p in edits)edited[p.Key]=false;edits.Clear();foreach(var p in incoming){edits[p.Key]=p.Value;if(p.Key>=0&&p.Key<Count)edited[p.Key]=true;}revision=incomingRevision;}
         public IEnumerable<Vector3Int> InitialChunks(){if(emptyFixture){foreach(var c in dirty)yield return c;yield break;}for(int z=0;z<NZ;z+=Chunk)for(int x=0;x<NX;x+=Chunk){float lo=100,hi=0;for(int dz=0;dz<=Chunk;dz++)for(int dx=0;dx<=Chunk;dx++){int gx=Mathf.Min(NX-1,x+dx),gz=Mathf.Min(NZ-1,z+dz);float h=tops[gz*NX+gx];lo=Mathf.Min(lo,h);hi=Mathf.Max(hi,h);}int bottom=x==0||z==0||x==NX-Chunk||z==NZ-Chunk?0:Mathf.Max(0,Mathf.FloorToInt(lo/Chunk)-1);for(int y=bottom;y<=Mathf.Min(NY/Chunk-1,Mathf.CeilToInt(hi/Chunk));y++)yield return new Vector3Int(x/Chunk,y,z/Chunk);}}
     }
 }
