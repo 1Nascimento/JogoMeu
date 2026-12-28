@@ -8,6 +8,6 @@ Cinco ferramentas e seis melhorias por equipamento mantêm preços e progressão
 
 Relatório paga $25 por m³ efetivamente derretido, além de bônus. Desprender ou mover material não paga. Cada volume é contado uma vez, mesmo após divisão ou queda. Progresso mede volume removido do total inicial, incluindo material remanescente em fragmentos. Limpar 65% da costa libera a segunda região. Saldo e créditos de área antigos são preservados ao migrar saves, sem crédito volumétrico retroativo.
 
-Central: dois computadores, equipamentos (ferramentas, exoesqueletos e máquinas) e relatórios, com exoesqueletos e ferramentas em exposição. Interações físicas, telões, computadores e identidade DEGELO preservados. HUD passa a m³. Neve, céu e atmosfera mantêm a direção visual aprovada; superfícies internas de gelo têm material próprio opaco.
+Central: dois computadores, relatórios perto da porta e equipamentos (ferramentas, exoesqueletos e máquinas) no fundo, com exoesqueletos e ferramentas em exposição. Interações físicas, telões, computadores e identidade DEGELO preservados. HUD passa a m³. Neve, céu e atmosfera mantêm a direção visual aprovada; superfícies internas de gelo têm material próprio opaco.
 
 Implementação usa grade de 1 m e superfície interpolada; fragmentos têm física composta aproximada e limites editáveis. Cenários adicionais, autoequipamentos, Steam, voz, convidados persistentes, arte final e validação prolongada de ritmo/performance permanecem futuras.

@@ -1,5 +1,11 @@
 # Histórico
 
+## Relatórios perto da porta e valores das melhorias
+
+- Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
+- Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
+
 ## Um carro térmico só, com piloto automático
 
 O carro que se dirige e o carro automático viraram um só. Você sempre pode dirigir; o piloto automático é uma melhoria que faz o carro trabalhar sozinho na área marcada no mapa. Entrar assume o volante e sair devolve o trabalho ao piloto.
