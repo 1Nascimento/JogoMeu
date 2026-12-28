@@ -58,7 +58,7 @@ namespace MeltAntarctica
         // then melted on the ground. Meant to be watched in a visible editor window.
         public IEnumerator IceBridgeScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;SnowLab.Build(v);v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/IcePhysics");Directory.CreateDirectory(directory);
             int f=Mathf.CeilToInt(v.GroundHeight(38,89));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(41,f+10,7);var look=Cell(51,f+3,18);void Aim(){view.transform.position=eye;view.transform.LookAt(look);}
@@ -87,7 +87,7 @@ namespace MeltAntarctica
         // Diagnostic: undercuts every structure of the demo snow lab with real heat and records before/after frames.
         public IEnumerator SnowLabScenario(){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
-            var g=session.authority;var v=g.state.volume;v.snowSliding=true;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            var g=session.authority;var v=g.state.volume;SnowLab.Build(v);v.snowSliding=true;v.structuralCollapse=true;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
             string directory=Path.Combine(Application.dataPath,"../../TestResults/SnowPhysics");Directory.CreateDirectory(directory);
             int f=Mathf.CeilToInt(v.GroundHeight(38,89));Vector3 Cell(int x,int y,int z)=>VolumeWorld.Center(VolumeWorld.Id(x,y,z));
             var eye=Cell(38,f+9,1);var look=Cell(38,f+3,17);
