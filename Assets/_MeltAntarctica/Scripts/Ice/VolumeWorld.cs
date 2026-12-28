@@ -168,7 +168,8 @@ namespace MeltAntarctica
         }
         public float SampleDensity(Vector3 p,Func<int,FrozenMass> get=null)
         {
-            bool isStatic=get==null;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
+            if(get==null)return SampleTerrainDensity(p);
+            bool isStatic=false;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
             float Sample(int i,int j,int k)=>Valid(i,j,k)?(isStatic?NodeDensity(Id(i,j,k)):Density(get(Id(i,j,k)))):0;
             float Row(int j,int k)=>Cubic(Sample(x-1,j,k),Sample(x,j,k),Sample(x+1,j,k),Sample(x+2,j,k),tx);
             float Slice(int k)=>Cubic(Row(y-1,k),Row(y,k),Row(y+1,k),Row(y+2,k),ty);
@@ -248,7 +249,7 @@ namespace MeltAntarctica
             var candidates=heatCandidates;candidates.Clear();float weights=0;
             for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
                 // Cheapest rejections first: outside the reach, then the locked region, then empty cells.
-                int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+HeatSpread;if(distance>=reach)continue;
+                int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+HeatSpread;if(distance>=reach+.5f)continue;
                 if(!regionTwo&&(z>=RegionStart||Mathf.Abs(IceLandscape.Front+z+.5f-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
                 // Heat melts the surface it reaches, layer by layer: only cells that touch visible air take heat,
                 // with a soft falloff around the hit, so the face recedes evenly as each cell shrinks. Heating the
@@ -256,8 +257,8 @@ namespace MeltAntarctica
                 if(workMask!=null&&!workMask(point))continue;
                 int open=0;
                 if(fragment==null){if(y>0&&NodeDensity(id-NX*NZ)<.5f)open++;if(x>0&&NodeDensity(id-1)<.5f)open++;if(x<NX-1&&NodeDensity(id+1)<.5f)open++;if(z>0&&NodeDensity(id-NX)<.5f)open++;if(z<NZ-1&&NodeDensity(id+NX)<.5f)open++;if(y<NY-1&&NodeDensity(id+NX*NZ)<.5f)open++;}
-                else foreach(int n in Neighbors(id))if(fragment.Get(n).Total<=0)open++;if(open==0&&!(x==0||z==0||x==NX-1||z==NZ-1||y==NY-1))continue;
-                float s=distance/reach;float weight=(1-s*s)*(1-s*s)*(.6f+.4f*Mathf.Min(open,3)/3f);
+                else foreach(int n in Neighbors(id))if(fragment.Get(n).Total<=0)open++;if(open==0&&distance>.9f&&!(x==0||z==0||x==NX-1||z==NZ-1||y==NY-1))continue;
+                float weight=SurfaceBrushWeight(point-hit,reach)*(.6f+.4f*Mathf.Min(open,3)/3f);
                 // Faces turned towards the beam take more of it than faces seen edge-on.
                 float along=Vector3.Dot(point-hit,dir);weight*=Mathf.Clamp01(1-Mathf.Max(0,along-.35f)/1.4f);
                 if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;

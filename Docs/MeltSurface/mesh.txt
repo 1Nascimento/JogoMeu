@@ -1,0 +1,1 @@
+oldMeshMs=44,2308 newMeshMs=121,823 vertices=2455 visibleRays=22 missed=0
