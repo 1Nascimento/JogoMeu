@@ -4,6 +4,8 @@ namespace MeltAntarctica
     public sealed partial class AutomationEngine
     {
         float nextTaskProgress;int taskCursor,taskScanFrame=-1;System.Collections.Generic.IEnumerator<double> taskScan;MachineState taskMachine;Vector3 scanArea;float scanRadius;double scanSum;
+        // A car calls the area done when only crumbs are left behind rocks, instead of driving around after them.
+        const double CarLeftovers=.002;
         // True when another active robot is already working this spot, so robots spread out.
         bool Claimed(MachineState self,Vector3 target){foreach(var m in State.machines)if(m.id!=self.id&&!m.packed&&m.on&&m.hasArea&&(m.mode==MachineMode.Travel||m.mode==MachineMode.Working)&&m.target!=Vector3.zero&&Vector3.Distance(m.target,target)<Spec(self).radius+Spec(m).radius+.4f)return true;return false;}
         System.Func<Vector3,bool> WorkMask(MachineState m){var r=Cache(m);if(r.mask==null)r.mask=p=>FlatDistance(p,m.area)<=m.areaRadius;return r.mask;}
@@ -15,7 +17,7 @@ namespace MeltAntarctica
         void UpdateTaskProgress(){
             if(State.machines.Count==0||clock<nextTaskProgress)return;if(navigation.incremental&&taskScanFrame==Time.frameCount)return;taskScanFrame=Time.frameCount;
             if(taskScan==null){for(int i=0;i<State.machines.Count;i++){taskCursor=(taskCursor+1)%State.machines.Count;var m=State.machines[taskCursor];if(!m.UsesArea||!m.hasArea||m.packed)continue;taskMachine=m;scanArea=m.area;scanRadius=m.areaRadius;taskScan=ScanTask(m).GetEnumerator();break;}if(taskScan==null)return;}
-            long began=System.Diagnostics.Stopwatch.GetTimestamp();do{if(!taskScan.MoveNext()){taskScan.Dispose();taskScan=null;if(taskMachine.hasArea&&taskMachine.area==scanArea&&taskMachine.areaRadius==scanRadius){taskMachine.taskRemaining=scanSum;taskMachine.taskInitial=System.Math.Max(taskMachine.taskInitial,scanSum);taskMachine.taskComplete=scanSum<=.00001;}nextTaskProgress=clock+.1f;break;}scanSum=taskScan.Current;
+            long began=System.Diagnostics.Stopwatch.GetTimestamp();do{if(!taskScan.MoveNext()){taskScan.Dispose();taskScan=null;if(taskMachine.hasArea&&taskMachine.area==scanArea&&taskMachine.areaRadius==scanRadius){taskMachine.taskRemaining=scanSum;taskMachine.taskInitial=System.Math.Max(taskMachine.taskInitial,scanSum);taskMachine.taskComplete=scanSum<=(taskMachine.IsCar?taskMachine.taskInitial*CarLeftovers:0)+.00001;}nextTaskProgress=clock+.1f;break;}scanSum=taskScan.Current;
             }while(!navigation.incremental||(System.Diagnostics.Stopwatch.GetTimestamp()-began)*1000.0/System.Diagnostics.Stopwatch.Frequency<.75);
         }
         System.Collections.Generic.IEnumerable<double> ScanTask(MachineState m){

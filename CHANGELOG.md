@@ -1,5 +1,15 @@
 # Histórico
 
+## Um carro térmico só, com piloto automático
+
+O carro que se dirige e o carro automático viraram um só. Você sempre pode dirigir; o piloto automático é uma melhoria que faz o carro trabalhar sozinho na área marcada no mapa. Entrar assume o volante e sair devolve o trabalho ao piloto.
+
+- Carro $ 150.000 (como na progressão v3) e piloto $ 60.000: o carro que trabalha sozinho continua custando $ 210.000 ao todo.
+- O piloto anda sobre neve e gelo, não só em rocha limpa, e derrete a face mais alta que enxerga. Antes ficava parado a maior parte do tempo. Também derrete o gelo que fica entre ele e a área, em vez de rodear a montanha.
+- Ritmo medido: cerca de 100 m³/s dirigindo e cerca de 70 m³/s no piloto em áreas grandes.
+- Saves antigos: o carro automático vira o carro com o piloto instalado, com a mesma bateria e a mesma área.
+- Salvar com o canhão apontado para baixo não invalida mais o save.
+
 ## Gelo e neve molhados ao derreter
 
 - Onde o calor encosta, a neve e o gelo escurecem um pouco e ganham brilho de molhado, com transição suave. Quando o calor sai, secam em cerca de 5 s. Vale também para os colegas e os exoesqueletos.

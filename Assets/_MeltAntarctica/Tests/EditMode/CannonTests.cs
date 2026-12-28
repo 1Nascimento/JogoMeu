@@ -85,7 +85,7 @@ namespace MeltAntarctica.Tests
             car.aimPitch = 20;
             var copy = JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(game.Automation.State));
             var restored = copy.Find(car.id);
-            Assert.IsTrue(restored.IsManualVehicle);
+            Assert.IsTrue(restored.IsCar);
             Assert.That(restored.aimYaw, Is.EqualTo(123));
             copy.Validate();
             restored.aimPitch = float.NaN;

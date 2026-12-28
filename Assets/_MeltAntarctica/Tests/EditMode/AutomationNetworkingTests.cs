@@ -28,14 +28,14 @@ namespace MeltAntarctica.Tests
                 int frame=0;void Pump(int count){for(int i=0;i<count;i++){float time=frame++*.05f;host.Pump(time);a.Pump(time);b.Pump(time);Thread.Sleep(2);}}
                 Pump(70);Assert.AreEqual(3,game.state.players.Length);var owner=game.Player(0);owner.position=CentralLayout.Position(CentralStation.Shop);game.InfiniteMoney=true;
                 Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.AdvancedThermalCannon}));var cannon=game.state.automation.machines[0];cannon.packed=false;cannon.position=new Vector3(0,.16f,18);
-                Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.AutomaticThermalVehicle}));var automatic=game.state.automation.machines[1];automatic.packed=false;automatic.position=new Vector3(12,.16f,18);
+                Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.AdvancedThermalCannon}));var automatic=game.state.automation.machines[1];automatic.autopilot=automatic.autoMode=true;automatic.packed=false;automatic.position=new Vector3(12,.16f,18);
                 game.Player(1).position=game.Player(2).position=cannon.position+new Vector3(0,1,-1.5f);
                 a.Send(new Command{kind="auto/operate",value=cannon.id});Pump(20);Assert.AreEqual(2,cannon.operatorSlot,"A teammate may operate the host's cannon");
                 var area=new Command{kind="auto/area",value=automatic.id,position=new Vector3(12,0,30),radius=4};
                 b.Send(new Command{kind="auto/operate",value=cannon.id});b.Send(new Command{kind="auto/aim",value=cannon.id,yaw=90,pitch=10});b.Send(area);Pump(20);
                 Assert.AreEqual(2,cannon.operatorSlot,"Second operator refused");Assert.IsFalse(automatic.hasArea,"Only the owner configures the area");
                 a.Send(new Command{kind="auto/aim",value=cannon.id,yaw=90,pitch=10});Pump(10);game.Automation.Tick(3);Assert.IsTrue(game.Apply(0,area));Pump(30);
-                foreach(var peer in new[]{a,b}){var seen=peer.snapshot.automation.Find(cannon.id);Assert.AreEqual(2,seen.operatorSlot);Assert.AreEqual(90,seen.aimYaw,1);var automated=peer.snapshot.automation.Find(automatic.id);Assert.IsTrue(automated.IsAutomaticVehicle&&automated.hasArea);Assert.AreEqual(area.position,automated.area);}
+                foreach(var peer in new[]{a,b}){var seen=peer.snapshot.automation.Find(cannon.id);Assert.AreEqual(2,seen.operatorSlot);Assert.AreEqual(90,seen.aimYaw,1);var automated=peer.snapshot.automation.Find(automatic.id);Assert.IsTrue(automated.SelfDriving&&automated.hasArea);Assert.AreEqual(area.position,automated.area);}
             }
         }
     }

@@ -25,13 +25,13 @@ namespace MeltAntarctica
             if(normal.y<.57f||high-low>length*3.2f)return false;floor.y=(corners[0].y+corners[1].y+corners[2].y+corners[3].y)*.25f;return true;
         }
         bool ApplyCannon(Worker w,MachineState m,Command c){if(m.IsSaucer){bool done=ApplySaucer(w,m,c,out bool handled);if(handled)return done;}
-            if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station)||m.IsAutomaticVehicle&&m.docked&&m.chargeStation!=station.id)return false;m.chargeStation=station.id;return true;}
-            if(!m.IsManualVehicle)return false;
+            if(c.kind=="auto/vehicleLink"){var station=State.Find(c.target);if(!Own(w,m)||station==null||!station.IsVehicleDock||station.packed||!Own(w,station)||m.docked&&m.chargeStation!=station.id)return false;m.chargeStation=station.id;return true;}
+            if(!m.IsCar)return false;
             InitializeManualVehicle(m);
             var t=TurretOf(m);
             if(c.kind=="auto/operate"){
-                if(m.operatorSlot==w.id+1){if(m.driveVelocity.magnitude>.5f||m.airborne){m.message="Pare o veículo antes de desembarcar";return false;}m.operatorSlot=0;t.throttle=t.steer=0;t.fireUntil=0;var exit=m.Point(new Vector3(Spec(m).radius+1,0,0));if(Surface(exit,out var floor,out _))exit.y=floor.y+1.15f;else return false;w.position=exit;Status(m,MachineMode.Idle,"Motorista desembarcou");return true;}
-                if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>3.5f)return false;w.exosuit=0;w.exoMode=0;w.exoBoost=false;w.heating=false;m.operatorSlot=w.id+1;m.on=true;w.position=ThermalVehicleCabin(m);Status(m,MachineMode.Idle,"Cabine ocupada · motorista "+(w.id+1));return true;
+                if(m.operatorSlot==w.id+1){if(m.driveVelocity.magnitude>.5f||m.airborne){m.message="Pare o veículo antes de desembarcar";return false;}m.operatorSlot=0;t.throttle=t.steer=0;t.fireUntil=0;automaticVehicles.Remove(m.id);var exit=m.Point(new Vector3(Spec(m).radius+1,0,0));if(Surface(exit,out var floor,out _))exit.y=floor.y+1.15f;else return false;w.position=exit;Status(m,MachineMode.Idle,m.SelfDriving&&m.hasArea&&!m.taskComplete?"Motorista desembarcou · piloto automático assumindo":"Motorista desembarcou");return true;}
+                if(m.operatorSlot!=0||FlatDistance(w.position,m.position)>Spec(m).radius+2||Mathf.Abs(w.position.y-m.position.y)>3.5f)return false;w.exosuit=0;w.exoMode=0;w.exoBoost=false;w.heating=false;m.operatorSlot=w.id+1;m.on=true;m.driveVelocity=Vector3.zero;m.steering=0;t.targetYaw=m.aimYaw;t.targetPitch=m.aimPitch;automaticVehicles.Remove(m.id);w.position=ThermalVehicleCabin(m);Status(m,MachineMode.Idle,"Cabine ocupada · motorista "+(w.id+1));return true;
             }
             if(c.kind=="auto/drive"){if(m.operatorSlot!=w.id+1||!Expedition.Finite(c.position.z)||!Expedition.Finite(c.yaw))return false;t.throttle=Mathf.Clamp(c.position.z,-1,1);t.steer=Mathf.Clamp(c.yaw,-1,1);t.brake=c.mode==1;t.inputUntil=clock+.3f;
                 // Driving off the charging bay releases the cable by itself.
@@ -47,15 +47,19 @@ namespace MeltAntarctica
         void InitializeManualVehicle(MachineState m)
         {
             if(m.vehicleVersion!=0)return;
-            m.vehicleVersion=1;m.autoMode=false;m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;
+            m.vehicleVersion=1;if(!m.autopilot)m.autoMode=m.hasArea=false;m.operatorSlot=0;m.aimPitch=0;m.aimYaw=m.yaw;
             m.battery=Mathf.Max(m.battery,Spec(m).battery*.5f);m.groundNormal=Vector3.up;
+        }
+        // Gravity and suspension: keeps the wheels on whatever ground is left under the car.
+        void SettleVehicle(MachineState m,float dt){
+            bool supported=VehicleSupport(m,m.position,m.yaw,out var floor,out var groundNormal);if(!supported&&Surface(m.position,out floor,out groundNormal))supported=true;
+            if(supported){float gap=m.position.y-floor.y;if(gap>.08f){m.fallSpeed=Mathf.Min(25,m.fallSpeed+9.81f*dt);m.position.y=Mathf.Max(floor.y,m.position.y-m.fallSpeed*dt);m.airborne=m.position.y>floor.y+.08f;}else{m.position.y=floor.y;m.fallSpeed=0;m.airborne=false;}if(!m.airborne)m.groundNormal=Vector3.Slerp(m.groundNormal,groundNormal,Mathf.Clamp01(dt*8)).normalized;}
         }
         void Cannon(MachineState m,float dt){if(m.IsSaucer){SaucerTick(m,dt);return;}InitializeManualVehicle(m);var s=Spec(m);var t=TurretOf(m);m.generatedKW=m.consumedKW=0;
             var driver=m.operatorSlot>0?game.Player(m.operatorSlot-1):null;if(driver==null)m.operatorSlot=0;
             if(driver!=null&&game.UnlimitedEquipmentEnergy)m.battery=s.battery;
             if(m.docked){var station=State.Find(m.chargeStation);if(station==null||station.packed)m.docked=false;else{m.position=ThermalVehicleBerth(station);m.driveVelocity=Vector3.zero;m.yawVelocity=0;m.airborne=false;if(driver!=null)driver.position=ThermalVehicleCabin(m);return;}}
-            bool supported=VehicleSupport(m,m.position,m.yaw,out var floor,out var groundNormal);if(!supported&&Surface(m.position,out floor,out groundNormal))supported=true;
-            if(supported){float gap=m.position.y-floor.y;if(gap>.08f){m.fallSpeed=Mathf.Min(25,m.fallSpeed+9.81f*dt);m.position.y=Mathf.Max(floor.y,m.position.y-m.fallSpeed*dt);m.airborne=m.position.y>floor.y+.08f;}else{m.position.y=floor.y;m.fallSpeed=0;m.airborne=false;}if(!m.airborne)m.groundNormal=Vector3.Slerp(m.groundNormal,groundNormal,Mathf.Clamp01(dt*8)).normalized;}
+            SettleVehicle(m,dt);
             bool controls=driver!=null&&m.on&&m.battery>0&&clock<t.inputUntil&&!m.airborne;float throttle=controls?t.throttle:0,steer=controls?t.steer:0;
             var flatForward=Quaternion.Euler(0,m.yaw,0)*Vector3.forward;float speed=Vector3.Dot(m.driveVelocity,flatForward),target=t.brake?0:throttle*s.speed*(throttle<0?.45f:1);float acceleration=t.brake?8:throttle==0?2.5f:Mathf.Sign(speed)!=Mathf.Sign(target)&&Mathf.Abs(speed)>.1f?6:2.3f;speed=Mathf.MoveTowards(speed,target,acceleration*dt);
             m.steering=Mathf.MoveTowards(m.steering,steer,dt*3);m.yawVelocity=m.steering*30*Mathf.Clamp01(Mathf.Abs(speed)/2)*Mathf.Sign(speed);float yaw=Mathf.Repeat(m.yaw+m.yawVelocity*dt,360);
