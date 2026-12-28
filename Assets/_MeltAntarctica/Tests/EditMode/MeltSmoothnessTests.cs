@@ -78,5 +78,19 @@ namespace MeltAntarctica.Tests
             Debug.Log("THIN_FLOAT site="+sx+","+sz+" floating="+floating+" worstGap="+worst.ToString("F2"));
             Assert.AreEqual(0,floating,"Snow is drawn with an underside above the rock, floating ("+worst.ToString("F2")+" m)");
         }
+        // A thin layer the cells still hold, on the lowest rock, must melt under a beam. The smoothed field thins it
+        // below the surface threshold; when the trace read that field the beam went through and Heat returned 0.
+        [Test] public void BeamMeltsAThinFilmLeftOnTheLowestRock()
+        {
+            var v=new VolumeWorld(new ThermalRules());int sx=-1,sz=-1;
+            for(int z=6;z<66&&sx<0;z+=2)for(int x=40;x<150;x+=2){if(Top(v,x,z)!=0)continue;bool flat=true;
+                for(int dz=-4;dz<=4&&flat;dz++)for(int dx=-4;dx<=4;dx++)if(Top(v,x+dx,z+dz)!=0){flat=false;break;}if(flat){sx=x;sz=z;break;}}
+            Assert.Greater(sx,0,"No thin snow on the lowest rock found");
+            double film=0;for(int dz=-3;dz<=3;dz++)for(int dx=-3;dx<=3;dx++){int id=VolumeWorld.Id(sx+dx,0,sz+dz);v.Set(id,new FrozenMass(0,.6f),false);film+=.6f;}
+            var c=VolumeWorld.Center(VolumeWorld.Id(sx,0,sz));Assert.GreaterOrEqual(v.NodeDensity(VolumeWorld.Id(sx,0,sz)),.5f,"The cells should still hold this layer");
+            float removed=0;for(int i=0;i<200;i++){removed+=v.Heat(c+Vector3.up*3,Vector3.down,8,.65f,.06f,true);v.ProcessSupport();v.ProcessSnow(.02f);}
+            Debug.Log("THIN_FILM site="+sx+","+sz+" removed="+removed.ToString("F3")+" centre="+v.Get(sx,0,sz).Total.ToString("F3"));
+            Assert.Greater(removed,.1f,"The beam passed through the film without melting it");Assert.Less(v.Get(sx,0,sz).Total,.3f,"Most of the layer under the beam is gone");
+        }
     }
 }

@@ -168,8 +168,9 @@ namespace MeltAntarctica
         }
         public float SampleDensity(Vector3 p,Func<int,FrozenMass> get=null)
         {
-            if(get==null)return SampleTerrainDensity(p);
-            bool isStatic=false;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
+            // Beams, the drone and the ground probe read the cells, not the smoothed field the mesh draws: that field
+            // thins a film on the rock below the surface threshold, and snow nothing can hit stays on the map forever.
+            bool isStatic=get==null;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
             float Sample(int i,int j,int k)=>Valid(i,j,k)?(isStatic?NodeDensity(Id(i,j,k)):Density(get(Id(i,j,k)))):0;
             float Row(int j,int k)=>Cubic(Sample(x-1,j,k),Sample(x,j,k),Sample(x+1,j,k),Sample(x+2,j,k),tx);
             float Slice(int k)=>Cubic(Row(y-1,k),Row(y,k),Row(y+1,k),Row(y+2,k),ty);
