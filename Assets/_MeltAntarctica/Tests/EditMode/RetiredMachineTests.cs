@@ -13,12 +13,12 @@ namespace MeltAntarctica.Tests
         [Test] public void OldSnowMachinesAreRemovedRefundedOnceAndUnlinked(){
             var g=Game();var a=g.state.automation=new AutomationState();var plant=Add(a,MachineKind.Plant);plant.seedGranted=true;
             var station=Add(a,MachineKind.RetiredSnowStation);var vacuum=Add(a,MachineKind.RetiredVacuum,1);vacuum.belt=station.id;vacuum.plant=plant.id;var heavy=Add(a,MachineKind.RetiredAdvancedVacuum);heavy.packed=true;
-            var melter=Add(a,MachineKind.WaterMelter);var splitter=Add(a,MachineKind.Splitter);splitter.output=melter.id;splitter.alternate=station.id;station.output=melter.id;
+            var melter=Add(a,MachineKind.WaterMelter);var purifier=Add(a,MachineKind.Purifier);melter.output=purifier.id;melter.alternate=station.id;station.output=melter.id;
             int removed=a.RetireDiscontinued(g.state.players);
             Assert.AreEqual(3,removed);foreach(var m in a.machines)Assert.IsFalse(MachineState.Retired(m.kind));
             Assert.AreEqual(1000+a.rules.specs[(int)MachineKind.RetiredSnowStation].price+a.rules.specs[(int)MachineKind.RetiredAdvancedVacuum].price,g.Player(0).money);
             Assert.AreEqual(500+a.rules.specs[(int)MachineKind.RetiredVacuum].price,g.Player(1).money);
-            Assert.AreEqual(melter.id,splitter.output);Assert.AreEqual(0,splitter.alternate);a.Validate();
+            Assert.AreEqual(purifier.id,melter.output);Assert.AreEqual(0,melter.alternate);a.Validate();
             Assert.AreEqual(0,a.RetireDiscontinued(g.state.players));Assert.AreEqual(500+a.rules.specs[(int)MachineKind.RetiredVacuum].price,g.Player(1).money,"Refund must happen only once");
         }
         [Test] public void GroundMeltersFromOldSavesAreRefundedAtFullPrice(){
@@ -27,6 +27,15 @@ namespace MeltAntarctica.Tests
             Assert.AreEqual(2,a.RetireDiscontinued(g.state.players));Assert.AreEqual(1000+15000,g.Player(0).money);Assert.AreEqual(500+35000,g.Player(1).money);
             Assert.AreEqual(50000,a.retiredRefund,1e-6);a.Validate();
             g.Player(0).position=CentralLayout.Position(CentralStation.Shop);Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.RetiredMelter}));Assert.IsTrue(g.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.ThermalDrone}));
+        }
+        [Test] public void OldWaterPiecesAreRefundedWithTheirContentsAndUpgradedMachinesStay(){
+            var g=Game();var a=g.state.automation=new AutomationState();var rules=a.rules;rules.waterVersion=0;rules.rawPrice=.06f;rules.purePrice=.14f;
+            var plant=Add(a,MachineKind.AdvancedPlant);plant.seedGranted=true;var breaker=Add(a,MachineKind.AdvancedBreaker);breaker.plant=plant.id;var melter=Add(a,MachineKind.WaterMelter);
+            var tank=Add(a,MachineKind.Tank);tank.pureWater=1000;tank.output=melter.id;melter.output=tank.id;var pipe=Add(a,MachineKind.Pipe,1);var splitter=Add(a,MachineKind.Splitter);splitter.stock=1;
+            int own=rules.specs[(int)MachineKind.Tank].price+rules.specs[(int)MachineKind.Splitter].price+140+54,other=rules.specs[(int)MachineKind.Pipe].price;
+            Assert.AreEqual(3,a.RetireDiscontinued(g.state.players));Assert.AreEqual(1000+own,g.Player(0).money);Assert.AreEqual(500+other,g.Player(1).money);Assert.AreEqual(0,melter.output);
+            a.Validate();Assert.AreEqual(1,rules.waterVersion);Assert.IsTrue(plant.IsPlant&&!AutomationEngine.CanUpgrade(plant));Assert.IsTrue(breaker.IsBreaker&&!AutomationEngine.CanUpgrade(breaker));Assert.AreEqual(plant.id,breaker.plant);
+            Assert.AreEqual(0,a.RetireDiscontinued(g.state.players));Assert.AreEqual(1000+own,g.Player(0).money);
         }
         [Test] public void RetiredMachinesAreRejectedInLiveStateAndShop(){
             var g=Game();g.InfiniteMoney=true;var a=g.state.automation=new AutomationState();Add(a,MachineKind.RetiredVacuum);

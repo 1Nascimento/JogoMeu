@@ -67,7 +67,7 @@ namespace MeltAntarctica
             if(c.kind=="auto/toggle"){machine.on=!machine.on;routes.Remove(machine.id);Status(machine,MachineMode.Idle,machine.on?"Pronto":"Pausado");return true;}
             if(c.kind=="auto/link"&&machine.IsDrone)return LinkDrone(w,machine,State.Find(c.target));
             if(machine.IsCannon&&ApplyCannon(w,machine,c))return true;
-            if(c.kind=="auto/power"&&(machine.IsDroneStation||machine.IsVehicleDock)){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
+            if(c.kind=="auto/power"&&(machine.IsWater||machine.IsDroneStation||machine.IsVehicleDock)){var power=State.Find(c.target);if(power==null||!power.IsPlant||power.packed||!Own(w,power))return false;machine.plant=power.id;Status(machine,MachineMode.Idle,"Conectada à usina #"+power.id);return true;}
             if(c.kind=="auto/link"&&machine.IsRobot){
                 var plant=State.Find(c.target);var belt=State.Find(c.secondary);if(plant==null||!plant.IsPlant||plant.packed||!Own(w,plant))return false;
                 // The belt is optional: without one the breaker unloads straight into the plants.

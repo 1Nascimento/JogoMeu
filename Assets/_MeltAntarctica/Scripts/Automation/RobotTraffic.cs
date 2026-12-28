@@ -5,7 +5,13 @@ namespace MeltAntarctica
     public sealed partial class AutomationEngine
     {
         void RememberDock(MachineState m,MachineState plant){var route=Cache(m);if(route.dockSlot>=0)return;if(m.leavingDock||m.mode==MachineMode.Charging){float nearest=float.MaxValue;for(int i=0;i<Spec(plant).docks;i++){float d=FlatDistance(m.position,AutomationPorts.Dock(plant,i));if(d<nearest){nearest=d;route.dockSlot=i;}}}}
-        Vector3 DockExit(MachineState m,MachineState plant){RememberDock(m,plant);int slot=Mathf.Max(0,Cache(m).dockSlot);var dock=AutomationPorts.Dock(plant,slot);return dock+Quaternion.Euler(0,plant.yaw,0)*Vector3.right*5.8f;}
+        Vector3 DockExit(MachineState m,MachineState plant){RememberDock(m,plant);int slot=Mathf.Max(0,Cache(m).dockSlot);var dock=AutomationPorts.Dock(plant,slot);
+            // Straight out by default; players build close together, so turn away from whatever stands in that spot.
+            foreach(float distance in new[]{5.8f,4.2f})foreach(float turn in exitTurns){var spot=dock+Quaternion.Euler(0,plant.yaw+turn,0)*Vector3.right*distance;if(ExitFree(m,spot))return spot;}
+            // Walled in by snow or machines: go back to work straight from the dock instead of waiting for a way out.
+            return m.position;}
+        static readonly float[] exitTurns={0,35,-35,70,-70};
+        bool ExitFree(MachineState m,Vector3 spot){foreach(var o in State.machines)if(!o.packed&&!o.IsMobile&&!o.IsCannon&&FlatDistance(o.position,spot)<Spec(o).radius+Spec(m).radius+(o.kind==MachineKind.Belt?2.2f:.4f))return false;return navigation.Ground(spot,out var floor)&&Mathf.Abs(floor.y-m.position.y)<.4f;}
         Vector3 WaitingPoint(MachineState plant,int index)=>plant.Point(new Vector3((plant.kind==MachineKind.AdvancedPlant?4.6f:3.6f)+6.5f+(index%2)*2.6f,0,4.8f+(index/2)*2.6f));
         int ReserveDock(MachineState m,MachineState plant)
         {

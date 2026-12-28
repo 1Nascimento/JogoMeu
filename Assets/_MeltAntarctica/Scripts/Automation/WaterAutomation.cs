@@ -168,7 +168,7 @@ namespace MeltAntarctica
             var purifier=S(MachineKind.Purifier);purifier.price=5000;purifier.processRate=300;purifier.workKW=8;
             var seller=S(MachineKind.Seller);seller.price=500;seller.processRate=400;seller.workKW=2;
             S(MachineKind.Breaker).price=2500;
-            pipeFlow=400;rawPrice=.3f;purePrice=.66f;waterUpgradePrice=8000;waterVersion=WaterVersion;
+            pipeFlow=400;rawPrice=.4f;purePrice=.8f;waterUpgradePrice=8000;waterVersion=WaterVersion;
         }
     }
 }

@@ -8,7 +8,7 @@ namespace MeltAntarctica.Tests
     public sealed class ProgressionBalanceTests
     {
         static MachineSpec Spec(AutomationRules rules,MachineKind kind)=>rules.specs[(int)kind];
-        static AutomationRules Legacy(){var rules=new AutomationRules();rules.balanceVersion=2;return rules;}
+        static AutomationRules Legacy(){var rules=new AutomationRules();rules.balanceVersion=2;rules.waterVersion=0;return rules;}
 
         [Test] public void VersionTwoMigratesTheWholeProgressionAndOnlyOnce()
         {
@@ -21,7 +21,8 @@ namespace MeltAntarctica.Tests
             Assert.AreEqual(60000,Spec(rules,MachineKind.AutomaticThermalVehicle).price,"The autopilot is an upgrade for the car");
             Assert.AreEqual(600000,Spec(rules,MachineKind.ThermalSaucer).price);
             Assert.AreEqual(180,Spec(rules,MachineKind.ThermalSaucer).workKW);
-            Assert.AreEqual(.06f,rules.rawPrice,1e-6f);Assert.AreEqual(.14f,rules.purePrice,1e-6f);
+            Assert.AreEqual(.4f,rules.rawPrice,1e-6f);Assert.AreEqual(.8f,rules.purePrice,1e-6f);
+            Assert.AreEqual(7000,Spec(rules,MachineKind.Plant).price+Spec(rules,MachineKind.Breaker).price+Spec(rules,MachineKind.WaterMelter).price+Spec(rules,MachineKind.Seller).price,"First water line");
             Assert.AreEqual(900,rules.iceLitres);Assert.AreEqual(.9f,rules.purificationYield,1e-6f);
             string first=JsonUtility.ToJson(rules);rules.Validate();Assert.AreEqual(first,JsonUtility.ToJson(rules));
             // Current-version Inspector tuning remains tuning, not an every-frame reset.
@@ -52,7 +53,7 @@ namespace MeltAntarctica.Tests
             var a=new AutomationState{rules=Legacy(),nextId=6};
             a.machines.Add(new MachineState{id=1,owner=0,kind=MachineKind.AdvancedPlant,seedGranted=true,energy=15,stock=84});
             a.machines.Add(new MachineState{id=2,owner=0,kind=MachineKind.AdvancedBreaker,battery=.78f,cargo=7.75});
-            a.machines.Add(new MachineState{id=3,owner=0,kind=MachineKind.Tank,pureWater=2999});
+            a.machines.Add(new MachineState{id=3,owner=0,kind=MachineKind.Purifier,pureWater=299});
             a.machines.Add(new MachineState{id=4,owner=0,kind=MachineKind.AdvancedThermalCannon,battery=23.5f});
             a.machines.Add(new MachineState{id=5,owner=0,kind=MachineKind.ThermalSaucer,battery=359.5f});
             var original=new SaveProbe{automation=a,players=new[]{new Worker{id=0,money=123456,owned=31,exosuits=3,exosuit=2,exoEnergy=599}}};

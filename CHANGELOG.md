@@ -1,5 +1,19 @@
 # Histórico
 
+## Linha de água simples e que vale a pena
+
+Montar a linha agora são quatro peças: usina de energia, quebrador, usina de água e terminal, $ 7.000 ao todo. Elas se ligam sozinhas quando ficam perto e a água é vendida sem nenhum clique.
+
+- A usina de energia é o coração da base: alimenta tudo a até 40 m e mostra "usando X de Y kW". Se ficar sem gelo e sem energia, um gerador pequeno religa a linha sozinho.
+- O quebrador procura gelo e trabalha sozinho assim que é colocado. Marcar a área no mapa continua possível.
+- Os canos aparecem sozinhos entre máquinas a até 12 m. A esteira é opcional: o quebrador despeja direto na usina.
+- A usina avançada e o quebrador avançado saíram da loja. Cada máquina tem uma melhoria no painel **B**: usina de energia $ 5.000, quebrador $ 6.000, usina de água $ 8.000 (o dobro de gelo por minuto).
+- O purificador ($ 5.000) é opcional e deixa o litro valendo o dobro. Uma usina de água por jogador.
+- Água a $ 0,40 por litro (era 0,06) e purificada a $ 0,80 (era 0,14). A linha de $ 7.000 rende cerca de $ 900 por minuto e se paga em uns 8 minutos.
+- Divisor, reservatório e cano avulso saíram do jogo.
+- Quebradores não ficam mais parados um de frente para o outro, na fila de descarga, tentando sair da recarga ou insistindo em gelo sem caminho.
+- Saves antigos: usina e quebrador avançados viram a máquina normal já melhorada; divisor, reservatório e cano são reembolsados com a água e o gelo que tinham dentro.
+
 ## Um carro térmico só, com piloto automático
 
 O carro que se dirige e o carro automático viraram um só. Você sempre pode dirigir; o piloto automático é uma melhoria que faz o carro trabalhar sozinho na área marcada no mapa. Entrar assume o volante e sair devolve o trabalho ao piloto.

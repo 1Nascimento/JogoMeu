@@ -21,9 +21,17 @@ As potências acima são o total compartilhado pelos emissores, não por mão ou
 
 ## Indústria
 
-Usinas: 2.500/7.500; avançada fornece até 240 kW e recarrega a 90 kW. Quebradores: 3.500/8.500, esforço 6/16, bateria mínima 0,4/1,2 kWh e carga 3/8 m³. Esteiras: 250, velocidade 1,25 m/s; divisor: 1.000, vazão 0,6 m³/s. Derretedor industrial: 2.500; reservatório: 1.000; purificador: 3.000; terminal: 2.000; tubo: 150. Estação de drones: 8.000; doca veicular: 12.000.
+Linha de água inicial, $ 7.000: usina de energia 2.500, quebrador 2.500, usina de água 1.500 e terminal 500. Opcionais: purificador 5.000 e esteira 250. Melhorias, uma por máquina: usina de energia 5.000 (até 240 kW, recarga de 90 kW), quebrador 6.000 (esforço 16, carga 8 m³), usina de água 8.000 (de 4,2 para 8,4 m³ de gelo por minuto). Estação de drones: 8.000; doca veicular: 12.000.
 
-Água bruta: 0,06/L; purificada: 0,14/L, com rendimento de 90%. A conversão de gelo e as vazões físicas permanecem iguais. Uma linha completa conserva o prêmio por logística e processamento, sem o antigo rendimento de 445,50 por m³ contra 8 por m³ de relatório. Venda continua manual.
+Água bruta: 0,40/L; purificada: 0,80/L, com rendimento de 90%; 900 L por m³ de gelo. O ritmo da usina de água, uma por jogador, é o teto do ganho, qualquer que seja o número de quebradores. A venda é automática.
+
+Medido no simulador, 20 min por linha, com a busca de caminho em partes como no jogo quando indicado:
+
+| Linha | Custo | $/min | Paga em |
+|---|---:|---:|---:|
+| Inicial (caminho em partes) | 7.000 | 864 | 8 min |
+| 2 quebradores e purificador | 14.500 | 2.322 | 6 min |
+| 2 quebradores, purificador e todas as melhorias (caminho em partes) | 39.500 | 3.162 | 12 min |
 
 ## Persistência e co-op
 

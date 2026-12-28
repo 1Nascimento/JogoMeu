@@ -19,35 +19,19 @@ namespace MeltAntarctica.Tests
             bool charged=false,resumed=false;for(int i=0;i<1600;i++){g.Automation.Tick(.1f);charged|=m.battery>.76f;resumed|=charged&&a.extractedIce>0;}
             Assert.IsTrue(charged);Assert.IsTrue(resumed,m.message);Assert.Greater(a.extractedIce,0);
         }
-        [Test] public void ReservoirShipmentSellsMoreThanTerminalCapacityWithoutDuplicatingWater(){
-            var g=Fixture();var a=g.state.automation;
-            var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(-12,.16f,40)};
-            var tank=new MachineState{id=2,kind=MachineKind.Tank,packed=false,plant=1,pureWater=3000,output=3,position=new Vector3(0,.16f,40)};
-            var seller=new MachineState{id=3,kind=MachineKind.Seller,packed=false,plant=1,pureWater=2000,position=new Vector3(5.5f,.16f,40)};
-            a.machines.AddRange(new[]{p,tank,seller});a.nextId=4;g.Automation.Tick(1);Assert.AreEqual(3000,tank.pureWater);Assert.AreEqual(0,a.waterSold);
-            g.Player(0).position=tank.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/transfer",value=2}));Assert.AreEqual(5000,a.SaleAvailable(seller));
-            var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(a));restored.Validate();Assert.AreEqual(3000,restored.Find(2).transferRemaining);
-            g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=3}));
-            g.Automation.Tick(30);Assert.AreEqual(3000,a.waterSold,.01);Assert.LessOrEqual(seller.pureWater,2000);Assert.AreEqual(5000,a.waterSold+tank.pureWater+seller.pureWater,.01);
-            g.Automation.Tick(25);Assert.AreEqual(5000,a.waterSold,.01);Assert.AreEqual(0,tank.transferRemaining,.0001);Assert.AreEqual(0,seller.pendingSaleLitres,.0001);
-            tank.pureWater=100;g.Automation.Tick(1);Assert.AreEqual(100,tank.pureWater);Assert.AreEqual(5000,a.waterSold,.01);
-        }
+
         [Test] public void SixRobotsClearTwoChargingDocksWithoutPilingUp(){
             var g=Fixture();var a=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.AdvancedPlant,packed=false,seedGranted=true,energy=16,position=new Vector3(0,.16f,40)};a.machines.Add(p);a.machines.Add(Belt(p,9));
             for(int i=0;i<6;i++)a.machines.Add(new MachineState{id=i+2,kind=MachineKind.Breaker,packed=false,plant=1,belt=9,battery=.03f,returning=true,mode=MachineMode.Returning,position=i<2?AutomationPorts.Dock(p,i):p.Point(new Vector3(11.1f+(i%2)*2.6f,0,4.8f+(i/2)*2.6f))});a.nextId=10;
             for(int i=0;i<2400;i++)g.Automation.Tick(.1f);
             foreach(var m in a.machines)if(m.IsRobot){Assert.Greater(m.battery,.28f,"Robot #"+m.id+": "+m.message);Assert.IsFalse(m.leavingDock,"Robot #"+m.id+": "+m.message);for(int slot=0;slot<2;slot++)Assert.Greater(Vector3.Distance(m.position,AutomationPorts.Dock(p,slot)),2);}
         }
-        [Test] public void SaleRequiresLocalAuthorizationAndStopsAfterTheRequestedLot(){
+        [Test] public void BatchesLeftByOldSavesAreSoldAutomaticallyOnce(){
             var g=Fixture();var a=g.state.automation;
             var p=new MachineState{id=1,kind=MachineKind.Plant,packed=false,seedGranted=true,energy=4,position=new Vector3(-12,.16f,10)};
-            var terminal=new MachineState{id=2,kind=MachineKind.Seller,packed=false,plant=1,pureWater=100,autoSell=true,position=new Vector3(0,.16f,10)};
-            a.machines.AddRange(new[]{p,terminal});a.nextId=3;g.Automation.Tick(1);Assert.AreEqual(100,terminal.pureWater);Assert.AreEqual(0,a.waterSold);
-            g.Player(0).position=new Vector3(50,1,10);Assert.IsFalse(g.Apply(0,new Command{kind="auto/sale",value=2}));
-            g.Player(0).position=terminal.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=2}));Assert.IsFalse(g.Apply(0,new Command{kind="auto/sale",value=2}));
-            var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(a));restored.Validate();Assert.AreEqual(100,restored.Find(2).pendingSaleLitres);
-            terminal.pureWater+=50;g.Automation.Tick(2);Assert.AreEqual(100,a.waterSold,.0001);Assert.AreEqual(50,terminal.pureWater,.0001);Assert.AreEqual(0,terminal.pendingSaleLitres,.0001);
-            g.Automation.Tick(10);Assert.AreEqual(50,terminal.pureWater,.0001);
+            var terminal=new MachineState{id=2,kind=MachineKind.Seller,packed=false,plant=1,pureWater=100,pendingSaleLitres=60,position=new Vector3(0,.16f,10)};
+            a.machines.AddRange(new[]{p,terminal});a.nextId=3;a.RetireDiscontinued(g.state.players);Assert.AreEqual(0,terminal.pendingSaleLitres);int money=g.Player(0).money;
+            g.Automation.Tick(10);Assert.AreEqual(100,a.waterSold,.0001);Assert.AreEqual(0,terminal.pureWater,.0001);Assert.AreEqual(money+(int)(100*a.rules.purePrice),g.Player(0).money,1);Assert.Greater(terminal.saleRate,0);
         }
         [Test] public void FullLoadedRobotAtDeliveryDoesNotReenterDockExitLoop(){
             var g=Fixture();var s=g.state.automation;
@@ -70,16 +54,17 @@ namespace MeltAntarctica.Tests
         }
         [TestCase(0)][TestCase(90)][TestCase(180)][TestCase(270)]
         public void HydraulicMeshPathEndsAtActualSocketsWithCorrectTangents(float yaw){
-            var a=new MachineState{id=1,kind=MachineKind.Tank,packed=false,position=new Vector3(0,.16f,10),yaw=yaw};var b=new MachineState{id=2,kind=MachineKind.Purifier,packed=false,position=new Vector3(5.5f,.16f,10),yaw=yaw};
+            var a=new MachineState{id=1,kind=MachineKind.WaterMelter,packed=false,position=new Vector3(0,.16f,10),yaw=yaw};var b=new MachineState{id=2,kind=MachineKind.Purifier,packed=false,position=new Vector3(5.5f,.16f,10),yaw=yaw};
             Assert.IsTrue(AutomationPlumbing.TryPath(a,b,0,null,out var path,out string reason),reason);Assert.AreEqual(AutomationPlumbing.Outlet(a),path[0]);Assert.AreEqual(AutomationPlumbing.Input(b,a),path[path.Length-1]);
             Assert.Greater(Vector3.Dot((path[1]-path[0]).normalized,AutomationPlumbing.Outward(a,AutomationPlumbing.OutletLocal(a.kind))),.99f);
             Assert.Greater(Vector3.Dot((path[path.Length-2]-path[path.Length-1]).normalized,AutomationPlumbing.Outward(b,AutomationPlumbing.InputLocal(b,a))),.99f);
         }
-        [Test] public void ObstructedOrPackedHydraulicsCannotTransferWaterOrConsumePumpEnergy(){
+        [Test] public void ObstructedOrPackedHydraulicsCannotTransferWater(){
             var g=Fixture();var state=g.state.automation;var p=new MachineState{id=1,kind=MachineKind.Plant,packed=false,seedGranted=true,position=new Vector3(-12,.16f,10),energy=4};
-            var a=new MachineState{id=2,kind=MachineKind.Tank,packed=false,plant=1,position=new Vector3(0,.16f,10),rawWater=300,output=3};var b=new MachineState{id=3,kind=MachineKind.Tank,packed=false,plant=1,position=new Vector3(5,.16f,10)};state.machines.AddRange(new[]{p,a,b});state.nextId=4;
-            g.Automation.connectionClear=(path,from,to)=>false;g.Automation.Tick(1);Assert.AreEqual(300,a.rawWater);Assert.AreEqual(0,b.rawWater);Assert.AreEqual(0,p.consumedKW);StringAssert.Contains("obstruída",a.message);
-            g.Automation.connectionClear=(path,from,to)=>true;g.Automation.Tick(1);Assert.Greater(b.rawWater,0);Assert.AreEqual(300,a.rawWater+b.rawWater,.00001);double before=b.rawWater;b.packed=true;g.Automation.Tick(1);Assert.AreEqual(before,b.rawWater);
+            var a=new MachineState{id=2,kind=MachineKind.WaterMelter,packed=false,plant=1,position=new Vector3(0,.16f,10),rawWater=900};var b=new MachineState{id=3,kind=MachineKind.Seller,on=true,packed=false,plant=1,position=new Vector3(8,.16f,10)};state.machines.AddRange(new[]{p,a,b});state.nextId=4;
+            g.Automation.connectionClear=(path,from,to)=>false;g.Automation.Tick(4);Assert.AreEqual(900,a.rawWater);Assert.AreEqual(0,b.rawWater);Assert.AreEqual(0,state.waterSold);
+            g.Automation.connectionClear=(path,from,to)=>true;g.Automation.Tick(4);Assert.Greater(state.waterSold,0);Assert.AreEqual(900,a.rawWater+b.rawWater+state.waterSold,.001);
+            double before=a.rawWater=500;b.packed=true;g.Automation.Tick(1);Assert.AreEqual(before,a.rawWater);
         }
     }
 }

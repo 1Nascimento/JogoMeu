@@ -16,11 +16,10 @@ namespace MeltAntarctica.Tests
                 if(m.kind==MachineKind.Belt)Assert.IsNotNull(g.Automation.Root(m),"Disconnected belt "+m.id);
                 if(m.IsRobot||m.IsWater||m.IsDroneStation||m.IsVehicleDock)Assert.IsTrue(a.Find(m.plant)?.IsPlant==true);if(m.IsDrone)Assert.IsTrue(a.Find(m.plant).IsDroneStation);
                 if(m.IsVehicle)Assert.IsTrue(a.Find(m.chargeStation)?.IsVehicleDock==true);
-                if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),7);
-                if(m.alternate!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.alternate).position),7);
+                if(m.output!=0)Assert.LessOrEqual(Vector3.Distance(m.position,a.Find(m.output).position),AutomationPlumbing.MaxReach);
             }
             var sellers=a.machines.FindAll(m=>m.kind==MachineKind.Seller);int money=g.Player(0).money;
-            g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);Assert.AreEqual(0,a.waterSold);foreach(var seller in sellers){g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=seller.id}));}g.Automation.Tick(10);
+            g.Automation.Tick(1);Assert.Greater(a.waterProduced,0);Assert.Greater(a.waterPurified,0);g.Automation.Tick(10);
             Assert.Greater(g.Player(0).money,money);foreach(var seller in sellers)Assert.Greater(seller.soldLitres,0);
             Assert.Greater(a.processedIce,0);a.Validate();
             Assert.IsTrue(g.InfiniteEnergy);foreach(var p in a.machines)if(p.IsPlant)Assert.GreaterOrEqual(p.energy,g.Automation.Spec(p).energy*.75f-1e-4f);
@@ -33,19 +32,44 @@ namespace MeltAntarctica.Tests
             var g=Fixture();int id=VolumeWorld.Id(90,1,102);g.state.volume.Set(id,new FrozenMass(.6f,.4f),false);
             var r=g.state.volume.ExtractCell(id,50,.2f,null,true);Assert.AreEqual(.2f,r.snow,.00001f);Assert.AreEqual(0,r.ice);Assert.AreEqual(.6f,g.state.volume.Get(id).ice,.00001f);
         }
-        [Test] public void WaterProductionPurificationAndSaleConserveLitres(){
+        [Test] public void WaterLineConnectsItselfSellsAloneAndConservesLitres(){
             var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(-20,.16f,10));p.energy=4;
             var melter=Buy(g,MachineKind.WaterMelter);Place(g,melter,new Vector3(-8,.16f,10));
-            var tank=Buy(g,MachineKind.Tank);Place(g,tank,new Vector3(-4,.16f,10));
             var purifier=Buy(g,MachineKind.Purifier);Place(g,purifier,new Vector3(0,.16f,10));
-            var seller=Buy(g,MachineKind.Seller);Place(g,seller,new Vector3(4,.16f,10));
-            var line=new[]{melter,tank,purifier,seller};foreach(var m in line)Assert.IsTrue(g.Apply(0,new Command{kind="auto/power",value=m.id,target=p.id}));
-            for(int i=0;i<line.Length-1;i++)Assert.IsTrue(g.Apply(0,new Command{kind="auto/output",value=line[i].id,target=line[i+1].id}));
-            melter.stock=1;int money=g.Player(0).money;g.Automation.Tick(30);var a=g.state.automation;
-            Assert.AreEqual(0,a.waterSold);Assert.Greater(seller.pureWater,0);g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/sale",value=seller.id}));g.Automation.Tick(10);Assert.Greater(a.waterSold,0);Assert.Greater(g.Player(0).money,money);Assert.AreEqual(900,a.waterProduced,.01);
-            double held=0;foreach(var m in line)held+=m.rawWater+m.pureWater;Assert.AreEqual(a.waterProduced,held+a.waterWaste+a.waterSold,.01);Assert.Less(p.energy,4);
+            var seller=Buy(g,MachineKind.Seller);Place(g,seller,new Vector3(8,.16f,10));
+            melter.stock=1;int money=g.Player(0).money;for(int i=0;i<4;i++)g.Automation.Tick(25);var a=g.state.automation;
+            foreach(var m in new[]{melter,purifier,seller})Assert.AreEqual(p.id,m.plant,"Power reaches everything nearby");Assert.AreEqual(purifier.id,melter.output);Assert.AreEqual(seller.id,purifier.output);
+            Assert.AreEqual(900,a.waterProduced,.01);Assert.AreEqual(810,a.waterSold,.01);Assert.AreEqual(money+(int)(810*a.rules.purePrice),g.Player(0).money,1);
+            double held=0;foreach(var m in new[]{melter,purifier,seller})held+=m.rawWater+m.pureWater;Assert.AreEqual(a.waterProduced,held+a.waterWaste+a.waterSold,.01);Assert.Less(p.energy,4);
             var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(a));restored.Validate();Assert.AreEqual(a.waterSold,restored.waterSold,.00001);
             p.energy=0;melter.stock=1;double old=a.waterProduced;g.Automation.Tick(2);Assert.AreEqual(old,a.waterProduced);
+            // Without the purifier the same plant connects straight to the terminal once it is within reach.
+            p.energy=4;g.Player(0).position=purifier.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/pack",value=purifier.id}));g.Player(0).position=seller.position+Vector3.up;Assert.IsTrue(g.Apply(0,new Command{kind="auto/pack",value=seller.id}));
+            Place(g,seller,new Vector3(0,.16f,10));g.Automation.Tick(4);Assert.AreEqual(seller.id,melter.output);
+        }
+        [Test] public void EmptyPlantAlwaysRestartsByItself()
+        {
+            var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=0;p.stock=0;g.Automation.Tick(20);
+            Assert.Greater(p.energy,.05f,"A dead plant would leave the whole line stopped");double low=p.energy;for(int i=0;i<10;i++)g.Automation.Tick(30);Assert.Greater(p.energy,low);Assert.Less(p.energy,.35f,"Only enough to send a breaker for ice");
+        }
+        [Test] public void PlacedBreakerFindsIceFeedsBothPlantsAndEarnsMoney()
+        {
+            var g=Fixture();for(int z=108;z<=118;z++)for(int x=90;x<=102;x++)for(int y=0;y<=1;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
+            var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));var water=Buy(g,MachineKind.WaterMelter);Place(g,water,new Vector3(-9,.16f,10));var seller=Buy(g,MachineKind.Seller);Place(g,seller,new Vector3(-17,.16f,10));
+            var r=Buy(g,MachineKind.Breaker);Place(g,r,new Vector3(4,.16f,18));int money=g.Player(0).money;
+            for(int i=0;i<4800&&g.state.automation.waterSold<2000;i++)g.Tick(.1f);
+            Assert.Greater(g.state.automation.processedIce,0,r.message);Assert.Greater(g.state.automation.waterSold,1999,r.message+" / "+water.message+" / "+seller.message);Assert.Greater(g.Player(0).money,money+500);
+        }
+        [Test] public void UpgradesReplaceTheAdvancedMachinesInTheShop()
+        {
+            var g=Fixture();g.InfiniteMoney=false;var w=g.Player(0);w.money=1000000;w.position=CentralLayout.Position(CentralStation.Shop);var rules=g.state.automation.rules;
+            foreach(var kind in new[]{MachineKind.AdvancedPlant,MachineKind.AdvancedBreaker,MachineKind.Tank,MachineKind.Splitter,MachineKind.Pipe})Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=(int)kind}),kind+" left the shop");
+            foreach(var kind in new[]{MachineKind.Plant,MachineKind.Breaker,MachineKind.WaterMelter}){
+                var m=Buy(g,kind);int before=w.money,price=AutomationEngine.UpgradePrice(rules,m);Assert.Greater(price,0);Assert.IsTrue(AutomationEngine.CanUpgrade(m));w.money=price-1;Assert.IsFalse(g.Apply(0,new Command{kind="auto/upgrade",value=m.id}));
+                w.money=before;Assert.IsTrue(g.Apply(0,new Command{kind="auto/upgrade",value=m.id}));Assert.AreEqual(before-price,w.money);Assert.IsFalse(AutomationEngine.CanUpgrade(m));Assert.IsFalse(g.Apply(0,new Command{kind="auto/upgrade",value=m.id}),"One upgrade each");
+            }
+            Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=(int)MachineKind.WaterMelter}),"One water plant per player");
+            var restored=JsonUtility.FromJson<AutomationState>(JsonUtility.ToJson(g.state.automation));restored.Validate();Assert.IsTrue(restored.machines.Exists(m=>m.IsWaterPlant&&m.upgraded));
         }
         static (MachineState plant,MachineState belt,MachineState breaker) Chain(Expedition g)
         {
@@ -65,7 +89,7 @@ namespace MeltAntarctica.Tests
         [Test] public void GenerationUsesKilowattsAndStopsWithoutCapacity()
         {
             var g=Fixture();var p=Buy(g,MachineKind.Plant);Place(g,p,new Vector3(0,.16f,10));p.energy=0;p.stock=1;g.Automation.Tick(1);Assert.AreEqual(.02f,p.energy,.00001f);Assert.AreEqual(.98f,p.stock,.00001f);Assert.AreEqual(72,p.generatedKW,.001f);
-            p.energy=4;double stock=p.stock;g.Automation.Tick(2);Assert.AreEqual(stock,p.stock);p.energy=0;p.stock=0;g.Automation.Tick(1);Assert.AreEqual(0,p.generatedKW);Assert.AreEqual(0,p.energy);
+            p.energy=4;double stock=p.stock;g.Automation.Tick(2);Assert.AreEqual(stock,p.stock);p.energy=1;p.stock=0;g.Automation.Tick(1);Assert.AreEqual(0,p.generatedKW);Assert.AreEqual(1,p.energy);
         }
         [Test] public void StarterChargeSurvivesPackingAndSaveWithoutRenewal()
         {
@@ -74,7 +98,7 @@ namespace MeltAntarctica.Tests
         }
         [Test] public void UnlimitedMoneyOnlyBypassesMachinePurchasePayment()
         {
-            var g=Fixture();g.Player(0).money=47;var p=Buy(g,MachineKind.Plant);Assert.AreEqual(47,g.Player(0).money);Assert.AreEqual(.6f,p.energy);g.InfiniteMoney=false;Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=1}));
+            var g=Fixture();g.Player(0).money=47;var p=Buy(g,MachineKind.Plant);Assert.AreEqual(47,g.Player(0).money);Assert.AreEqual(.6f,p.energy);g.InfiniteMoney=false;Assert.IsFalse(g.Apply(0,new Command{kind="auto/buy",value=0}));
         }
         [Test] public void PlacementRejectsSnowAndOverlapsWithoutSpendingResources()
         {
@@ -102,7 +126,7 @@ namespace MeltAntarctica.Tests
         static double LotIce(Expedition g){double t=0;foreach(var lot in g.state.automation.lots)t+=lot.ice;return t;}
         [Test] public void BrokenAndPackedConveyorsPreserveTransitCargo()
         {
-            var g=Fixture();var c=Chain(g);g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.3f,progress=.6f});c.belt.next=0;g.Automation.Tick(10);Assert.AreEqual(.6f,g.state.automation.lots[0].progress);c.belt.packed=true;g.Automation.Tick(10);Assert.AreEqual(.3f,g.state.automation.lots[0].ice);
+            var g=Fixture();var c=Chain(g);g.state.automation.lots.Add(new IceLot{id=g.state.automation.nextLot++,belt=c.belt.id,ice=.3f,progress=.6f});c.plant.packed=true;g.Automation.Tick(10);Assert.AreEqual(.6f,g.state.automation.lots[0].progress);c.belt.packed=true;g.Automation.Tick(10);Assert.AreEqual(.3f,g.state.automation.lots[0].ice);
         }
         [Test] public void FullStoreStopsBeltWithoutLosingOrConsumingIce()
         {

@@ -6,11 +6,9 @@ As usinas abastecem os quebradores, os drones térmicos e as estações de recar
 
 Há um só carro térmico: aproxime-se e pressione **G** para dirigir. O **piloto automático** é uma melhoria dele, vendida no computador de equipamentos. Com ela, marque a área pelo mapa (**M**) e o carro trabalha sozinho, de cima para baixo, sobre rocha, neve ou gelo; se nada estiver à vista, ele muda de posição ou abre caminho. Você pode entrar e assumir o volante quando quiser, e ao sair o piloto volta ao trabalho. O painel **B** liga e desliga o piloto. Com a bateria baixa, ele volta à estação de recarga associada. Quem tinha o carro automático recebe o carro com o piloto instalado. O carro básico foi retirado, e partidas antigas recebem o reembolso ao carregar.
 
-A expansão de água e a demonstração incluem reservatório, purificador, derretedor industrial alimentado por gelo, venda, quebradores, drones, estações e canhões. Na demonstração, F4 alterna entre energia infinita e a energia real das usinas. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
+A demonstração inclui a linha de água, quebradores, drones, estações e veículos. Na demonstração, F4 alterna entre energia infinita e a energia real das usinas. O [refinamento das máquinas e tubulações](Docs/AutomationRefinement/README.md) diferencia os modelos, liga os bocais por tubos 3D e mantém os robôs no solo.
 
-**Venda de água manual:** aproxime-se do terminal, abra **B**, selecione-o e clique em **Vender lote disponível**. Somente o lote autorizado será vendido; novas entradas ficam armazenadas. Sem autorização de venda, a água permanece armazenada. A demonstração usa a mesma regra.
-
-No reservatório, **Transferir estoque ao terminal conectado** prepara o envio do lote. O botão do terminal **Vender lote disponível** inclui essa água, permitindo uma venda maior que sua capacidade de 2.000 L; a transferência repõe o estoque conforme ele é vendido. [Tráfego da recarga, retomada de trabalho e envio de água](Docs/AutomationTraffic/README.md).
+**Linha de água:** compre a usina de energia, o quebrador, a usina de água e o terminal e coloque perto uns dos outros. Eles se ligam sozinhos, o quebrador busca gelo e a água é vendida automaticamente. O purificador é opcional. Cada máquina tem uma melhoria no painel **B**.
 
 Revisão de desempenho: indicador opcional de FPS/ms nas configurações, atualização de terreno e navegação dividida entre quadros, estoques de água limpa/bruta e total purificado separados, e recarga corrigida para robôs carregados e docas ocupadas. [Funcionamento, medições e limites](Docs/Performance/README.md).
 

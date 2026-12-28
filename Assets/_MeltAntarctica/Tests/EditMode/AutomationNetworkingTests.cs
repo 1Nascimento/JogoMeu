@@ -11,7 +11,7 @@ namespace MeltAntarctica.Tests
             using(var host=new LanSession())using(var a=new LanSession())using(var b=new LanSession())using(var c=new LanSession()){
                 var game=new Expedition();game.AddPlayer(0);game.state.automation=new AutomationState();host.Host(game,true,0);a.Join("127.0.0.1",host.BoundPort);b.Join("127.0.0.1",host.BoundPort);c.Join("127.0.0.1",host.BoundPort);
                 int frame=0;void Pump(int count){for(int i=0;i<count;i++){float time=frame++*.05f;host.Pump(time);a.Pump(time);b.Pump(time);c.Pump(time);Thread.Sleep(2);}}
-                Pump(70);Assert.AreEqual(4,game.state.players.Length);game.Player(1).position=CentralLayout.Position(CentralStation.Shop);game.Player(1).money=3500;
+                Pump(70);Assert.AreEqual(4,game.state.players.Length);game.Player(1).position=CentralLayout.Position(CentralStation.Shop);game.Player(1).money=2500;
                 a.Send(new Command{kind="auto/buy",value=(int)MachineKind.Breaker});a.Send(new Command{kind="auto/buy",value=(int)MachineKind.Breaker});Pump(35);
                 Assert.AreEqual(1,game.state.automation.machines.Count);Assert.AreEqual(0,game.Player(1).money);var robot=game.state.automation.machines[0];Assert.AreEqual(1,robot.owner);
                 var worker=game.Player(0);worker.position=CentralLayout.Position(CentralStation.Shop);worker.money=2500;Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=0}));worker.money=250;Assert.IsTrue(game.Apply(0,new Command{kind="auto/buy",value=4}));

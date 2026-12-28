@@ -213,7 +213,7 @@ namespace MeltAntarctica.Tests
             var game = CreateExpedition();
             var car = BuyPiloted(game);
             Place(game, car, Rock(.5f, 9.5f));
-            var plant = Buy(game, MachineKind.AdvancedPlant);
+            var plant = Buy(game, MachineKind.Plant);
             Place(game, plant, Rock(16, 4));
             plant.energy = 12;
             var dock = Buy(game, MachineKind.VehicleDock);
