@@ -13,11 +13,26 @@ namespace MeltAntarctica
         public bool Uses(VolumeWorld v)=>ReferenceEquals(volume,v);
         void Enqueue(int i){if(i>=0&&i<queued.Length&&!queued[i]){queued[i]=true;queue.Enqueue(i);}}
         void Changed(int id){var g=VolumeWorld.Grid(id);Enqueue(g.z*Width+g.x);}
-        public int Step(int budget=512,bool upload=true){int done=0;while(done<budget&&queue.Count>0){int i=queue.Dequeue();queued[i]=false;int x=i%Width,z=i/Width;float wx=IceLandscape.MinX+x+.5f,wz=MinZ+i/Width+.5f;float top=IceLandscape.Bedrock(wx,wz),s=0,c=0;FrozenMass visible=default;
-                if(z>=0&&z<VolumeWorld.NZ)for(int y=0;y<VolumeWorld.NY;y++){var mass=volume.Get(x,y,z);s+=mass.snow;c+=mass.ice;if(mass.Total>.000001f){top=Mathf.Max(top,y+mass.Total);visible=mass;}}
+        public int Step(int budget=512,bool upload=true){int done=0;while(done<budget&&queue.Count>0){int i=queue.Dequeue();queued[i]=false;int x=i%Width,z=i/Width;float wx=IceLandscape.MinX+x+.5f,wz=MinZ+i/Width+.5f;float top=IceLandscape.Bedrock(wx,wz),s=0,c=0;int highest=-1;
+                if(z>=0&&z<VolumeWorld.NZ)for(int y=0;y<VolumeWorld.NY;y++){var mass=volume.Get(x,y,z);s+=mass.snow;c+=mass.ice;if(mass.Total>.000001f)highest=y;}
+                var visible=Drawn(x,z,highest,ref top);
                 snow[i]=s;ice[i]=c;tops[i]=top;Color color=visible.Total<=.000001f?new Color(.29f,.3f,.25f):visible.snow>.000001f?new Color(.89f,.94f,.95f):new Color(.12f,.48f,.7f);
                 float shade=.76f+.18f*Mathf.Clamp01(top/35);float contour=Mathf.Abs(Mathf.Repeat(top,3)-1.5f)<.12f?.88f:1;color*=shade*contour;pixels[i]=color;done++;}
             dirty|=done>0;if(upload&&dirty&&Time.unscaledTime>=nextUpload){texture.SetPixels32(pixels);texture.Apply(false);nextUpload=Time.unscaledTime+.1f;dirty=false;Revision++;}return done;}
+        // What the player sees on a column, following the drawn surface instead of the mass that is left: ice too worn
+        // to be drawn cannot be seen or hit, and it must not show up here as ice still to melt.
+        FrozenMass Drawn(int x,int z,int highest,ref float top)
+        {
+            if(highest<0)return default;float ground=volume.GroundHeight(x,z),above=highest+1<VolumeWorld.NY?volume.NodeDensity(VolumeWorld.Id(x,highest+1,z)):0;
+            for(int y=highest;y>=0;y--){
+                float here=volume.NodeDensity(VolumeWorld.Id(x,y,z));if(here<.5f){above=here;continue;}
+                // The surface crosses between this node and the one above; under the ground only bare rock is seen.
+                float surface=y+.5f+(above<.5f?(here-.5f)/(here-above):.5f);if(surface<=ground+BareGround)return default;
+                top=Mathf.Max(top,surface);var upper=volume.Get(x,y+1,z);var own=volume.Get(x,y,z);return upper.Total>.000001f&&(surface>=y+1||own.Total<=.000001f)?upper:own;
+            }
+            return default;
+        }
+        const float BareGround=.03f;
         public Color32 Pixel(int x,int z)=>pixels[z*Width+x];
         public void Dispose(){volume.Changed-=Changed;if(texture!=null){if(Application.isPlaying)UnityEngine.Object.Destroy(texture);else UnityEngine.Object.DestroyImmediate(texture);}}
     }
