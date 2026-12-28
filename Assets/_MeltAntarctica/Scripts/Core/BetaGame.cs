@@ -9,6 +9,7 @@ namespace MeltAntarctica
     {
         public bool english,fullscreen; public float sensitivity=.12f,fov=78,master=.7f,music=.5f,effects=.8f,ambient=.5f,voice=1;
         public int quality=2,fps=0,fpsVersion; public bool vsync,showFps,minimapFixed; // fps 0 = unlimited; fpsVersion<2 = saved with the old 120 cap
+        public int tutorial,tutorialVersion; // see Tutorial; tutorialVersion 0 = saved before it existed
     }
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "MeltAntarctica", "Assembly-CSharp", "BetaGame")]
     public sealed partial class BetaGame : MonoBehaviour
@@ -35,6 +36,7 @@ namespace MeltAntarctica
             Application.runInBackground=true; savePath=Path.Combine(SaveFolder(),"expedition-v1.json"); settingsPath=Path.Combine(SaveFolder(),"settings-v1.json");
             try { if(File.Exists(settingsPath)) settings=JsonUtility.FromJson<PersonalSettings>(File.ReadAllText(settingsPath))??new PersonalSettings(); } catch(Exception) {settings=new PersonalSettings();}
             settings.sensitivity=Mathf.Clamp(settings.sensitivity,.03f,.35f);settings.fov=Mathf.Clamp(settings.fov,60,105);settings.quality=Mathf.Clamp(settings.quality,0,3);if(settings.fpsVersion<2){settings.fps=0;settings.fpsVersion=2;}settings.fps=settings.fps<=0?0:Mathf.Clamp(settings.fps,30,360);settings.master=Mathf.Clamp01(settings.master);
+            PrepareTutorial();
             exoSpectator=Array.IndexOf(Environment.GetCommandLineArgs(),"-exosuitLiveTest")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-vehicleLiveTest")>=0;if(exoSpectator)settings.fullscreen=false;
             ApplySettings();
             var args=Environment.GetCommandLineArgs();
@@ -196,14 +198,21 @@ namespace MeltAntarctica
         }
         public void StartGame(bool online,bool resume)
         {
-            StopGame();session=new LanSession();var game=new Expedition(catalog==null?null:catalog.tools);
-            if(resume) {var saved=SaveStore.Read(savePath);if(saved!=null) {game.state=saved;var owner=game.Player(0);game.state.players=owner==null?Array.Empty<Worker>():new[]{owner};}}
+            StopGame();ExpeditionState saved=null;
+            if(resume){
+                // An unreadable save must not turn into a new game: that would write over it.
+                try{saved=SaveStore.Read(savePath);}catch(Exception e){Debug.LogException(e);}
+                if(saved==null){Notify(Text("Não deu para abrir a partida salva. O arquivo não foi alterado.","Could not open the saved expedition. The file was not changed."));panel="main";return;}
+            }
+            session=new LanSession();var game=new Expedition(catalog==null?null:catalog.tools);tutorialFresh=!resume;
+            if(saved!=null){game.state=saved;var owner=game.Player(0);game.state.players=owner==null?Array.Empty<Worker>():new[]{owner};}
             if(game.Player(0)==null)game.AddPlayer(0);
-            try {session.Host(game,online);SetupWorld(game.state);panel="";Lock(true);} catch(Exception e) {Notify(e.Message);StopGame();panel="main";}
+            // Let go of the new game before stopping: when the room cannot open (port in use), it must not be saved over the old one.
+            try {session.Host(game,online);SetupWorld(game.state);panel="";Lock(true);} catch(Exception e) {Notify(e.Message);session.Dispose();StopGame();panel="main";}
         }
         void Join()
         {
-            StopGame();session=new LanSession();try {session.Join(address);panel="";Lock(true);} catch(Exception e) {Notify(e.GetBaseException().Message);StopGame();panel="join";}
+            StopGame();session=new LanSession();tutorialFresh=true;try {session.Join(address);panel="";Lock(true);} catch(Exception e) {Notify(e.GetBaseException().Message);StopGame();panel="join";}
         }
         void SetupWorld(ExpeditionState state)
         {
@@ -282,7 +291,7 @@ namespace MeltAntarctica
             InteractionFeedback(me);
             world.landscape.SetViewer(view.transform.position);using(GamePerformance.World.Auto())world.Sync(session.snapshot,session.localId);
             if(me.discoveries!=lastDiscoveries) {lastDiscoveries=me.discoveries;Notify(Text("Objeto recuperado! O valor entra no próximo relatório.","Object recovered! Its value is added to your next report."));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
-            UpdateZones();
+            UpdateZones();UpdateTutorial(me);
             if(!wasUnlocked&&session.snapshot.secondRegion) {wasUnlocked=true;Notify(Text("ESTAÇÃO 02 DESBLOQUEADA · bônus no relatório","STATION 02 UNLOCKED · bonus added to report"));feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(me.reportsSent!=lastReports){lastReports=me.reportsSent;Notify(Text("RELATÓRIO RECEBIDO · chefe transferiu $ ","REPORT RECEIVED · command transferred $ ")+me.lastPayment);feedback.PlayOneShot(chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));}
             if(Time.unscaledTime>nextSave&&session.IsHost&&!smoke) {Save();nextSave=Time.unscaledTime+30;}
@@ -326,7 +335,7 @@ namespace MeltAntarctica
         {
             try {if(!demoMode&&session?.IsHost==true)SaveStore.Write(savePath,session.authority.state);} catch(Exception e) {Notify("Save: "+e.Message);Debug.LogException(e);}
         }
-        void StopGame() {pilotVehicle=0;ReleaseAutomationMap();CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;Lock(false);}
+        void StopGame() {pilotVehicle=0;ReleaseAutomationMap();CancelAutomationPlacement();if(session!=null) {if(!smoke)Save();session.Dispose();session=null;}if(world!=null)Destroy(world.gameObject);world=null;body=null;rig=null;toolRoot=null;displayedTool=-1;demoMode=false;menuRead=false;ResetTutorial();Lock(false);}
         static string PanelFor(CentralStation s)=>s==CentralStation.Shop?"shop":"report";
         void OnApplicationQuit() {if(!smoke)Save();session?.Dispose();}
         void OnDestroy() {ReleaseAutomationMap();session?.Dispose();Lock(false);}
@@ -369,7 +378,7 @@ namespace MeltAntarctica
                 if(aircraft!=null)GUI.Label(new Rect(42,123,320,18),aircraft.battery.ToString("F2")+" kWh · "+aircraft.driveVelocity.magnitude.ToString("F1")+" m/s · "+aircraft.position.y.ToString("F1")+" m",small);
                 if(me.exosuit>0)GUI.Label(new Rect(42,123,320,18),Text("Bateria ","Battery ")+me.exoEnergy.ToString("F0")+" / "+ExosuitRules.Spec(me.exosuit).capacity+Text(" · fogo duplo"," · dual palm fire"),small);
                 Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ derretidos · a receber: $ "," m³ melted · to be paid: $ ")+me.ReportValue,small);
-                if(panel=="")DrawMinimap(me);else MapArt();
+                if(panel==""){DrawMinimap(me);DrawTutorial(me);}else MapArt();
                 if(panel=="") {
                     Box(new Rect(638,352,4,16),Color.white);Box(new Rect(632,358,16,4),Color.white);
                     if(aimedCell>=0&&aimedGround)Label(520,397,260,Text("ÁREA LIMPA · terreno exposto","CLEARED · exposed ground"),small);
@@ -383,13 +392,7 @@ namespace MeltAntarctica
                 GUI.Label(new Rect(490,369,345,58),Text("MUNDO DE\nDEMONSTRAÇÃO","DEMO WORLD"),demoHeading);
                 GUI.Label(new Rect(490,433,345,36),Text("Todas as maquinas e robos ja montados. Sua partida normal fica intacta.","All machines and robots prebuilt. Your normal save stays untouched."),small);
                 if(Button(490,481,345,Text("Entrar na demonstracao","Enter demonstration")))StartAutomationDemo();
-                if(Button(70,360,370,Text("Iniciar expedição solo","Start solo expedition")))StartGame(false,false);
-                if(Button(70,405,370,Text("Continuar expedição salva","Continue saved expedition")))StartGame(false,true);
-                if(Button(70,450,370,Text("Criar sala LAN / IP","Host LAN / IP session")))StartGame(true,false);
-                if(Button(70,495,370,Text("Entrar em sala","Join session")))panel="join";
-                if(Button(70,540,180,Text("Configurações","Settings")))panel="settings";
-                if(Button(260,540,180,Text("Créditos","Credits")))panel="credits";
-                if(Button(70,585,370,Text("Sair","Quit")))Application.Quit();
+                DrawMainMenu();
             }
             else if(panel!="") {
                 Box(new Rect(390,90,830,(panel=="automation"||panel=="autoshop")?620:550),new Color(.025f,.055f,.085f,.98f));
@@ -408,6 +411,8 @@ namespace MeltAntarctica
                 }
                 if(panel=="shop"||panel=="collection"||panel=="report")DrawTerminals();
                 if(panel=="settings")DrawSettings();
+                if(panel=="newgame")DrawNewGame();
+                if(panel=="oldgames")DrawOldGames();
                 if(panel=="exosuits")DrawExosuitShop();
                 if(panel=="automation"||panel=="autoshop")DrawAutomationPanel();
                 if(panel=="credits") {Label(420,145,650,"MELT ANTARCTICA",heading);Label(420,220,690,Text("Mundo, modelos, materiais e áudio originais gerados proceduralmente.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. Um mistério glacial. Um orçamento ridículo.\nUma equipe com secadores.\n\nEsta aventura é ficção, sem pretensão científica.","Original procedural world, models, materials and audio.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. A glacial mystery. A ridiculous budget.\nOne team with hair dryers.\n\nThis adventure is fiction, not climate science."));}
@@ -486,12 +491,13 @@ namespace MeltAntarctica
             settings.english=GUI.Toggle(new Rect(420,205,280,28),settings.english,"English / Português brasileiro");
             Slider(240,Text("Sensibilidade","Sensitivity"),ref settings.sensitivity,.03f,.35f);Slider(280,"FOV",ref settings.fov,60,105);
             Slider(320,Text("Volume geral","Master volume"),ref settings.master,0,1);Slider(360,Text("Efeitos","Effects"),ref settings.effects,0,1);Slider(400,Text("Ambiente","Ambient"),ref settings.ambient,0,1);
+            bool tips=GUI.Toggle(new Rect(420,530,600,24),settings.tutorial!=Tutorial.Finished,Text("Dicas do começo (aparecem em partida nova)","First steps tips (shown in a new expedition)"));if(tips!=(settings.tutorial!=Tutorial.Finished))settings.tutorial=tips?Tutorial.Waiting:Tutorial.Finished;
             if(Button(420,450,330,Text("Qualidade: ","Quality: ")+new[]{"Low","Medium","High","Ultra"}[settings.quality]))settings.quality=(settings.quality+1)%4;
             if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+(settings.fps<=0?Text("sem limite","unlimited"):settings.fps.ToString())))settings.fps=settings.fps<=0?30:settings.fps==30?60:settings.fps==60?120:settings.fps==120?144:settings.fps==144?240:0;
             settings.minimapFixed=GUI.Toggle(new Rect(740,205,400,28),settings.minimapFixed,Text("Minimapa fixo (norte sempre em cima)","Fixed minimap (north always up)"));
             settings.fullscreen=GUI.Toggle(new Rect(420,505,230,30),settings.fullscreen,Text("Tela cheia","Fullscreen"));settings.vsync=GUI.Toggle(new Rect(700,505,230,30),settings.vsync,"VSync");
             bool show=GUI.Toggle(new Rect(950,505,260,30),settings.showFps,Text("Mostrar FPS","Show FPS"));if(show!=settings.showFps){settings.showFps=show;frameRate.Reset();}
-            if(Button(420,555,680,Text("Aplicar e salvar","Apply and save"))) {ApplySettings();try {File.WriteAllText(settingsPath,JsonUtility.ToJson(settings));Notify(Text("Configurações salvas.","Settings saved."));}catch(Exception e){Notify(e.Message);}}
+            if(Button(420,555,680,Text("Aplicar e salvar","Apply and save"))) {ApplySettings();try {WriteSettings();Notify(Text("Configurações salvas.","Settings saved."));}catch(Exception e){Notify(e.Message);}}
         }
         void Slider(int y,string label,ref float value,float min,float max) {Label(420,y,300,label);value=GUI.HorizontalSlider(new Rect(740,y+8,350,20),value,min,max);}
     }

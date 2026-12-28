@@ -14,6 +14,14 @@ Montar a linha agora são quatro peças: usina de energia, quebrador, usina de �
 - Quebradores não ficam mais parados um de frente para o outro, na fila de descarga, tentando sair da recarga, insistindo em gelo sem caminho ou diante de uma saliência estreita. Antes a linha podia parar de render depois de meia hora.
 - Saves antigos: usina e quebrador avançados viram a máquina normal já melhorada; divisor, reservatório e cano são reembolsados com a água e o gelo que tinham dentro.
 
+## Partida salva protegida e dicas do começo
+
+- Com partida salva, o menu destaca **Continuar**, com o dinheiro e a % derretida. "Nova expedição" e "Criar sala LAN / IP" perguntam antes de trocar de partida.
+- Ao começar outra, a anterior é copiada para a pasta `old-expeditions`, ao lado do save, e volta pelo menu em **Partidas antigas**. Se a cópia falhar, a partida nova não começa. Ao recuperar uma, a atual fica guardada no lugar dela.
+- Um save que não abre não vira mais partida nova por cima dele. Uma sala que não abre (porta em uso) também não grava mais por cima do save.
+- Dicas do começo: três objetivos pequenos no canto, um de cada vez, com uma luz no lugar certo: derreter gelo, enviar o relatório e comprar a primeira melhoria. Somem quando a pessoa faz e não voltam. Quem já tem partida salva não as vê. Dá para ligar e desligar em Configurações.
+- Testes e execuções automáticas usam uma pasta de save própria e não tocam na partida de quem joga.
+
 ## Relatórios perto da porta e valores das melhorias
 
 - Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
