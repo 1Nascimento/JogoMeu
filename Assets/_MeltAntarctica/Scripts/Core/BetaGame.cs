@@ -32,7 +32,7 @@ namespace MeltAntarctica
         Worker Me=>session?.snapshot==null?null:Array.Find(session.snapshot.players,w=>w.id==session.localId);
         void Awake()
         {
-            Application.runInBackground=true; savePath=Path.Combine(Application.persistentDataPath,"expedition-v1.json"); settingsPath=Path.Combine(Application.persistentDataPath,"settings-v1.json");
+            Application.runInBackground=true; savePath=Path.Combine(SaveFolder(),"expedition-v1.json"); settingsPath=Path.Combine(SaveFolder(),"settings-v1.json");
             try { if(File.Exists(settingsPath)) settings=JsonUtility.FromJson<PersonalSettings>(File.ReadAllText(settingsPath))??new PersonalSettings(); } catch(Exception) {settings=new PersonalSettings();}
             settings.sensitivity=Mathf.Clamp(settings.sensitivity,.03f,.35f);settings.fov=Mathf.Clamp(settings.fov,60,105);settings.quality=Mathf.Clamp(settings.quality,0,3);if(settings.fpsVersion<2){settings.fps=0;settings.fpsVersion=2;}settings.fps=settings.fps<=0?0:Mathf.Clamp(settings.fps,30,360);settings.master=Mathf.Clamp01(settings.master);
             exoSpectator=Array.IndexOf(Environment.GetCommandLineArgs(),"-exosuitLiveTest")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-vehicleLiveTest")>=0;if(exoSpectator)settings.fullscreen=false;
