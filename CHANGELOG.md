@@ -8,6 +8,12 @@
 - Dicas do começo: três objetivos pequenos no canto, um de cada vez, com uma luz no lugar certo: derreter gelo, enviar o relatório e comprar a primeira melhoria. Somem quando a pessoa faz e não voltam. Quem já tem partida salva não as vê. Dá para ligar e desligar em Configurações.
 - Testes e execuções automáticas (`-batchmode`) usam uma pasta de save própria e não tocam na partida de quem joga.
 
+## Relatórios perto da porta e valores das melhorias
+
+- Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
+- Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
+
 ## Gelo e neve molhados ao derreter
 
 - Onde o calor encosta, a neve e o gelo escurecem um pouco e ganham brilho de molhado, com transição suave. Quando o calor sai, secam em cerca de 5 s. Vale também para os colegas e os exoesqueletos.

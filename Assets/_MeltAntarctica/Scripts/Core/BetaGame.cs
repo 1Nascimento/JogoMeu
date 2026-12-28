@@ -65,14 +65,14 @@ namespace MeltAntarctica
             body.transform.position=new Vector3(0,1.25f,-24);yield return new WaitForSeconds(.7f);
             view.transform.position=new Vector3(0,3.3f,-2);view.transform.LookAt(new Vector3(0,3.3f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-front.png"));
             view.transform.position=new Vector3(0,2.2f,-19);view.transform.LookAt(new Vector3(0,2.8f,-13));CaptureWorldFrame(Path.Combine(directory,"central-entry-inside-closed.png"));
-            view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-command.png"));
+            view.transform.position=new Vector3(3,2,-28);view.transform.LookAt(new Vector3(0,2,-33));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
             view.transform.position=new Vector3(.65f,2.5f,-30.8f);view.transform.LookAt(new Vector3(0,1.8f,-32.5f));CaptureWorldFrame(Path.Combine(directory,"bench-close.png"));
             foreach(var sector in CentralLayout.Stations){
                 var assembly=world.central.transform.Find("Command assembly "+sector);
                 view.transform.position=assembly.TransformPoint(new Vector3(.25f,2.4f,1.65f));view.transform.LookAt(assembly.TransformPoint(new Vector3(-.1f,2.13f,-.29f)));
                 CaptureWorldFrame(Path.Combine(directory,"sector-"+sector+".png"));
             }
-            view.transform.position=new Vector3(4,2,-20);view.transform.LookAt(new Vector3(11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-shop.png"));
+            view.transform.position=new Vector3(4,2,-20);view.transform.LookAt(new Vector3(11,2,-19));CaptureWorldFrame(Path.Combine(directory,"central-reports.png"));
             view.transform.position=new Vector3(-4,2.1f,-22.5f);view.transform.LookAt(new Vector3(-11,1.6f,-22.5f));CaptureWorldFrame(Path.Combine(directory,"central-exosuits.png"));
             view.transform.position=new Vector3(8.5f,2.3f,-26);view.transform.LookAt(new Vector3(12.7f,1.6f,-26));CaptureWorldFrame(Path.Combine(directory,"central-tools.png"));
             view.transform.position=new Vector3(24,13,3);view.transform.LookAt(new Vector3(0,3,-24));CaptureWorldFrame(Path.Combine(directory,"central-exterior.png"));
@@ -277,15 +277,15 @@ namespace MeltAntarctica
             if(displayedTool!=me.tool)BuildTool(me.tool);
             wind.volume=.1f*settings.ambient;
             var spec=(catalog==null?fallbackTools:catalog.tools)[me.tool];Vector3 meltPoint=Vector3.zero;
-            float viewRange=me.exosuit>0?ExosuitRules.Spec(me.exosuit).range:spec.range+me.Level(1)*1.5f;
+            float viewRange=me.exosuit>0?ExosuitRules.Spec(me.exosuit).range:ToolRules.Range(spec,me.Level(1));
             bool aimed=IceLandscape.Trace(session.snapshot,view.transform.position,view.transform.forward,viewRange,out meltPoint);
             aimedCell=aimed?IceLandscape.CellAt(meltPoint.x,meltPoint.z):-1;aimedRemaining=aimedCell>=0?IceLandscape.Fraction(session.snapshot.surface,meltPoint.x,meltPoint.z):0;aimedGround=aimedCell>=0&&aimedRemaining==0;
             bool reloading=Keyboard.current!=null&&Keyboard.current.rKey.isPressed;
             bool melting=heat&&!reloading&&me.energy>0&&aimed&&(session.snapshot.volume!=null||IceLandscape.MeltableAt(session.snapshot,meltPoint.x,meltPoint.z));
             if(melting) {steam.transform.position=meltPoint;if(session.snapshot.volume!=null){var m=session.snapshot.volume.SampleMass(meltPoint);var vaporMain=steam.main;vaporMain.startColor=m.snow>m.ice?new Color(.93f,.96f,1,.35f):new Color(.38f,.7f,.84f,.26f);}steam.Emit(2);}
-            world.landscape.SetHeat(meltPoint,spec.radius*(1+me.Level(2)*.22f),melting);
+            world.landscape.SetHeat(meltPoint,ToolRules.Radius(spec,me.Level(2)),melting);
             bool useTool=heat&&!reloading&&me.energy>0&&!CentralLayout.Contains(body.transform.position);
-            rig?.Animate(useTool,reloading,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,spec.range+me.Level(1)*1.5f,spec.radius*(1+me.Level(2)*.22f),aimed?meltPoint:view.transform.position+view.transform.forward*spec.range,settings.effects);
+            rig?.Animate(useTool,reloading,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,ToolRules.Range(spec,me.Level(1)),ToolRules.Radius(spec,me.Level(2)),aimed?meltPoint:view.transform.position+view.transform.forward*spec.range,settings.effects);
             UpdateExosuitVisual(me,aimed?meltPoint:view.transform.position+view.transform.forward*viewRange);
             world.automation.SetEffects(settings.effects,view);world.central.SetEffects(settings.effects);world.central.AnimateDoor(body.transform.position);world.central.BindDisplays(session.snapshot,session.localId);
             InteractionFeedback(me);
@@ -374,7 +374,7 @@ namespace MeltAntarctica
             if(me!=null) {
                 Box(new Rect(24,24,360,160),new Color(.025f,.065f,.1f,.92f));Label(42,34,330,"OPERAÇÃO DEGELO",small);Label(42,58,330,(session.snapshot.infiniteMoney?"∞  ":"$ ")+me.money,heading);
                 var tools=catalog==null?fallbackTools:catalog.tools;
-                var aircraft=OperatedCannon();Label(42,100,310,aircraft!=null?session.snapshot.automation.rules.specs[(int)aircraft.kind].title:me.exosuit>0?ExosuitRules.Spec(me.exosuit).name:(settings.english?tools[me.tool].en:tools[me.tool].pt));Bar(42,140,300,aircraft!=null?aircraft.battery/session.snapshot.automation.rules.specs[(int)aircraft.kind].battery:me.exosuit>0?me.exoEnergy/ExosuitRules.Spec(me.exosuit).capacity:me.energy/(100+me.Level(4)*25),aqua);
+                var aircraft=OperatedCannon();Label(42,100,310,aircraft!=null?session.snapshot.automation.rules.specs[(int)aircraft.kind].title:me.exosuit>0?ExosuitRules.Spec(me.exosuit).name:(settings.english?tools[me.tool].en:tools[me.tool].pt));Bar(42,140,300,aircraft!=null?aircraft.battery/session.snapshot.automation.rules.specs[(int)aircraft.kind].battery:me.exosuit>0?me.exoEnergy/ExosuitRules.Spec(me.exosuit).capacity:me.energy/ToolRules.Capacity(me.Level(4)),aqua);
                 if(aircraft!=null)GUI.Label(new Rect(42,123,320,18),aircraft.battery.ToString("F2")+" kWh · "+aircraft.driveVelocity.magnitude.ToString("F1")+" m/s · "+aircraft.position.y.ToString("F1")+" m",small);
                 if(me.exosuit>0)GUI.Label(new Rect(42,123,320,18),Text("Bateria ","Battery ")+me.exoEnergy.ToString("F0")+" / "+ExosuitRules.Spec(me.exosuit).capacity+Text(" · fogo duplo"," · dual palm fire"),small);
                 Label(42,155,330,(me.meltedVolume-me.reportedVolume).ToString("F2")+Text(" m³ derretidos · a receber: $ "," m³ melted · to be paid: $ ")+me.ReportValue,small);
@@ -447,7 +447,7 @@ namespace MeltAntarctica
                 Box(new Rect(808,226,2,350),new Color(.12f,.23f,.3f));
                 string[] labels=settings.english?new[]{"Power","Range","Radius","Efficiency","Battery","Recharge"}:new[]{"Potência","Alcance","Raio","Eficiência","Bateria","Recarga"};
                 Label(830,226,340,Text("Melhorar: ","Upgrade: ")+(settings.english?tools[w.tool].en:tools[w.tool].pt));
-                for(int i=0;i<6;i++){int y=270+i*52,level=w.Level(i);Label(830,y+7,200,labels[i]+"  "+level+"/5");GUI.enabled=here&&level<5;if(Button(1040,y,130,level==5?"MAX":"$ "+Expedition.UpgradePrice(w,i)))session.Send(new Command{kind="upgrade",value=i});GUI.enabled=true;}
+                for(int i=0;i<6;i++){int y=270+i*52,level=w.Level(i);Label(830,y-2,205,labels[i]+"  "+level+"/"+ToolRules.MaxLevel);Label(830,y+20,205,ToolRules.UpgradeText(tools[w.tool],w,i,settings.english));GUI.enabled=here&&level<ToolRules.MaxLevel;if(Button(1040,y,130,level==ToolRules.MaxLevel?"MAX":"$ "+Expedition.UpgradePrice(w,i)))session.Send(new Command{kind="upgrade",value=i});GUI.enabled=true;}
                 if(!here)Label(420,598,740,Text("Para comprar ou melhorar, use o computador de equipamentos na base.","To buy or upgrade, use the equipment computer at base."),small);
             }
             if(panel=="collection") {
