@@ -104,6 +104,8 @@ namespace MeltAntarctica
                     int i=kinds[shopPage][j];float y=j*rowHeight;var spec=data.rules.specs[i];
                     Box(new Rect(0,y,516,rowHeight-5),new Color(.055f,.105f,.14f,.95f));
                     var icon=Resources.Load<Texture2D>("Automation/Icon"+i);if(icon==null||i>=19){MapArt();icon=mapIcons[i];}if(icon!=null)GUI.DrawTexture(new Rect(6,y+14,52,52),icon);
+                    float force=ToolRules.Force(spec,(MachineKind)i),strongest=0;foreach(int k in kinds[shopPage])strongest=Mathf.Max(strongest,ToolRules.Force(data.rules.specs[k],(MachineKind)k));
+                    if(force>0)ForceBar(384,y+64,force,strongest,56,74);
                     GUI.Label(new Rect(67,y+3,310,34),spec.title,bodyStyle);
                     GUI.Label(new Rect(67,y+36,310,47),i==(int)MachineKind.AutomaticThermalVehicle&&data.PilotCandidate(worker.id)==null?data.machines.Exists(m=>m.IsCar&&m.owner==worker.id)?Text("Já instalado no seu carro.","Already installed on your car."):Text("Melhoria do carro térmico: compre o carro antes.","Upgrade for the thermal car: buy the car first."):MachineDescription((MachineKind)i),small);
                     GUI.enabled=here&&(i==(int)MachineKind.AutomaticThermalVehicle?data.PilotCandidate(worker.id)!=null:data.machines.Count<64)&&(session.snapshot.infiniteMoney||worker.money>=spec.price);if(Button(384,y+22,130,"$ "+spec.price))session.Send(new Command{kind="auto/buy",value=i});GUI.enabled=true;

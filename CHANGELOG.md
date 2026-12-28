@@ -3,6 +3,7 @@
 ## Relatórios perto da porta e valores das melhorias
 
 - Os dois computadores trocaram de lugar: Relatórios fica perto da porta e Equipamentos, no fundo da base.
+- Cada ferramenta, exoesqueleto e máquina que derrete ou quebra gelo mostra a **Força** e uma barra comparando com a mais forte da lista. A força da ferramenta já conta as melhorias. A dos quebradores é convertida para a mesma escala: é o calor que tiraria a mesma quantidade de gelo.
 - Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
 - Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
 
