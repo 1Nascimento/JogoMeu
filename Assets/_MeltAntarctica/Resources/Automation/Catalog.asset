@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Catalog
   m_EditorClassIdentifier: MeltAntarctica.Runtime::MeltAntarctica.AutomationCatalog
   rules:
-    beltSpeed: 1.1
+    beltSpeed: 1.25
     beltCapacity: 2
     lotSize: 0.4
     beltKW: 1
@@ -36,9 +36,12 @@ MonoBehaviour:
       outputKW: 60
       chargeKW: 30
       seed: 0.6
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: "Usina glacial avan\xE7ada"
-      price: 8000
+      price: 7500
       radius: 3.35
       battery: 0
       cargo: 0
@@ -50,14 +53,17 @@ MonoBehaviour:
       energy: 16
       processRate: 0.055
       yieldKWh: 1.6
-      outputKW: 180
-      chargeKW: 60
+      outputKW: 240
+      chargeKW: 90
       seed: 1.2
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 2
     - title: "Quebrador b\xE1sico"
-      price: 3000
+      price: 3500
       radius: 0.65
-      battery: 0.32
+      battery: 0.4
       cargo: 3
       speed: 2.1
       workPower: 6
@@ -70,16 +76,19 @@ MonoBehaviour:
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: "Quebrador avan\xE7ado"
-      price: 7500
+      price: 8500
       radius: 0.85
-      battery: 0.8
+      battery: 1.2
       cargo: 8
       speed: 3
-      workPower: 12
+      workPower: 16
       driveKW: 5
-      workKW: 20
+      workKW: 24
       stock: 0
       energy: 0
       processRate: 0
@@ -87,9 +96,12 @@ MonoBehaviour:
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: "Esteira modular \xB7 5 m"
-      price: 200
+      price: 250
       radius: 0.48
       battery: 0
       cargo: 0
@@ -104,6 +116,9 @@ MonoBehaviour:
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Derretedor polar (descontinuado)
       price: 15000
@@ -121,6 +136,9 @@ MonoBehaviour:
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Aspirador basico (descontinuado)
       price: 3500
@@ -132,12 +150,15 @@ MonoBehaviour:
       driveKW: 3
       workKW: 8
       stock: 0
-      processRate: 0
       energy: 0
+      processRate: 0
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Aspirador avancado (descontinuado)
       price: 8500
@@ -149,12 +170,15 @@ MonoBehaviour:
       driveKW: 4
       workKW: 12
       stock: 0
-      processRate: 0
       energy: 0
+      processRate: 0
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Estacao de neve (descontinuada)
       price: 1000
@@ -166,15 +190,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 2
       stock: 25
-      processRate: 0.8
       energy: 0
+      processRate: 0.8
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Derretedor industrial
-      price: 2000
+      price: 2500
       radius: 1.3
       battery: 0
       cargo: 0
@@ -183,15 +210,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 12
       stock: 30
-      processRate: 0.15
       energy: 0
+      processRate: 0.15
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Reservatorio
-      price: 750
+      price: 1000
       radius: 1.15
       battery: 0
       cargo: 0
@@ -200,15 +230,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 1
       stock: 3000
-      processRate: 120
       energy: 0
+      processRate: 120
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Purificador
-      price: 2500
+      price: 3000
       radius: 1.1
       battery: 0
       cargo: 0
@@ -217,15 +250,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 8
       stock: 2000
-      processRate: 70
       energy: 0
+      processRate: 70
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Terminal de venda
-      price: 1500
+      price: 2000
       radius: 0.85
       battery: 0
       cargo: 0
@@ -234,15 +270,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 2
       stock: 2000
-      processRate: 100
       energy: 0
+      processRate: 100
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Divisor de esteira
-      price: 800
+      price: 1000
       radius: 0.9
       battery: 0
       cargo: 0
@@ -251,15 +290,18 @@ MonoBehaviour:
       driveKW: 0
       workKW: 1
       stock: 4
-      processRate: 0.4
       energy: 0
+      processRate: 0.6
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Tubulacao - 5 m
-      price: 100
+      price: 150
       radius: 0.35
       battery: 0
       cargo: 0
@@ -268,12 +310,15 @@ MonoBehaviour:
       driveKW: 0
       workKW: 1
       stock: 500
-      processRate: 120
       energy: 0
+      processRate: 120
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
       docks: 1
     - title: Derretedor polar avancado (descontinuado)
       price: 35000
@@ -285,15 +330,179 @@ MonoBehaviour:
       driveKW: 4
       workKW: 18
       stock: 0
-      processRate: 0
       energy: 0
+      processRate: 0
       yieldKWh: 0
       outputKW: 0
       chargeKW: 0
       seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
+      docks: 1
+    - title: Drone termico basico
+      price: 12500
+      radius: 0.7
+      battery: 0.8
+      cargo: 0
+      speed: 6
+      workPower: 25
+      driveKW: 2.5
+      workKW: 14
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 2.8
+      hoverHeight: 3
+      range: 0
+      docks: 1
+    - title: Drone termico avancado
+      price: 30000
+      radius: 1
+      battery: 2.4
+      cargo: 0
+      speed: 8
+      workPower: 65
+      driveKW: 4
+      workKW: 28
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 3.8
+      hoverHeight: 4
+      range: 0
+      docks: 1
+    - title: Estacao de drones
+      price: 8000
+      radius: 2.1
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 0
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 25
+      seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
+      docks: 4
+    - title: "Canh\xE3o t\xE9rmico veicular b\xE1sico"
+      price: 18000
+      radius: 1.6
+      battery: 8
+      cargo: 0
+      speed: 8
+      workPower: 100
+      driveKW: 18
+      workKW: 80
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 2.2
+      hoverHeight: 5
+      range: 40
+      docks: 1
+    - title: "Canh\xE3o t\xE9rmico veicular avan\xE7ado"
+      price: 150000
+      radius: 2.1
+      battery: 24
+      cargo: 0
+      speed: 7
+      workPower: 1100
+      driveKW: 28
+      workKW: 80
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 4.2
+      hoverHeight: 7
+      range: 60
+      docks: 1
+    - title: "Esta\xE7\xE3o de recarga veicular"
+      price: 12000
+      radius: 4.8
+      battery: 0
+      cargo: 0
+      speed: 0
+      workPower: 0
+      driveKW: 0
+      workKW: 0
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 180
+      seed: 0
+      beamRadius: 0
+      hoverHeight: 0
+      range: 0
+      docks: 1
+    - title: "Carro t\xE9rmico avan\xE7ado autom\xE1tico"
+      price: 210000
+      radius: 2.1
+      battery: 24
+      cargo: 0
+      speed: 7
+      workPower: 1300
+      driveKW: 28
+      workKW: 90
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 4
+      hoverHeight: 0
+      range: 60
+      docks: 1
+    - title: "Disco voador t\xE9rmico"
+      price: 600000
+      radius: 7.7999997
+      battery: 360
+      cargo: 0
+      speed: 16
+      workPower: 2600
+      driveKW: 70
+      workKW: 180
+      stock: 0
+      energy: 0
+      processRate: 0
+      yieldKWh: 0
+      outputKW: 0
+      chargeKW: 0
+      seed: 0
+      beamRadius: 6.5
+      hoverHeight: 12
+      range: 130
       docks: 1
     iceLitres: 900
-    rawPrice: 0.2
-    purePrice: 0.55
+    rawPrice: 0.06
+    purePrice: 0.14
     purificationYield: 0.9
     pipeFlow: 120
+    balanceVersion: 3

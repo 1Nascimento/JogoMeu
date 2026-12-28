@@ -5,13 +5,13 @@ namespace MeltAntarctica
 {
     public sealed class ExosuitSpec
     {
-        public readonly string name;public readonly int price;public readonly float capacity,heatPower,range,radius,speed,lift,boostDrain;
-        public ExosuitSpec(string label,int cost,float battery,float heat,float reach,float brush,float movement,float thrust,float drain){name=label;price=cost;capacity=battery;heatPower=heat;range=reach;radius=brush;speed=movement;lift=thrust;boostDrain=drain;}
+        public readonly string name;public readonly int price;public readonly float capacity,heatPower,range,radius,speed,lift,boostDrain,fireDrain;
+        public ExosuitSpec(string label,int cost,float battery,float heat,float reach,float brush,float movement,float thrust,float drain,float heatingDrain){name=label;price=cost;capacity=battery;heatPower=heat;range=reach;radius=brush;speed=movement;lift=thrust;boostDrain=drain;fireDrain=heatingDrain;}
     }
     public static class ExosuitRules
     {
-        public static readonly ExosuitSpec Basic=new ExosuitSpec("EX-1 · Demolidor",40000,300,370,18,6f,4.8f,8,18);
-        public static readonly ExosuitSpec Advanced=new ExosuitSpec("EX-2 · Colosso",450000,600,640,24,7.5f,6,11,25);
+        public static readonly ExosuitSpec Basic=new ExosuitSpec("EX-1 · Demolidor",45000,360,370,18,6f,4.8f,8,18,24);
+        public static readonly ExosuitSpec Advanced=new ExosuitSpec("EX-2 · Colosso",110000,900,820,24,7.5f,6,11,25,36);
         public static ExosuitSpec Spec(int suit)=>suit==2?Advanced:Basic;
         public static readonly float[] HandSides={-1,1};
         public static Vector3 PalmOrigin(Worker w,float side)=>w.position+Vector3.up*.65f+Quaternion.Euler(w.pitch,w.yaw,0)*new Vector3(side*.26f,-.2f,.45f);
@@ -41,7 +41,7 @@ namespace MeltAntarctica
                 if(!boost)w.exoEnergy=Mathf.Min(spec.capacity,w.exoEnergy+dt*spec.capacity*(w.reload?1f/6:1f/40));return true;
             }
             if(w.exoEnergy<=0)return true;Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
-            float drain=w.exosuit==2?54:38,active=Mathf.Min(dt,w.exoEnergy/drain);state.volume.heatingPlayer=w.id;float removed=0;
+            float drain=spec.fireDrain,active=Mathf.Min(dt,w.exoEnergy/drain);state.volume.heatingPlayer=w.id;float removed=0;
             Vector3 aim=state.volume.Trace(origin,dir,spec.range,out var target,out _)?target:origin+dir*spec.range;
             foreach(float side in ExosuitRules.HandSides){var palm=ExosuitRules.PalmOrigin(w,side);Vector3 offset=palm-origin;float length=offset.magnitude;if(state.volume.Trace(origin,offset/length,length,out _,out _)||HeatObstacle!=null&&HeatObstacle(origin,offset/length,length)<length-.02f)palm=origin;
                 removed+=state.volume.Heat(palm,(aim-palm).normalized,spec.range,spec.radius,spec.heatPower*active*.5f,state.secondRegion,HeatObstacle);}

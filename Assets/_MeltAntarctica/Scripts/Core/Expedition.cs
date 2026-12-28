@@ -146,7 +146,7 @@ namespace MeltAntarctica
         // Weight: what each category adds to the melt rate next to power, measured alone and taken out of a
         // maxed tool. Power doubles a tool; radius and efficiency only matter on the big tools; range and
         // capacity barely change the rate, so they are cheap conveniences (floor 8%).
-        static readonly int[] UpgradeBase={100,260,550,1470,2180};
+        static readonly int[] UpgradeBase={50,120,300,600,900};
         static readonly float[,] UpgradeWeight={
             {1,.08f,.08f,.08f,.08f,.08f},
             {1,.08f,.08f,.08f,.08f,.08f},

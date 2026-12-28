@@ -17,23 +17,45 @@ namespace MeltAntarctica
                 };
             }
         }
-        // Catalogue balance, also applied to the rules stored in older saves (they carry their own copy).
-        // Version 1 (Dec 2026): melting pays $8/m³, so automation and vehicles cost more and the late-game
-        // machines melt much more: drones 2.5x, the saucer about 3x with a far bigger battery.
-        // Version 2 (Dec 2026): priced from melt tests. The manual car (28 m³/s piloted) sits between EX-1 and
-        // EX-2; wider drone beams, because narrow beams barely melt with the gradual melting.
+        // Catalogue balance is migrated once for both Resources and the copies stored in saves.
+        // Version 3: separate the manual thermal ladder from the automation premium; price a
+        // complete extraction/water chain, not its individual heat number. Storage can only grow
+        // so an existing save never loses ice, water, charge, owned machines or player money.
         public int balanceVersion;
-        const int BalanceVersion=2;
-        // Called from Validate, which runs on the catalogue load and on every save load, never from the
-        // constructor: JsonUtility keeps constructor values for fields an old save lacks.
+        const int BalanceVersion=3;
+        // Keep this outside the constructor: JsonUtility retains constructor field values when
+        // a legacy save omits a field. Validate runs after deserialization and catalogue loading.
         void ApplyBalance(){
             if(balanceVersion>=BalanceVersion||specs==null||specs.Length<KindCount)return;
-            void Set(MachineKind kind,int price,float workPower=-1){var s=specs[(int)kind];if(s==null)return;s.price=price;if(workPower>=0)s.workPower=workPower;}
-            Set(MachineKind.ThermalDrone,15000,25);Set(MachineKind.AdvancedThermalDrone,30000,55);
-            // Heat is limited by the surface a beam reaches, so stronger drones also get a wider beam.
-            if(specs[(int)MachineKind.ThermalDrone]!=null)specs[(int)MachineKind.ThermalDrone].beamRadius=2.8f;if(specs[(int)MachineKind.AdvancedThermalDrone]!=null)specs[(int)MachineKind.AdvancedThermalDrone].beamRadius=3.8f;Set(MachineKind.DroneStation,8000);
-            Set(MachineKind.VehicleDock,15000);Set(MachineKind.AdvancedThermalCannon,75000);Set(MachineKind.AutomaticThermalVehicle,60000);
-            var saucer=specs[(int)MachineKind.ThermalSaucer];if(saucer!=null){saucer.price=1400000;saucer.workPower=3600;saucer.battery=360;saucer.workKW=360;}
+            MachineSpec Set(MachineKind kind,int price,float workPower=-1){
+                var s=specs[(int)kind];if(s==null)return null;
+                s.price=price;if(workPower>=0)s.workPower=workPower;return s;
+            }
+            void Battery(MachineSpec s,float minimum){if(s!=null)s.battery=UnityEngine.Mathf.Max(s.battery,minimum);}
+            Set(MachineKind.Plant,2500);
+            var advancedPlant=Set(MachineKind.AdvancedPlant,7500);
+            if(advancedPlant!=null){advancedPlant.outputKW=240;advancedPlant.chargeKW=90;}
+            var breaker=Set(MachineKind.Breaker,3500,6);Battery(breaker,.4f);
+            if(breaker!=null){breaker.workKW=12;breaker.speed=2.1f;breaker.cargo=UnityEngine.Mathf.Max(breaker.cargo,3);}
+            var advancedBreaker=Set(MachineKind.AdvancedBreaker,8500,16);Battery(advancedBreaker,1.2f);
+            if(advancedBreaker!=null){advancedBreaker.workKW=24;advancedBreaker.speed=3;advancedBreaker.cargo=UnityEngine.Mathf.Max(advancedBreaker.cargo,8);}
+            Set(MachineKind.Belt,250);beltSpeed=1.25f;
+            Set(MachineKind.WaterMelter,2500);Set(MachineKind.Tank,1000);Set(MachineKind.Purifier,3000);
+            Set(MachineKind.Seller,2000);Set(MachineKind.Pipe,150);
+            var splitter=Set(MachineKind.Splitter,1000);if(splitter!=null)splitter.processRate=.6f;
+            iceLitres=900;purificationYield=.9f;rawPrice=.06f;purePrice=.14f;
+            var drone=Set(MachineKind.ThermalDrone,12500,25);Battery(drone,.8f);
+            if(drone!=null){drone.beamRadius=2.8f;drone.workKW=14;}
+            var advancedDrone=Set(MachineKind.AdvancedThermalDrone,30000,65);Battery(advancedDrone,2.4f);
+            if(advancedDrone!=null){advancedDrone.beamRadius=3.8f;advancedDrone.workKW=28;}
+            Set(MachineKind.DroneStation,8000);Set(MachineKind.VehicleDock,12000);
+            var manual=Set(MachineKind.AdvancedThermalCannon,150000,1100);Battery(manual,24);
+            if(manual!=null){manual.beamRadius=4.2f;manual.workKW=80;}
+            var automatic=Set(MachineKind.AutomaticThermalVehicle,210000,1300);Battery(automatic,24);
+            if(automatic!=null){automatic.beamRadius=4;automatic.workKW=90;}
+            var saucer=Set(MachineKind.ThermalSaucer,600000,2600);Battery(saucer,360);
+            if(saucer!=null)saucer.workKW=180;
+            // Retired kinds (including the original basic cannon) retain their refund prices.
             balanceVersion=BalanceVersion;
         }
     }

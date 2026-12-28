@@ -4,10 +4,10 @@ Os dois exoesqueletos derretem gelo usando fogo simultâneo nas duas palmas. Nã
 
 | Traje | Preço | Bateria | Calor total | Alcance | Raio térmico |
 |---|---:|---:|---:|---:|---:|
-| EX-1 Demolidor | $45.000 | 300 | 1500× | 18 m | 3,2 m |
-| EX-2 Colosso | $95.000 | 600 | 2800× | 24 m | 3,6 m |
+| EX-1 Demolidor | $45.000 | 360 | 370 | 18 m | 6 m |
+| EX-2 Colosso | $110.000 | 900 | 820 | 24 m | 7,5 m |
 
-Potência térmica ajustada para 1500 no básico e 2800 no avançado. As medições históricas de volume abaixo precedem esse ajuste e não validam a nova potência no jogo.
+Balanceamento de progressão: o avançado custa 2,44× o básico e entrega 2,22× o orçamento térmico total. Consumo de fogo: 24/36 unidades por segundo; carga cheia dura 15/25 s sem propulsão. Os propulsores têm consumo adicional. Medições históricas abaixo não representam esta revisão; consulte Docs/Balanceamento/README.md para os testes atuais.
 
 O calor total é dividido entre as duas palmas. Cada jato verifica o caminho e os obstáculos usando o sistema térmico existente; a resistência da neve/gelo e a contabilização dos relatórios permanecem nesse sistema. Não há extração mecânica.
 

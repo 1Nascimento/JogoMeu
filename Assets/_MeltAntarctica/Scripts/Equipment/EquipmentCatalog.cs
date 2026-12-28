@@ -7,11 +7,11 @@ namespace MeltAntarctica
     {
         public ToolSpec[] tools=Defaults();
         public static ToolSpec[] Defaults()=>new[] {
-            // Dec 2026 balance from voxel-world melt tests: the starting dryers are weaker and leave a smaller spot.
-            new ToolSpec("Secador doméstico","Hair dryer",0,.6f,4.5f,.3f,3),
-            new ToolSpec("Secador profissional","Pro dryer",250,1.8f,6,.55f,4.5f),
-            new ToolSpec("Soprador térmico","Heat blower",1500,6,8.5f,1.1f,11),
-            new ToolSpec("Pistola térmica","Heat gun",5000,20,12,2,16),
-            new ToolSpec("Lança-chamas Aurora","Aurora flame thrower",14000,50,16,3,21) };
+            // Progression pass: one total heat budget per tool; prices include reach, footprint and duty cycle.
+            new ToolSpec("Secador doméstico","Hair dryer",0,.8f,4.5f,.35f,3),
+            new ToolSpec("Secador profissional","Pro dryer",400,2.4f,6,.6f,4.5f),
+            new ToolSpec("Soprador térmico","Heat blower",1800,8,8.5f,1.1f,6.5f),
+            new ToolSpec("Pistola térmica","Heat gun",6000,24,12,2,9),
+            new ToolSpec("Lança-chamas Aurora","Aurora flame thrower",16000,60,16,3,12) };
     }
 }
