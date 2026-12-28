@@ -74,15 +74,32 @@ namespace MeltAntarctica
             FireThermalVehicle(m,driver,dt,s.range);
             m.target=ThermalVehicleImpact(game.state.volume,Muzzle(m),Aim(m),s.range);Status(m,MachineMode.Working,"Canhão térmico · disparo manual");
         }
+        readonly System.Collections.Generic.List<int> filmCells=new System.Collections.Generic.List<int>();
+        float MeltFilm(VolumeWorld volume,int centre,float radius,float heat,Func<Vector3,bool> workMask)
+        {
+            filmCells.Clear();var g=VolumeWorld.Grid(centre);int r=Mathf.CeilToInt(radius);
+            for(int z=Mathf.Max(0,g.z-r);z<=Mathf.Min(VolumeWorld.NZ-1,g.z+r);z++)for(int x=Mathf.Max(0,g.x-r);x<=Mathf.Min(VolumeWorld.NX-1,g.x+r);x++)
+            {
+                if((x-g.x)*(x-g.x)+(z-g.z)*(z-g.z)>radius*radius)continue;
+                for(int y=Mathf.Min(VolumeWorld.NY-1,g.y+1);y>=Mathf.Max(0,g.y-1);y--)
+                {
+                    int id=VolumeWorld.Id(x,y,z);if(volume.Get(id).Total<=0)continue;
+                    // Only the top of the column, and only if nothing stands on it.
+                    if((y==VolumeWorld.NY-1||volume.Get(x,y+1,z).Total<=0)&&workMask(VolumeWorld.Center(id)))filmCells.Add(id);
+                    break;
+                }
+            }
+            float removed=0;foreach(int id in filmCells)removed+=volume.MeltCell(id,heat/filmCells.Count);return removed;
+        }
         float FireThermalVehicle(MachineState m,Worker operatorAccount,float duration,float range,Func<Vector3,bool> workMask=null,int surfaceCell=-1)
         {
             var spec=Spec(m);float active=Mathf.Min(duration,m.battery*3600/spec.workKW),removed=0;
             var volume=game.state.volume;volume.heatingPlayer=operatorAccount?.id??m.owner;
             for(int i=0;i<3;i++)removed+=volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),range,spec.beamRadius,spec.workPower*active/3,game.state.secondRegion,game.HeatObstacle,workMask);
-            if(removed<=0&&surfaceCell>=0&&workMask!=null&&volume.Get(surfaceCell).Total>0&&volume.NodeDensity(surfaceCell)<.5f)
+            if(removed<=0&&surfaceCell>=0&&workMask!=null&&volume.Get(surfaceCell).Total>0)
             {
-                // A thin natural cap can remain below the surface tracer's density threshold.
-                // Apply the same thermal effort to that exposed top cell only if the ray reaches it.
+                // A thin film over the rock can stay below the surface tracer's density threshold, so the ray goes through it.
+                // Spread the same thermal effort over the exposed film the beam covers, only if the ray reaches it.
                 var point=VolumeWorld.Center(surfaceCell);
                 var origin=Muzzle(m);
                 var offset=point-origin;
@@ -92,7 +109,7 @@ namespace MeltAntarctica
                     var direction=offset/distance;
                     if((game.HeatObstacle==null||game.HeatObstacle(origin,direction,distance)>=distance-.08f)&&
                        !volume.Trace(origin,direction,Mathf.Max(0,distance-.65f),out _,out _))
-                        removed=volume.MeltCell(surfaceCell,spec.workPower*active);
+                        removed=MeltFilm(volume,surfaceCell,spec.beamRadius,spec.workPower*active,workMask);
                 }
             }
             float used=spec.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/duration;State.spentEnergy+=used;

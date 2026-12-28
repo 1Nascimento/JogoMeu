@@ -139,7 +139,7 @@ namespace MeltAntarctica.Tests
         }
 
         [Test]
-        public void ThePilotWorksFromSnowAndMeltsAtACarsPace()
+        public void ThePilotWorksFromSnowAndFinishesEvenTheFilmOnTheRock()
         {
             var game = CreateExpedition();
             game.state.volume = new VolumeWorld();
@@ -148,9 +148,10 @@ namespace MeltAntarctica.Tests
             car.packed = false;
             car.position = new Vector3(0, game.state.volume.SurfaceHeight(0, 30), 30);
             Mark(game, car, new Vector3(0, 0, 54), 14);
-            for (int i = 0; i < 1200; i++) game.Tick(.1f);
-            double rate = (game.state.volume.removedByRegion[0] + game.state.volume.removedByRegion[1]) / 120;
-            Assert.That(rate, Is.GreaterThan(8), car.message);
+            float seconds = 0;
+            for (; seconds < 120 && !car.taskComplete; seconds += .1f) game.Tick(.1f);
+            Assert.IsTrue(car.taskComplete, car.message + " left=" + car.taskRemaining + " of " + car.taskInitial);
+            Assert.That((game.state.volume.removedByRegion[0] + game.state.volume.removedByRegion[1]) / seconds, Is.GreaterThan(20), car.message);
         }
 
         [Test]
