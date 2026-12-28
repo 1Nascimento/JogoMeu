@@ -6,6 +6,12 @@
 - Cada melhoria mostra o valor de agora e o do próximo nível, como "2,4 → 3,2". Eficiência aparece em segundos de uso contínuo e Recarga, em segundos para encher segurando R.
 - Os valores da tela e os da simulação saem da mesma regra (`ToolRules`). Preços e potências não mudaram.
 
+## Um som para cada equipamento
+
+- Os dois secadores, o soprador amarelo, o vermelho a bateria e os dois exoesqueletos têm cada um o seu som, no lugar do sopro único. Todos tocam no mesmo volume.
+- Ao ligar, volume e tom sobem juntos; ao soltar, caem juntos, no tempo de cada equipamento. Na troca, o som antigo termina enquanto o novo começa, sem corte. Os colegas se ouvem do mesmo jeito, em 3D.
+- O lança-chamas continua com o som de antes, até a escolha do novo: basta acrescentar `Tool_4_Loop` em `Resources/MeltSound`.
+
 ## Gelo e neve molhados ao derreter
 
 - Onde o calor encosta, a neve e o gelo escurecem um pouco e ganham brilho de molhado, com transição suave. Quando o calor sai, secam em cerca de 5 s. Vale também para os colegas e os exoesqueletos.

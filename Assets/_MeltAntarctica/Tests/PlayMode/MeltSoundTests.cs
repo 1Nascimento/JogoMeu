@@ -9,7 +9,7 @@ namespace MeltAntarctica.Tests
 {
     public class MeltSoundTests
     {
-        static readonly string[] Loops={"Tool_Air_Low_Loop","Tool_Air_High_Loop","Ice_Fizz_Loop"};
+        static readonly string[] Loops={"Tool_Air_Low_Loop","Tool_Air_High_Loop","Ice_Fizz_Loop","Tool_0_Loop","Tool_1_Loop","Tool_2_Loop","Tool_3_Loop","Exo_1_Loop","Exo_2_Loop"};
         static AudioClip Clip(string name)=>Resources.Load<AudioClip>("MeltSound/"+name);
         readonly List<GameObject> made=new List<GameObject>();
         T Make<T>()where T:Component{var g=new GameObject("Sound test "+typeof(T).Name);made.Add(g);return g.AddComponent<T>();}
@@ -22,28 +22,53 @@ namespace MeltAntarctica.Tests
         [Test]public void EveryClipLoadsReadyToPlay()
         {
             var names=new List<string>(Loops){"Zone_Clear_Plim"};for(int i=1;i<=12;i++)names.Add("Ice_Drop_"+i.ToString("D2"));for(int i=1;i<=8;i++)names.Add("Ice_Tick_"+i.ToString("D2"));for(int i=1;i<=3;i++){names.Add("Ice_Crack_0"+i);names.Add("Snow_Fall_0"+i);}
-            Assert.AreEqual(30,names.Count);foreach(string name in names){var clip=Clip(name);Assert.IsNotNull(clip,name);Assert.AreEqual(48000,clip.frequency,name);Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType,name);Assert.AreEqual(AudioDataLoadState.Loaded,clip.loadState,name);}
+            Assert.AreEqual(36,names.Count);foreach(string name in names){var clip=Clip(name);Assert.IsNotNull(clip,name);Assert.AreEqual(48000,clip.frequency,name);Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType,name);Assert.AreEqual(AudioDataLoadState.Loaded,clip.loadState,name);}
         }
         [Test]public void LoopsJoinWithoutAJump()
         {
-            foreach(string name in Loops){var clip=Clip(name);Assert.AreEqual(8,clip.length,.001f,name);var data=new float[clip.samples*clip.channels];Assert.IsTrue(clip.GetData(data,0));
+            foreach(string name in Loops){var clip=Clip(name);Assert.AreEqual(name=="Tool_0_Loop"?6:name=="Tool_2_Loop"?6.368f:8,clip.length,.001f,name);var data=new float[clip.samples*clip.channels];Assert.IsTrue(clip.GetData(data,0));
                 float step=0;for(int i=clip.channels;i<data.Length;i++)step=Mathf.Max(step,Mathf.Abs(data[i]-data[i-clip.channels]));
                 for(int c=0;c<clip.channels;c++)Assert.LessOrEqual(Mathf.Abs(data[c]-data[data.Length-clip.channels+c]),step,name);}
         }
-        [Test]public void ToolAirOpensAndClosesInLayersWithoutJumps()
+        const int Flame=4;
+        static bool Steady(ToolAir air,int voice)=>air.High(voice)!=null?Mathf.Abs(air.High(voice).volume-ToolAir.Level*ToolAir.HighGain)<.001f:Mathf.Abs(air.Main(voice).volume-ToolAir.VoiceLevel)<.001f&&Mathf.Abs(air.Main(voice).pitch-1)<.001f;
+        static int Sounding(ToolAir air){int n=0;for(int i=0;i<ToolAir.Voices.Length;i++){if(air.Main(i)!=null&&air.Main(i).isPlaying)n++;if(air.High(i)!=null&&air.High(i).isPlaying)n++;}return n;}
+        ToolAir Air(){var air=ToolAir.For(Make<AudioSource>());air.enabled=false;return air;}
+        [Test]public void EveryToolAndSuitHasItsOwnSoundAndNeverTheOldAir()
         {
-            var air=ToolAir.For(Make<AudioSource>());air.enabled=false;const float dt=.01f;float last=0,lastHigh=0,biggest=0;
-            void Run(float seconds,bool use,float strength){for(int i=0;i<Mathf.RoundToInt(seconds/dt);i++){air.Drive(use,strength,1);air.Step(dt);biggest=Mathf.Max(biggest,Mathf.Max(Mathf.Abs(air.Low.volume-last),Mathf.Abs(air.High.volume-lastHigh)));last=air.Low.volume;lastHigh=air.High.volume;}}
-            Assert.IsTrue(air.Low.loop);Assert.IsTrue(air.High.loop);Assert.AreEqual("Tool_Air_Low_Loop",air.Low.clip.name);Assert.AreEqual("Tool_Air_High_Loop",air.High.clip.name);
-            Run(.92f,true,0);float full=air.Low.volume,part=air.High.volume;Assert.AreEqual(ToolAir.Level*.8f,full,.001f);Assert.Less(part,ToolAir.Level*.8f);
-            Run(.8f,true,0);Assert.AreEqual(ToolAir.Level,air.High.volume,.001f);Assert.AreEqual(1,air.Low.pitch,.001f);
-            // Swapping to the strongest tool glides: deeper, fuller, never restarted.
-            Run(1,true,1);Assert.AreEqual(ToolAir.StrongestPitch,air.Low.pitch,.001f);Assert.Greater(air.Low.volume,full);
-            Run(.62f,false,1);Assert.AreEqual(0,air.High.volume,.0001f);Assert.Greater(air.Low.volume,0);
-            Run(.52f,false,1);Assert.IsTrue(air.Silent);Assert.AreEqual(0,air.Low.volume);Assert.IsFalse(air.Low.isPlaying);
-            Assert.Less(biggest,.03f,"No volume step large enough to click");
-            // Nobody holding the tool counts as letting go.
-            Run(1,true,0);for(int i=0;i<120;i++)air.Step(dt);Assert.IsTrue(air.Silent);
+            var air=Air();var seen=new HashSet<AudioClip>();
+            for(int voice=0;voice<ToolAir.Voices.Length;voice++){air.Drive(true,voice,1);air.Step(.01f);Assert.IsTrue(air.Main(voice).loop);Assert.IsTrue(seen.Add(air.Main(voice).clip),"voice "+voice+" repeats a sound");
+                if(voice==Flame&&Clip("Tool_4_Loop")==null){Assert.AreEqual("Tool_Air_Low_Loop",air.Main(voice).clip.name);Assert.AreEqual("Tool_Air_High_Loop",air.High(voice).clip.name);}
+                else{Assert.AreEqual(ToolAir.Voices[voice].clip,air.Main(voice).clip.name);Assert.IsNull(air.High(voice));}}
+            Assert.AreEqual("Exo_1_Loop",ToolAir.Voices[ToolAir.ExosuitVoice(1)].clip);Assert.AreEqual("Exo_2_Loop",ToolAir.Voices[ToolAir.ExosuitVoice(2)].clip);
+        }
+        [Test]public void VoicesSpinUpAndWindDownWithoutJumps([Values(0,1,2,3,5,6)]int voice)
+        {
+            var air=Air();var spec=ToolAir.Voices[voice];const float dt=.01f;float last=0,biggest=0,lastPitch=0;AudioSource s=null;
+            void Run(float seconds,bool use){for(int i=0;i<Mathf.RoundToInt(seconds/dt);i++){air.Drive(use,voice,1);air.Step(dt);s=air.Main(voice);biggest=Mathf.Max(biggest,Mathf.Abs(s.volume-last));last=s.volume;}}
+            Run(dt,true);Assert.AreEqual(spec.start,s.pitch,.01f);Run(spec.rise*.5f,true);Assert.That(s.volume,Is.InRange(.2f,ToolAir.VoiceLevel-.1f));Assert.That(s.pitch,Is.InRange(spec.start+.05f,.95f),"pitch rises with the volume");
+            Run(spec.rise*.5f+dt,true);Assert.IsTrue(Steady(air,voice));Assert.AreEqual(1,Sounding(air));
+            Run(spec.fall*.5f,false);Assert.That(s.volume,Is.InRange(.2f,ToolAir.VoiceLevel-.1f));lastPitch=s.pitch;Assert.Less(lastPitch,.95f,"pitch falls with the volume");Run(spec.fall*.25f,false);Assert.Less(s.pitch,lastPitch);
+            Run(spec.fall*.25f+2*dt,false);Assert.IsTrue(air.Silent);Assert.AreEqual(0,Sounding(air));Assert.Less(biggest,.035f,"No volume step large enough to click");
+        }
+        [Test]public void SwappingFadesTheOldSoundUnderTheNewOneAndLeavesNothingBehind()
+        {
+            var air=Air();const float dt=.01f;void Run(float seconds,bool use,int voice){for(int i=0;i<Mathf.RoundToInt(seconds/dt);i++){air.Drive(use,voice,1);air.Step(dt);}}
+            for(int from=0;from<ToolAir.Voices.Length;from++)for(int to=0;to<ToolAir.Voices.Length;to++){if(from==to)continue;
+                Run(1.8f,true,from);Assert.IsTrue(Steady(air,from));Run(.1f,true,to);Assert.Greater(air.Main(from).volume,.3f,"the old sound is not cut");Assert.Greater(air.Main(to).volume,0);
+                Run(1.8f,true,to);Assert.IsTrue(Steady(air,to));Assert.AreEqual(to==Flame&&air.High(to)!=null?2:1,Sounding(air),from+" to "+to);Run(1.4f,false,to);Assert.IsTrue(air.Silent);Assert.AreEqual(0,Sounding(air));}
+            // Swapped with the button up: silence stays silence. Nobody holding the tool counts as letting go.
+            Run(.5f,false,2);Assert.AreEqual(0,Sounding(air));Run(1,true,3);for(int i=0;i<140;i++)air.Step(dt);Assert.IsTrue(air.Silent);Assert.AreEqual(0,Sounding(air));
+        }
+        [Test]public void FlamethrowerKeepsItsPresentAir()
+        {
+            if(Clip("Tool_4_Loop")!=null)Assert.Ignore("The flamethrower has its own loop now");
+            var air=Air();for(int i=0;i<175;i++){air.Drive(true,Flame,1);air.Step(.01f);}Assert.AreEqual(.69f,air.Main(Flame).volume,.001f);Assert.AreEqual(.48f,air.High(Flame).volume,.001f);Assert.AreEqual(.85f,air.Main(Flame).pitch,.001f);Assert.AreEqual(.85f,air.High(Flame).pitch,.001f);
+        }
+        [Test]public void OtherPlayersAreHeardFromWhereTheyStand()
+        {
+            var source=Make<AudioSource>();source.spatialBlend=1;source.minDistance=2;source.maxDistance=20;var air=ToolAir.For(source);air.enabled=false;
+            for(int voice=0;voice<ToolAir.Voices.Length;voice++){air.Drive(true,voice,1);air.Step(.01f);var s=air.Main(voice);Assert.AreEqual(1,s.spatialBlend);Assert.AreEqual(2,s.minDistance);Assert.AreEqual(20,s.maxDistance);}
         }
         [Test]public void DropsAndTicksOnlyPlayWhileHeatTouchesIce()
         {
@@ -98,6 +123,28 @@ namespace MeltAntarctica.Tests
             Put(g,"captureUsing",false);yield return Wait(1.6f);int drops=s.DropsPlayed;Assert.IsTrue(air.Silent);yield return Wait(1);Assert.AreEqual(drops,s.DropsPlayed);
             // Blowing at the sky makes the tool's sound and nothing else.
             view.transform.localRotation=Quaternion.Euler(-70,0,0);Put(g,"pitch",-70f);Put(g,"captureUsing",true);yield return Wait(1.5f);Assert.AreEqual(drops,s.DropsPlayed);Assert.IsFalse(air.Silent);Assert.AreEqual(0,Playing(s,"Ice fizz"));
+        }
+        // Holds whatever the worker is wearing or carrying, without the per-frame input that a test cannot press.
+        static void Hold(BetaGame g,int voice,bool use)
+        {
+            var w=g.session.authority.Player(0);Put(g,"nextInput",float.MaxValue);w.owned=31;w.exosuits=3;w.exosuit=voice>Flame?voice-Flame:0;if(voice<=Flame)w.tool=voice;w.energy=100;w.exoEnergy=100;w.exoMode=use&&voice>Flame?2:0;w.heating=use&&voice<=Flame;Put(g,"captureUsing",use);
+        }
+        [UnityTest,Timeout(120000)]public IEnumerator InTheGameEachToolAndSuitPlaysItsOwnSound()
+        {
+            var g=Outside(.8f,out _);yield return Wait(.6f);var air=ToolAir.For((AudioSource)Get(g,"motor"));Assert.AreEqual(0,Sounding(air));
+            for(int voice=0;voice<ToolAir.Voices.Length;voice++){Hold(g,voice,true);yield return Wait(1.9f);Assert.AreEqual(voice,air.Current);Assert.IsTrue(air.Main(voice).isPlaying);Assert.AreEqual(air.High(voice)!=null?2:1,Sounding(air),"voice "+voice+" plays alone");}
+            Hold(g,6,false);yield return Wait(1.2f);Assert.IsTrue(air.Silent);Assert.AreEqual(0,Sounding(air));
+        }
+        // The four tools and the two suits one after the other: press, release, and at the end swaps with the button held.
+        [UnityTest,Explicit,Timeout(180000)]public IEnumerator CaptureEveryVoice([Values(false,true)]bool loudest)
+        {
+            float master=AudioListener.volume;var g=Outside(loudest?1:.8f,out var view);AudioListener.volume=loudest?1:.7f;yield return Wait(.6f);
+            view.GetComponent<AudioListener>().enabled=false;var ear=new GameObject("Capture ear");ear.transform.SetParent(view.transform,false);ear.AddComponent<AudioListener>();var probe=ear.AddComponent<StationAudioProbe>();probe.Begin(50);
+            int[] order={0,1,2,3,5,6};float zero=Time.time;string marks="";yield return Wait(.5f);
+            foreach(int voice in order){Hold(g,voice,true);marks+=" "+ToolAir.Voices[voice].clip+"="+(Time.time-zero).ToString("F2");yield return Sweep(g,view,3);Hold(g,voice,false);yield return Wait(1.6f);}
+            marks+=" trocas="+(Time.time-zero).ToString("F2");foreach(int voice in order){Hold(g,voice,true);yield return Sweep(g,view,1.5f);}Hold(g,6,false);yield return Wait(1.6f);
+            string folder=Path.Combine(Application.dataPath,"../TestResults/MeltSound");Directory.CreateDirectory(folder);string file=Path.Combine(folder,"jogo-equipamentos"+(loudest?"-volume-maximo":"")+".wav");int samples=probe.Save(file);AudioListener.volume=master;
+            Debug.Log("VOICES_CAPTURE "+file+" samples="+samples+marks);Assert.Greater(samples,0);
         }
         // Turns slowly so there is always fresh ice within reach.
         static IEnumerator Sweep(BetaGame g,Camera view,float seconds)
