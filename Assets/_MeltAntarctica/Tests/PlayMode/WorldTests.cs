@@ -41,8 +41,8 @@ namespace MeltAntarctica.Tests
             var g=new Expedition();var world=new GameObject("Equipment integration").AddComponent<BetaWorld>();world.Generate(g.state);
             var holder=new GameObject("Equipment holder");holder.transform.SetParent(world.transform);var audio=holder.AddComponent<AudioSource>();var rigObject=new GameObject("Rig");rigObject.transform.SetParent(holder.transform);var rig=rigObject.AddComponent<EquipmentRig>();
             rig.Configure(world,0,audio);yield return null;float basicScale=rig.transform.Find("Tool model").localScale.x;
-            rig.Animate(true,false,0,5,.65f,Vector3.forward*5,0);Assert.Greater(rig.GetComponentInChildren<ParticleSystem>().particleCount,0);string sound=audio.clip.name;
-            rig.Configure(world,1,audio);yield return null;Assert.Greater(rig.transform.Find("Tool model").localScale.x,basicScale);Assert.AreNotEqual(sound,audio.clip.name);
+            rig.Animate(true,false,0,5,.65f,Vector3.forward*5,0);Assert.Greater(rig.GetComponentInChildren<ParticleSystem>().particleCount,0);var air=ToolAir.For(audio);Assert.AreEqual(0,air.Strength);
+            rig.Configure(world,1,audio);yield return null;Assert.Greater(rig.transform.Find("Tool model").localScale.x,basicScale);rig.Animate(true,false,0,5,.65f,Vector3.forward*5,0);Assert.AreSame(air,ToolAir.For(audio));Assert.Greater(air.Strength,0);
             rig.Configure(world,4,audio);yield return null;rig.Animate(true,false,0,16,3,Vector3.forward*16,0);
             Assert.AreEqual(2,rig.GetComponentsInChildren<ParticleSystem>().Length);Assert.IsNotNull(rig.GetComponentInChildren<Light>());Assert.Greater(rig.GetComponentInChildren<ParticleSystem>().particleCount,0);
         }

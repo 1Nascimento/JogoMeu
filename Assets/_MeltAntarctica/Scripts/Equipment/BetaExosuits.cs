@@ -31,7 +31,14 @@ namespace MeltAntarctica
                 body.radius=w.exosuit==2?.54f:w.exosuit==1?.46f:.32f;
                 if(w.exosuit>0){var g=new GameObject("Piloted industrial exosuit");g.transform.SetParent(view.transform,false);localSuit=g.AddComponent<ExosuitVisual>();localSuit.Configure(w.exosuit,true);}}
             if(toolRoot!=null)toolRoot.gameObject.SetActive(w.exosuit==0&&!exoSpectator&&OperatedCannon()==null);
-            if(w.exosuit>0){motor.volume=0;localSuit.Animate(w,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,aim,settings.effects);}
+            if(w.exosuit>0){localSuit.Animate(w,new Vector2(body.velocity.x,body.velocity.z).magnitude/8,aim,settings.effects);ToolAir.For(motor).Drive(localSuit.Heating,1,settings.effects);}
+            UpdateMeltSounds(w,aim);
+        }
+        // Drops, ticks and fizz only while the local heat really lands on snow or ice.
+        void UpdateMeltSounds(Worker w,Vector3 aim){
+            var sounds=world.meltSounds;Vector3 eye=view.transform.position;sounds.Listen(eye,settings.effects);
+            bool heating=w.exosuit>0?localSuit.Heating:rig!=null&&rig.InUse;
+            sounds.Heat(w.id,heating&&aimedCell>=0&&(session.snapshot.volume!=null||IceLandscape.MeltableAt(session.snapshot,aim.x,aim.z))&&MeltSounds.Reaches(session.snapshot,eye,aim),aim);
         }
         void DrawExosuitShop(){
             var w=Me;if(w==null)return;Label(420,117,650,CentralLayout.Title(CentralStation.Shop,settings.english),heading);EquipmentTabs();

@@ -1,5 +1,13 @@
 # Histórico
 
+## Som novo de derreter
+
+- As ferramentas trocaram o zumbido sintético por um sopro quente em duas camadas: o grave entra primeiro, o ar abre aos poucos e, ao soltar, tudo some sem corte. As mais fortes soam mais graves e encorpadas. Vale também para o lança-chamas, as luvas dos exoesqueletos e os colegas, que se ouvem em 3D.
+- Gotas, estalinhos e um chiado bem baixo tocam no ponto em que o calor encosta em neve ou gelo, e só ali. Ao parar, algumas gotas ainda caem por cerca de um segundo.
+- Um pedaço grande (10 m³ ou mais) que se solta estala e depois cai na neve; o sopro abaixa enquanto isso. Há um intervalo mínimo de 4 s entre um e outro, e quem entrou na partida também ouve.
+- O "plim" de zona limpa agora sai do mesmo sistema (`MeltSounds.PlayZoneClear`), com o mesmo volume de antes.
+- Todos seguem o volume de efeitos. Passos, porta, cliques e vento não mudaram.
+
 ## Achados mais valiosos e veículo antigo no mapa
 
 - O **Veículo antigo** (épico) agora está enterrado no gelo, à frente da porta da base. A Coleção pode ser completada: os seis tipos existem no mapa.

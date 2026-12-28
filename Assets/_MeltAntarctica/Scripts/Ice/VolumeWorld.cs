@@ -317,7 +317,7 @@ namespace MeltAntarctica
             // A mass already touching material (drop 0) stays where it rests.
             Settle(cells);
         }
-        sealed class Falling{public HashSet<int> cells;public float speed,offset;}
+        sealed class Falling{public HashSet<int> cells;public float speed,offset;public bool moved;}
         readonly List<Falling> falling=new List<Falling>();readonly HashSet<int> fallingCells=new HashSet<int>();
         public int FallingMasses=>falling.Count;
         public void StepFalling(float elapsed)
@@ -328,8 +328,17 @@ namespace MeltAntarctica
                 var landed=live.Count==0?null:Settle(live,want);
                 foreach(int id in f.cells)fallingCells.Remove(id);
                 if(landed==null){falling.RemoveAt(i);continue;}
-                f.cells=landed;foreach(int id in landed)fallingCells.Add(id);
+                f.cells=landed;foreach(int id in landed)fallingCells.Add(id);if(!f.moved){f.moved=true;RecordFall(landed);}
             }
+        }
+        // The latest big piece that really started to fall, for its sound: a counter, where it came from, the surface
+        // under it and its size in cubic metres. Players that joined read the same values from the snapshot.
+        public const float BigPiece=10;public int fallSerial;public Vector3 fallFrom,fallTo;public float fallMass;
+        void RecordFall(HashSet<int> cells)
+        {
+            float mass=0;int lowest=NY;Vector3 centre=Vector3.zero;foreach(int id in cells){float m=Get(id).Total;mass+=m;centre+=Center(id)*m;lowest=Mathf.Min(lowest,Grid(id).y);}if(mass<BigPiece)return;centre/=mass;
+            int x=Mathf.FloorToInt(centre.x-IceLandscape.MinX),z=Mathf.FloorToInt(centre.z-IceLandscape.Front),y=lowest;while(y>0&&NodeDensity(Id(x,y-1,z))<.5f&&Capacity(x,y-1,z)>=.5f)y--;
+            fallFrom=centre;fallTo=new Vector3(centre.x,y,centre.z);fallMass=mass;fallSerial++;
         }
         public int lastSettledCells,lastSettledDrop;public int PendingSupport=>supportSeeds.Count;
         // Moves the mass down as far as it can fall, at most maxDrop cells; returns its new cells, or null when it rests.

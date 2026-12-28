@@ -11,7 +11,7 @@ namespace MeltAntarctica
         static readonly Color[] crewColors={new Color(.3f,.72f,1),new Color(1,.42f,.75f),new Color(1,.87f,.25f),new Color(.6f,.42f,1)};
         public static Color CrewColor(int id)=>crewColors[Mathf.Clamp(id,0,crewColors.Length-1)];
         Material miniMaterial;RenderTexture miniTarget;Texture2D miniZones,miniArrow,miniCone;Task<Color32[]> miniBake;readonly float[] miniCleared=new float[40];
-        AudioClip plim;GUIStyle miniName,miniPercent,miniNorth,toastTitle,toastText;int miniZone=-1,frameDrawn=-1;
+        GUIStyle miniName,miniPercent,miniNorth,toastTitle,toastText;int miniZone=-1,frameDrawn=-1;
         long zonesSeen;readonly Queue<(string title,string text)> toasts=new Queue<(string,string)>();(string title,string text) toast;float toastUntil;
         const float ToastTime=5;const int ZoneArtScale=5;
 
@@ -23,7 +23,7 @@ namespace MeltAntarctica
             for(int z=0;z<MapZones.Count;z++)if(MapZones.Cleared(fresh,z)){count++;last=z;total+=MapZones.Share(MapZones.Bonus(state.volume.zoneInitial[z]),state.players.Length);if(count<=3)ZoneGlow.Play(world.transform,z,view.transform.position);}
             string bonus=Text("Bônus de $ ","Bonus of $ ")+total.ToString("N0")+(state.players.Length>1?Text(" para cada um"," each"):"")+Text(" no próximo relatório"," in the next report");
             // A save from before the zones may finish several at once: one notice for all of them.
-            if(plim==null)plim=Resources.Load<AudioClip>("MeltSound/Zone_Clear_Plim");feedback.PlayOneShot(plim!=null?plim:chime,settings.effects*(stationAudio==null?.2f:stationAudio.confirmationVolume));
+            MeltSounds.PlayZoneClear(stationAudio==null?.2f:stationAudio.confirmationVolume);
             toasts.Enqueue((count==1?MapZones.Name(last,settings.english):count+Text(" zonas"," zones"),bonus));
         }
         static Color32[] BakeZones()

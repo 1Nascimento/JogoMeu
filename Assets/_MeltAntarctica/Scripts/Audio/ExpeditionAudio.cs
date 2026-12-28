@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 namespace MeltAntarctica
 {
@@ -7,22 +6,6 @@ namespace MeltAntarctica
     {
         const int Rate=22050;
         public static FootSurface SurfaceAt(ExpeditionState state,Vector3 p)=>IceLandscape.CellAt(p.x,p.z)<0||IceLandscape.Thickness(state,p.x,p.z)>.04f?FootSurface.Ice:FootSurface.Ground;
-        public static AudioClip Tool(int index)
-        {
-            int count=Rate*2;var data=new float[count];var rng=new System.Random(2087+index*123);float low=0,previous=0;
-            for(int i=0;i<count;i++) {
-                float t=i/(float)Rate,n=(float)rng.NextDouble()*2-1;low=Mathf.Lerp(low,n,index==4?.055f:.18f);float high=n-previous;previous=n;float s;
-                switch(index){
-                    case 0:s=.17f*Mathf.Sin(t*310*Mathf.PI*2)+.07f*Mathf.Sin(t*930*Mathf.PI*2)+high*.18f;break;
-                    case 1:s=.16f*Mathf.Sin(t*165*Mathf.PI*2)+.04f*Mathf.Sin(t*660*Mathf.PI*2)+low*.8f+n*.1f;break;
-                    case 2:s=(.18f*Mathf.Sin(t*98*Mathf.PI*2)+low*.9f)*(.8f+.2f*Mathf.Sin(t*24*Mathf.PI*2));break;
-                    case 3:s=.13f*Mathf.Sin(t*240*Mathf.PI*2)+.08f*Mathf.Sin(t*480*Mathf.PI*2)+n*.09f+low*.25f;break;
-                    default:s=low*1.5f+n*.13f+.12f*Mathf.Sin(t*44*Mathf.PI*2);if(Math.Abs(n)>.996f)s+=n*.3f;break;
-                }
-                data[i]=s*Mathf.Min(1,Mathf.Min(i/160f,(count-1-i)/160f));
-            }
-            var clip=AudioClip.Create("Original tool "+index,count,1,Rate,false);clip.SetData(data,0);return clip;
-        }
         public static AudioClip Step(FootSurface surface,int variant)
         {
             float duration=surface==FootSurface.Ice?.42f:surface==FootSurface.Metal?.35f:.28f;var data=new float[(int)(Rate*duration)];var rng=new System.Random(140+(int)surface*71+variant*19);float low=0,soft=0;

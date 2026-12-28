@@ -3,17 +3,18 @@ namespace MeltAntarctica
 {
     public sealed class EquipmentRig : MonoBehaviour
     {
-        BetaWorld world;Transform model,fan,nozzle,valve;ParticleSystem jet,smoke;Light flameLight;AudioSource motor;int index;float age,trigger,reloadBlend;
+        BetaWorld world;Transform model,fan,nozzle,valve;ParticleSystem jet,smoke;Light flameLight;ToolAir air;int index;float age,trigger,reloadBlend;
         Material particleMaterial;
-        Material smokeMaterial;AudioClip toolClip;Texture2D jetTexture;
+        Material smokeMaterial;Texture2D jetTexture;
+        // True while this tool is blowing heat; false when released, reloading or put away.
+        public bool InUse{get;private set;}
         public void Configure(BetaWorld owner,int tool,AudioSource audio)
         {
-            world=owner;index=tool;motor=audio;age=0;trigger=0;
+            world=owner;index=tool;air=ToolAir.For(audio);age=0;trigger=0;
             if(model!=null){model.gameObject.SetActive(false);Destroy(model.gameObject);}if(jet!=null){jet.gameObject.SetActive(false);Destroy(jet.gameObject);}if(smoke!=null){smoke.gameObject.SetActive(false);Destroy(smoke.gameObject);}if(flameLight!=null)Destroy(flameLight.gameObject);
             jet=null;smoke=null;flameLight=null;
-            motor.Stop();Release();
+            Release();
             model=new GameObject("Tool model").transform;model.SetParent(transform,false);BuildModel(world,model,index,true);fan=model.Find("Fan");nozzle=model.Find("Emitter socket");valve=model.Find("Valve");
-            toolClip=ExpeditionAudio.Tool(index);motor.clip=toolClip;motor.loop=true;motor.Play();motor.volume=0;
             particleMaterial=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));BetaWorld.ConfigureVapor(particleMaterial);if(index==4)particleMaterial.SetInt("_DstBlend",1);
             jetTexture=new Texture2D(32,32,TextureFormat.RGBA32,false);var pixels=new Color[1024];for(int y=0;y<32;y++)for(int x=0;x<32;x++){float a=Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(15.5f,15.5f))/15.5f);pixels[y*32+x]=new Color(1,1,1,a*a);}jetTexture.SetPixels(pixels);jetTexture.Apply();particleMaterial.SetTexture("_BaseMap",jetTexture);
             jet=Emitter("Tool jet",index==4?400:180,particleMaterial);
@@ -32,21 +33,21 @@ namespace MeltAntarctica
         }
         public void Animate(bool use,bool reload,float walking,float range,float radius,Vector3 aim,float effects)
         {
-            if(!gameObject.activeInHierarchy)return;
+            InUse=use&&gameObject.activeInHierarchy;if(!gameObject.activeInHierarchy)return;
             age+=Time.deltaTime;trigger=Mathf.MoveTowards(trigger,use?1:0,Time.deltaTime*9);reloadBlend=Mathf.MoveTowards(reloadBlend,reload?1:0,Time.deltaTime*4);
             float lift=1-Mathf.SmoothStep(0,1,age/.3f),vibrate=Mathf.Sin(Time.time*(index==4?19:42))*trigger*(index==4?.005f:.002f);
             transform.localPosition=new Vector3(index==4?.33f:.27f,(index==4?-.28f:-.25f)-lift*.42f-reloadBlend*.12f+Mathf.Sin(Time.time*9)*walking*.005f,index==4?.65f:.53f)+Vector3.up*vibrate;
             transform.localRotation=Quaternion.Euler(2+reloadBlend*32+Mathf.Sin(Time.time*7)*walking*.6f,Mathf.Sin(Time.time*5)*walking, -reloadBlend*28);
             if(fan!=null)fan.Rotate(0,0,Time.deltaTime*(use?2400:120),Space.Self);
             if(valve!=null)valve.localRotation=Quaternion.Euler(0,0,-reloadBlend*120+trigger*20);
-            motor.volume=Mathf.Lerp(motor.volume,use?.24f*effects:0,Time.deltaTime*9);motor.pitch=Mathf.Lerp(motor.pitch,reload?.7f:1,Time.deltaTime*6);
+            air.Drive(use,index/4f,effects);
             Vector3 origin=nozzle.position,dir=aim-origin;if(dir.sqrMagnitude<1)dir=transform.forward;jet.transform.SetPositionAndRotation(origin,Quaternion.LookRotation(dir.normalized));
             float speed=Mathf.Max(index==4?12:8,range/1.25f);var main=jet.main;main.startSpeed=speed;main.startLifetime=Mathf.Clamp(Mathf.Min(range,dir.magnitude)/speed,.08f,1.25f);main.startSize=new ParticleSystem.MinMaxCurve(index==4?.13f:.035f,index==4?.42f:.09f+index*.025f);var shape=jet.shape;shape.angle=Mathf.Clamp(Mathf.Atan(radius/Mathf.Max(2,dir.magnitude))*Mathf.Rad2Deg,3,28);
             if(use){if(!jet.isPlaying)jet.Play();jet.Emit(index==4?5:2);}
             if(smoke!=null){smoke.transform.SetPositionAndRotation(origin+dir.normalized*.8f,Quaternion.Euler(-75,0,0));var s=smoke.main;s.startColor=new Color(.19f,.19f,.2f,.1f);s.startSize=.25f;s.startSpeed=.8f;s.startLifetime=1.2f;if(use){if(!smoke.isPlaying)smoke.Play();smoke.Emit(1);}}
             if(flameLight!=null){flameLight.transform.position=origin+dir.normalized*.5f;flameLight.intensity=trigger*(1.4f+.25f*Mathf.Sin(Time.time*37));}
         }
-        void Release(){if(toolClip!=null)Destroy(toolClip);if(particleMaterial!=null)Destroy(particleMaterial);if(smokeMaterial!=null)Destroy(smokeMaterial);if(jetTexture!=null)Destroy(jetTexture);}
+        void Release(){if(particleMaterial!=null)Destroy(particleMaterial);if(smokeMaterial!=null)Destroy(smokeMaterial);if(jetTexture!=null)Destroy(jetTexture);}
         void OnDestroy(){Release();}
         public static void BuildModel(BetaWorld w,Transform parent,int index,bool hands)
         {
