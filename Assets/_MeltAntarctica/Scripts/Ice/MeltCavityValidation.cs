@@ -15,6 +15,8 @@ namespace MeltAntarctica
         public IEnumerator MeltCavityScenario(bool record=false){
             smoke=true;automationDiagnostic=true;smokeEnd=float.MaxValue;StartAutomationDemo();panel="capture";Lock(false);yield return null;
             var g=session.authority;var v=g.state.volume;world.landscape.Sync(g.state,true);toolRoot.gameObject.SetActive(false);
+            // Only the beam may melt here: the demo's car and drones work right next to the flat site.
+            foreach(var m in g.state.automation.machines)m.on=false;
             string directory=Path.Combine(Application.dataPath,"../../TestResults/MeltCavity"),frames=Path.Combine(directory,"frames");
             Directory.CreateDirectory(directory);if(record){if(Directory.Exists(frames))Directory.Delete(frames,true);Directory.CreateDirectory(frames);}
             int frame=0;void Shot(){if(record)CaptureJpg(Path.Combine(frames,"f"+(frame++).ToString("000")+".jpg"),960,540);}
