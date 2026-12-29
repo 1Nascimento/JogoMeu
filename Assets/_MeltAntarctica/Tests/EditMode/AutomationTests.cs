@@ -235,6 +235,14 @@ namespace MeltAntarctica.Tests
             Assert.IsTrue(f.drone.taskComplete,f.drone.message);for(int z=104;z<=105;z++)for(int x=94;x<=95;x++)Assert.AreEqual(0,v.Get(x,0,z).Total,1e-5);
             Assert.Less(Vector3.Distance(f.drone.position,AutomationEngine.StationPad(f.station,0)),.2f,"Drone returns to its pad: "+f.drone.message);
         }
+        // On the real glacier melting leaves worn ice that is not drawn: drones used to aim at it and hover there forever.
+        [Test] public void DronesClearNaturalIceWithoutStopping()
+        {
+            var g=new Expedition();g.AddPlayer(0);g.state.EnsureVolume();AutomationDemo.Prepare(g);var a=g.state.automation;a.machines.RemoveAll(m=>!m.IsPlant&&!m.IsDrone&&!m.IsDroneStation);
+            var drones=a.machines.FindAll(m=>m.IsDrone);Assert.AreEqual(3,drones.Count);foreach(var d in drones)Assert.Greater(g.Automation.TaskMass(d),300);
+            for(int i=0;i<12000&&!drones.TrueForAll(d=>d.taskComplete);i++){foreach(var p in a.machines)if(p.IsPlant)p.energy=4;g.Tick(.05f);}
+            foreach(var d in drones){Assert.IsTrue(d.taskComplete,d.kind+" stopped with "+g.Automation.TaskMass(d)+" m3 left: "+d.message);Assert.AreEqual(0,g.Automation.TaskMass(d),.001);}
+        }
         [Test] public void DroneLinksOnlyToStationsAndStationsOnlyToPlants()
         {
             var g=Fixture();var f=DroneFleet(g);

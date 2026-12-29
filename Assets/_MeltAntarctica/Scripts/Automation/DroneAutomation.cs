@@ -8,7 +8,7 @@ namespace MeltAntarctica
     // never yields ice or water resources.
     public sealed partial class AutomationEngine
     {
-        sealed class Flight {public bool hasTarget;public Vector3 target;public float nextSearch,heat;}
+        sealed class Flight {public bool hasTarget;public Vector3 target;public float nextSearch,heat;public readonly List<(Vector3 at,float until)> missed=new List<(Vector3 at,float until)>();}
         readonly Dictionary<int,Flight> flights=new Dictionary<int,Flight>();
         Flight FlightOf(MachineState m){if(!flights.TryGetValue(m.id,out var f)){f=new Flight();flights[m.id]=f;}return f;}
         public static Vector3 StationPad(MachineState station,int pad)=>station.Point(new Vector3(pad%2==0?-1.05f:1.05f,.34f,pad<2?-1.05f:1.05f));
@@ -58,19 +58,29 @@ namespace MeltAntarctica
             Use(m,s.driveKW*dt/3600);
             flat=destination-m.position;flat.y=0;return flat.magnitude<.15f&&Mathf.Abs(destination.y-m.position.y)<.15f;
         }
-        // Highest remaining material inside the area, skipping columns another drone is melting.
-        bool FindDroneTarget(MachineState m,Flight f)
+        // Highest cell of a column that the beam can hit. Ice too worn to be drawn lets it through: aiming at that left
+        // the drone hovering over the same spot forever.
+        int HighestSolid(int x,int z,int from){var v=game.state.volume;for(int y=Mathf.Min(VolumeWorld.NY-1,from);y>=0;y--){int id=VolumeWorld.Id(x,y,z);var mass=v.Get(id);if(mass.Total>0&&v.NodeDensity(id,mass)>=.5f)return y;}return -1;}
+        // Highest remaining material inside the area, skipping columns another drone is melting. Left says whether
+        // there is any, even if this drone cannot take it now.
+        bool FindDroneTarget(MachineState m,Flight f,out bool left)
         {
-            var v=game.state.volume;float best=-1;Vector3 chosen=default;float spacing=Spec(m).beamRadius*2.2f;
+            left=false;f.missed.RemoveAll(a=>a.until<clock);
+            var v=game.state.volume;float best=-1000;Vector3 chosen=default;float spacing=Spec(m).beamRadius*2.2f;
             int minX=Mathf.Clamp(Mathf.FloorToInt(m.area.x-m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),maxX=Mathf.Clamp(Mathf.CeilToInt(m.area.x+m.areaRadius-IceLandscape.MinX),0,VolumeWorld.NX-1),minZ=Mathf.Clamp(Mathf.FloorToInt(m.area.z-m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1),maxZ=Mathf.Clamp(Mathf.CeilToInt(m.area.z+m.areaRadius-IceLandscape.Front),0,VolumeWorld.NZ-1);
             for(int z=minZ;z<=maxZ;z++)for(int x=minX;x<=maxX;x++){
                 var c=VolumeWorld.Center(VolumeWorld.Id(x,0,z));if(FlatDistance(c,m.area)>m.areaRadius)continue;if(!game.state.secondRegion&&c.z>=IceLandscape.Border-7)continue;
-                int top=-1;for(int y=VolumeWorld.NY-1;y>=0;y--)if(v.Get(x,y,z).Total>0){top=y;break;}if(top<0)continue;
-                bool taken=false;foreach(var pair in flights)if(pair.Key!=m.id&&pair.Value.hasTarget){var other=State.Find(pair.Key);if(other!=null&&!other.packed&&other.IsDrone&&FlatDistance(pair.Value.target,c)<spacing){taken=true;break;}}if(taken)continue;
-                float score=top*4-FlatDistance(c,m.position)*.05f;if(score>best){best=score;chosen=new Vector3(c.x,top+1,c.z);}
+                int top=HighestSolid(x,z,VolumeWorld.NY-1);if(top<0)continue;left=true;Consider(c,top+1);
             }
-            f.hasTarget=best>-1;if(f.hasTarget)f.target=chosen;return f.hasTarget;
+            // Blocks that broke loose and came to rest count as work too.
+            foreach(var body in v.fragments){float top=-1;Vector3 at=default;foreach(int id in body.cells.Keys){var p=body.ToWorld(VolumeWorld.Center(id));if(p.y>top&&FlatDistance(p,m.area)<=m.areaRadius){top=p.y;at=p;}}if(top<0)continue;left=true;if(body.sleeping)Consider(at,top+.5f);}
+            void Consider(Vector3 c,float height){
+                if(f.missed.Exists(a=>FlatDistance(a.at,c)<.6f))return;bool taken=false;foreach(var pair in flights)if(pair.Key!=m.id&&pair.Value.hasTarget){var other=State.Find(pair.Key);if(other!=null&&!other.packed&&other.IsDrone&&FlatDistance(pair.Value.target,c)<spacing){taken=true;break;}}if(taken)return;
+                float score=(height-1)*4-FlatDistance(c,m.position)*.05f;if(score>best){best=score;chosen=new Vector3(c.x,height,c.z);}
+            }
+            f.hasTarget=best>-1000;if(f.hasTarget)f.target=chosen;return f.hasTarget;
         }
+        const string DroneDone="Área concluída · marque outra no mapa";
         void Drone(MachineState m,float dt)
         {
             m.airborne=false;m.fallSpeed=0;var f=FlightOf(m);var s=Spec(m);
@@ -82,11 +92,11 @@ namespace MeltAntarctica
             if(!docked&&m.battery<DroneReserve(m,home))m.returning=true;
             if(m.returning||m.chargeRequested){f.hasTarget=false;
                 if(!docked){if(m.mode!=MachineMode.NoEnergy)Status(m,MachineMode.Returning,"Retornando para recarga");Fly(m,home,dt,true);return;}
-                Status(m,MachineMode.Charging,Spec(station).chargeKW>0&&station.mode==MachineMode.Waiting?"Estação sem usina conectada":"Recarregando na estação");return;}
-            if(!m.hasArea||m.taskComplete){f.hasTarget=false;string idle=!m.hasArea?"Defina uma área no mapa":"Área concluída";
+                Status(m,MachineMode.Charging,Spec(station).chargeKW>0&&station.mode==MachineMode.Waiting?"Estação sem usina conectada":"Recarregando na estação · volta sozinho ao trabalho");return;}
+            if(!m.hasArea||m.taskComplete){f.hasTarget=false;string idle=!m.hasArea?"Defina uma área no mapa":DroneDone;
                 if(!docked){Status(m,MachineMode.Travel,idle+" · voltando à base");Fly(m,home,dt,true);}else Status(m,m.hasArea?MachineMode.Empty:MachineMode.Idle,idle);return;}
             if(docked&&m.battery<s.battery*.5f){Status(m,MachineMode.Charging,"Recarregando antes de decolar");return;}
-            if(!f.hasTarget){if(clock<f.nextSearch)return;if(!FindDroneTarget(m,f)){f.nextSearch=clock+2;if(TaskMass(m)<=.0005){m.taskComplete=true;Status(m,MachineMode.Empty,"Área concluída");}else Status(m,MachineMode.Waiting,"Aguardando espaço livre na área");return;}}
+            if(!f.hasTarget){if(clock<f.nextSearch)return;if(!FindDroneTarget(m,f,out bool left)){f.nextSearch=clock+2;if(!left){m.taskComplete=true;Status(m,MachineMode.Empty,DroneDone);}else Status(m,MachineMode.Waiting,"Aguardando espaço livre na área");return;}}
             Vector3 hover=f.target+Vector3.up*s.hoverHeight;
             Vector3 flat=hover-m.position;flat.y=0;
             if(flat.magnitude>.25f||Mathf.Abs(m.position.y-hover.y)>.8f){Status(m,MachineMode.Travel,"Voando até a área");Fly(m,hover,dt,false);return;}
@@ -97,11 +107,18 @@ namespace MeltAntarctica
             f.heat+=active;if(f.heat<1/30f)return;active=f.heat;f.heat=0;
             game.state.volume.heatingPlayer=m.owner;
             float removed=game.state.volume.Heat(m.position,Vector3.down,s.hoverHeight+2.5f,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m),false);
+            int column=Mathf.FloorToInt(f.target.x-IceLandscape.MinX),row=Mathf.FloorToInt(f.target.z-IceLandscape.Front);
+            if(removed<=0){
+                // The last film on the rock can be thinner than the steps of the beam: melt that cell itself.
+                int film=HighestSolid(column,row,Mathf.CeilToInt(f.target.y));
+                if(film>=0){var cell=VolumeWorld.Center(VolumeWorld.Id(column,film,row));float drop=Vector3.Distance(m.position,cell);
+                    if(drop<=s.hoverHeight+2.5f&&(game.HeatObstacle==null||game.HeatObstacle(m.position,(cell-m.position)/drop,drop)>=drop-.6f))removed=game.state.volume.MeltCell(VolumeWorld.Id(column,film,row),s.workPower*active);}
+            }
             if(removed>0){Use(m,s.workKW*active/3600);var owner=game.Player(m.owner)??game.Player(0);if(owner!=null)owner.meltedVolume+=removed;m.target=f.target;Status(m,MachineMode.Working,"Derretendo de cima para baixo");
                 // Follow the surface down as it melts; retarget when the column is gone.
-                int top=-1;int x=Mathf.FloorToInt(f.target.x-IceLandscape.MinX),z=Mathf.FloorToInt(f.target.z-IceLandscape.Front);for(int y=Mathf.Min(VolumeWorld.NY-1,Mathf.FloorToInt(f.target.y));y>=0;y--)if(game.state.volume.Get(x,y,z).Total>0){top=y;break;}
+                int top=HighestSolid(column,row,Mathf.FloorToInt(f.target.y));
                 if(top<0)f.hasTarget=false;else if(top+1<f.target.y-.5f)f.target.y=top+1;}
-            else{f.hasTarget=false;f.nextSearch=clock+.3f;Status(m,MachineMode.Idle,"Reposicionando feixe");}
+            else{f.missed.Add((f.target,clock+20));f.hasTarget=false;f.nextSearch=clock+.3f;Status(m,MachineMode.Idle,"Reposicionando feixe");}
         }
     }
 }

@@ -1,5 +1,11 @@
 # Histórico
 
+## Os drones não param mais no meio do trabalho
+
+- Eles miravam em restos de gelo que nem aparecem na tela e ficavam parados no ar para sempre. Agora só miram no que dá para derreter e limpam a área até o chão.
+- A área marcada para drones e quebradores conta só o gelo que aparece, então ela chega mesmo a "concluída".
+- O aviso do drone diz quando ele terminou e pede outra área, e quando está só recarregando.
+
 ## Dinheiro infinito só na demonstração
 
 - No Play do Unity, as partidas normais tinham dinheiro infinito. Agora ele fica só na demonstração; partidas salvas mantêm o saldo e o que já foi comprado.
