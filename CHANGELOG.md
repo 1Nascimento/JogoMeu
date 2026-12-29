@@ -1,5 +1,12 @@
 # Histórico
 
+## Três melhorias por equipamento, compradas uma vez
+
+- Cada equipamento de derreter tem só **potência**, **bateria** e **raio**. Cada uma é comprada uma única vez e a diferença é grande: o dobro de potência, o dobro de bateria e 50% a mais de raio.
+- Melhorar agora compensa: quem melhora chega ao lança-chamas uns 10 minutos antes de quem só junta dinheiro.
+- Preços novos: secador profissional $ 450, soprador $ 1.500, pistola $ 4.000 e lança-chamas $ 11.000.
+- Saves antigos são convertidos sozinhos, e o que foi pago além dos preços novos volta em dinheiro.
+
 ## Linha de água simples e que vale a pena
 
 Montar a linha agora são quatro peças: usina de energia, quebrador, usina de água e terminal, $ 7.000 ao todo. Elas se ligam sozinhas quando ficam perto e a água é vendida sem nenhum clique.

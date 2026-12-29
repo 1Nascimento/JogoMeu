@@ -54,7 +54,7 @@ Na cópia isolada MeltAntartica-balance, menu Melt Antarctica / Balance / Run li
 
 Os resultados finais e eventuais limitações são registrados em resultados.md após a execução. Os testes são comparações controladas de produção; não substituem uma campanha completa de várias horas.
 
-Melhorias: bases de custo 30/60/120/250/900 por ferramenta, mantendo os cinco níveis e os efeitos anteriores. O lança-chamas com todas as melhorias custa aproximadamente 26.870 ao todo, antes do EX-1 de 45.000. Consumo dos veículos reduzido para incluir recarga no desempenho sustentado: carro manual 80 kW e automático 90 kW, disco 180 kW. Não é necessário esperar uma carga completa para desatracar.
+Melhorias: ver "Três melhorias únicas" no fim desta página. Consumo dos veículos reduzido para incluir recarga no desempenho sustentado: carro manual 80 kW e automático 90 kW, disco 180 kW. Não é necessário esperar uma carga completa para desatracar.
 
 ## Começo rápido (28/12)
 
@@ -77,3 +77,28 @@ Partidas do robô fora da Unity, com o derretimento do commit 8e26a04. Casual so
 | Distraído, sozinho | 7,9 | 6,2 |
 | Casual, 2 jogadores | 4,6 | 3,4 |
 | Casual, 4 jogadores | 4,3 | 2,7 |
+
+## Três melhorias únicas (28/12)
+
+Cada equipamento de derreter tem três melhorias, cada uma comprada uma vez: potência (o dobro), bateria (dura o dobro e enche no mesmo tempo) e raio (50% maior). Alcance, eficiência e recarga saíram. EX-1 em diante, água e carro não mudam. Esta tabela substitui os preços do "Começo rápido".
+
+| Equipamento | Preço | Potência | Bateria | Raio |
+|---|---:|---:|---:|---:|
+| Secador doméstico | grátis | 30 | 10 | 10 |
+| Secador profissional | 450 | 100 | 20 | 20 |
+| Soprador térmico | 1.500 | 250 | 50 | 60 |
+| Pistola térmica | 4.000 | 700 | 150 | 250 |
+| Lança-chamas Aurora | 11.000 | 5.000 | 1.500 | 2.500 |
+
+Os equipamentos subiram de preço porque as melhorias ficaram fortes e baratas: com os preços antigos o lança-chamas chegava em 27 a 33 minutos.
+
+Minutos até cada compra, casual sozinho, três partidas do robô:
+
+| Compra | Melhorando | Só juntando dinheiro |
+|---|---:|---:|
+| Secador profissional | 9 a 10 | 9 a 11 |
+| Soprador térmico | 20 a 21 | 22 a 25 |
+| Pistola térmica | 32 a 36 | 38 a 44 |
+| Lança-chamas Aurora | 47 a 51 | 57 a 65 |
+
+Saves antigos são convertidos ao abrir (`ToolUpgrades.Migrate`): qualquer nível de potência ou raio vira a melhoria única, bateria, eficiência ou recarga viram a bateria, e o que foi pago além dos preços novos volta em dinheiro.
