@@ -196,9 +196,13 @@ namespace MeltAntarctica
             foreach(int id in f.cells.Keys){var p=VolumeWorld.Center(id)-f.pivot;var absolute=p+f.pivot;int bin=(absolute.x>midpoint.x?1:0)|(absolute.y>midpoint.y?2:0)|(absolute.z>midpoint.z?4:0);if(!groups.TryGetValue(bin,out var bounds))bounds=new Bounds(p,Vector3.one);else bounds.Encapsulate(new Bounds(p,Vector3.one));groups[bin]=bounds;}
             var boxes=new List<BoxCollider>();foreach(var bounds in groups.Values){var box=b.go.AddComponent<BoxCollider>();box.center=bounds.center;box.size=Vector3.Max(bounds.size,Vector3.one*.1f);boxes.Add(box);}b.boxes=boxes.ToArray();b.rb.mass=Mathf.Max(.1f,f.Mass*900);b.revision=f.revision;
         }
+        static readonly RaycastHit[] obstacleHits=new RaycastHit[64];
         public static float ObstacleDistance(Vector3 origin,Vector3 direction,float range)
         {
-            float closest=range+1;foreach(var hit in Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore))if(hit.collider.GetComponentInParent<MeltableVolume>()==null){var robot=hit.collider.GetComponentInParent<AutomationActor>();if(robot!=null&&hit.collider.bounds.Contains(origin))continue;closest=Mathf.Min(closest,hit.distance);}return closest;
+            // A shared buffer instead of a new array per beam; when it fills up, the full query still runs.
+            int count=Physics.RaycastNonAlloc(origin,direction,obstacleHits,range,~0,QueryTriggerInteraction.Ignore);
+            var hits=count<obstacleHits.Length?obstacleHits:Physics.RaycastAll(origin,direction,range,~0,QueryTriggerInteraction.Ignore);if(hits!=obstacleHits)count=hits.Length;
+            float closest=range+1;for(int i=0;i<count;i++){var hit=hits[i];if(hit.collider.GetComponentInParent<MeltableVolume>()==null){var robot=hit.collider.GetComponentInParent<AutomationActor>();if(robot!=null&&hit.collider.bounds.Contains(origin))continue;closest=Mathf.Min(closest,hit.distance);}}return closest;
         }
         void OnDestroy(){foreach(var j in group)while(!j.done)System.Threading.Thread.Yield();group.Clear();pending.Clear();foreach(var t in tiles.Values)if(t.mesh!=null)Destroy(t.mesh);foreach(var b in bodies.Values)if(b.mesh!=null)Destroy(b.mesh);if(floor!=null)Destroy(floor);if(gate!=null)Destroy(gate);if(rockEdge!=null)Destroy(rockEdge);if(frozen!=null)Destroy(frozen);}
     }
