@@ -1,5 +1,10 @@
 # Histórico
 
+## Dinheiro infinito só na demonstração
+
+- No Play do Unity, as partidas normais tinham dinheiro infinito. Agora ele fica só na demonstração; partidas salvas mantêm o saldo e o que já foi comprado.
+- A opção do Inspector e o argumento `-infiniteMoney` saíram.
+
 ## O quebrador quebra tudo o que alcança
 
 - Ele não fica mais preso na vala que ele mesmo cava em gelo baixo, dizendo que está sem acesso. Agora quebra primeiro tudo o que alcança de onde está e, se ficar cercado, abre uma saída.

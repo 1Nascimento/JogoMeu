@@ -51,7 +51,7 @@ namespace MeltAntarctica.Tests
             var game=new GameObject("Solo integration").AddComponent<BetaGame>();game.StartGame(false,false);yield return null;
             Assert.IsNotNull(game.world.central);Assert.IsNotNull(game.world.GetComponentInChildren<CharacterController>());
             Assert.IsTrue(CentralLayout.Contains(game.session.snapshot.players[0].position));
-            Assert.IsTrue(game.session.authority.InfiniteMoney);int balance=game.session.snapshot.players[0].money;game.dinheiroInfinito=false;yield return null;Assert.IsFalse(game.session.authority.InfiniteMoney);Assert.AreEqual(balance,game.session.snapshot.players[0].money);Assert.AreEqual(0,game.session.snapshot.players[0].ReportValue);
+            Assert.IsFalse(game.session.authority.InfiniteMoney,"Free money belongs to the demonstration");Assert.AreEqual(0,game.session.snapshot.players[0].money);Assert.AreEqual(0,game.session.snapshot.players[0].ReportValue);
             Assert.AreEqual(IceLandscape.FineCount,game.session.snapshot.surface.Length);
         }
 

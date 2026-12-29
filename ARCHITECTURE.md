@@ -26,7 +26,7 @@ Fragmentos mantêm células e volumes restantes em seu espaço original, com pos
 
 ## Economia de desenvolvimento e relatórios
 
-BetaGame.dinheiroInfinito é true por padrão no Editor e pode ser alternado no Inspector. Em player só um Development Build com -infiniteMoney ativa o modo. Expedition.InfiniteMoney é transitório e controlado pela autoridade. Apenas teste de saldo e desconto de compras/melhorias são ignorados; preços e pré-requisitos continuam. Save não contém esse flag.
+O dinheiro infinito existe só na demonstração (BetaGame.demoMode), no Editor e nas builds. Expedition.InfiniteMoney é transitório e controlado pela autoridade. Apenas teste de saldo e desconto de compras/melhorias são ignorados; preços e pré-requisitos continuam. Save não contém esse flag.
 
 MeltCell soma somente redução real de massa. Worker.meltedVolume/reportedVolume geram crédito de $25/m³ no relatório; dinheiro não é instantâneo. Desprendimentos, movimentos e replicação não geram pagamento. Fragmentos preservam a origem da célula para progresso/descobertas, e finisher é registrado para a carga. Contadores antigos de área continuam apenas para créditos legados, reportados uma única vez.
 

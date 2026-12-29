@@ -24,15 +24,7 @@ Neve tem resistência 1×, gelo compacto 4×. Ajuste em `Assets/_MeltAntarctica/
 
 Execute `Builds/Windows/MeltAntarctica.exe`, ou abra `Assets/_MeltAntarctica/Scenes/Beta.unity` no Unity 6000.7.0f1. A cena gera o mundo em runtime.
 
-**Dinheiro infinito** vem ativo no Editor. Selecione o objeto `Melt Antarctica — Beta` e altere a opção no componente BetaGame para ligar/desligar. O host controla o modo. Não muda preços, saldo real, requisitos dos balcões ou limite das melhorias. O HUD mostra ∞ e o saldo real. Dinheiro ganho continua contabilizado.
-
-Nas builds o modo começa desligado. Esta build de desenvolvimento permite ativação explícita:
-
-```powershell
-.\Builds\Windows\MeltAntarctica.exe -infiniteMoney
-```
-
-Builds sem Development Build ignoram esse argumento. O modo não é gravado no save.
+**Dinheiro infinito** existe só na demonstração, aberta pelo menu. As partidas normais usam dinheiro de verdade, também no Editor. O HUD mostra ∞ quando o modo está ativo. Ele não é gravado no save.
 
 Saia da central, derreta neve/gelo e registre m³ efetivamente removidos. Volte ao computador de relatórios, perto da porta da base, para enviar o relatório e receber $25/m³, mais bônus pendentes. Desprender ou mover gelo não paga. O valor dos objetos recuperados é pago junto com o relatório. Créditos pendentes dos saves antigos são preservados, sem remuneração retroativa de volume.
 

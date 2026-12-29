@@ -15,8 +15,6 @@ namespace MeltAntarctica
     public sealed partial class BetaGame : MonoBehaviour
     {
         public EquipmentCatalog catalog;CryosphereSettings thermalTuning;
-        [Header("Desenvolvimento: somente no Editor; build exige -infiniteMoney") ]
-        public bool dinheiroInfinito=true;
         [NonSerialized] public LanSession session; public BetaWorld world;
         Camera view; CharacterController body; Transform toolRoot; ParticleSystem steam;
         AudioSource motor,wind,feedback,footstepSource;StationAudioSettings stationAudio;
@@ -28,7 +26,7 @@ namespace MeltAntarctica
         int aimedCell=-1;float aimedRemaining;bool aimedGround;
         readonly ToolSpec[] fallbackTools=EquipmentCatalog.Defaults();
         EquipmentRig rig;AudioClip[,] footsteps;int stepSequence,lastReports;bool captureUsing;
-        readonly FrameRateMeter frameRate=new FrameRateMeter();bool developmentFreeMoney;
+        readonly FrameRateMeter frameRate=new FrameRateMeter();
         public string Text(string pt,string en)=>settings.english?en:pt;
         Worker Me=>session?.snapshot==null?null:Array.Find(session.snapshot.players,w=>w.id==session.localId);
         void Awake()
@@ -40,7 +38,6 @@ namespace MeltAntarctica
             exoSpectator=Array.IndexOf(Environment.GetCommandLineArgs(),"-exosuitLiveTest")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-vehicleLiveTest")>=0;if(exoSpectator)settings.fullscreen=false;
             ApplySettings();
             var args=Environment.GetCommandLineArgs();
-            developmentFreeMoney=Debug.isDebugBuild&&Array.IndexOf(args,"-infiniteMoney")>=0;
             if(Array.IndexOf(args,"-smokeHost")>=0) {smoke=true;StartGame(true,false);smokeEnd=Time.realtimeSinceStartup+18;}
             else if(Array.IndexOf(args,"-smokeClient")>=0) {smoke=true;Join();smokeEnd=Time.realtimeSinceStartup+12;}
             if(Array.IndexOf(args,"-expeditionMapPreview")>=0){smoke=true;StartAutomationDemo();smokeEnd=float.MaxValue;OpenAutomationMap(20,true);}
@@ -244,7 +241,7 @@ namespace MeltAntarctica
         {
             if(settings.showFps)frameRate.Sample(Time.unscaledDeltaTime);
             if(session==null)return;
-            if(session.IsHost)session.authority.InfiniteMoney=demoMode||(Application.isEditor?dinheiroInfinito:developmentFreeMoney);
+            if(session.IsHost)session.authority.InfiniteMoney=demoMode; // Only the demonstration has free money.
             if(session.IsHost&&thermalTuning!=null&&session.snapshot.volume!=null){var source=thermalTuning.rules;var live=session.snapshot.volume.rules;if(Expedition.Finite(source.snowResistance)&&source.snowResistance>=.1f&&source.snowResistance<=100)live.snowResistance=source.snowResistance;if(Expedition.Finite(source.iceResistance)&&source.iceResistance>=.1f&&source.iceResistance<=400)live.iceResistance=source.iceResistance;if(Expedition.Finite(source.heatPerCubicMeter)&&source.heatPerCubicMeter>=.1f&&source.heatPerCubicMeter<=1000)live.heatPerCubicMeter=source.heatPerCubicMeter;}
             session.Pump(Time.unscaledTime);
             if(!session.IsConnected&&session.snapshot!=null) {panel="pause";Lock(false);}
