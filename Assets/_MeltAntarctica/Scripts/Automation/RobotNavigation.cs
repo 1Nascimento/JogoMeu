@@ -21,6 +21,9 @@ namespace MeltAntarctica
         Vector2Int Pop(){var result=heap[0].cell;var last=heap[heap.Count-1];heap.RemoveAt(heap.Count-1);if(heap.Count==0)return result;int i=0;while(i*2+1<heap.Count){int c=i*2+1;if(c+1<heap.Count&&heap[c+1].score<heap[c].score)c++;if(last.score<=heap[c].score)break;heap[i]=heap[c];i=c;}heap[i]=last;return result;}
         public bool Ground(Vector3 request,out Vector3 point){point=request;return ground!=null&&ground(request,out point,out _);}
         public bool incremental;public bool Deferred{get;private set;}
+        // Call before looking for work: with no route to ask for, the answer of an older search would still be standing,
+        // and the robot would wait forever for a route nobody is computing.
+        public void NewSearch()=>Deferred=false;
         sealed class Job{public IEnumerator<List<Vector3>> iterator;public List<Vector3> result;public bool done;public float expires;}
         readonly Dictionary<(int,Vector3,Vector3,float),Job> jobs=new Dictionary<(int,Vector3,Vector3,float),Job>();readonly Queue<Job> pending=new Queue<Job>();Job active;int advancedFrame=-1;
         public void Invalidate(int robotId){var stale=new List<(int,Vector3,Vector3,float)>();foreach(var entry in jobs)if(entry.Key.Item1==robotId&&entry.Value.done)stale.Add(entry.Key);foreach(var key in stale)jobs.Remove(key);}

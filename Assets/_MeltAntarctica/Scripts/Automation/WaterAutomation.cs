@@ -12,6 +12,7 @@ namespace MeltAntarctica
         }
         bool FindGroundArea(MachineState m,bool snow)
         {
+            navigation.NewSearch();
             // Search nearby material at wheel-accessible height, not the mountain tops.
             var candidates=new System.Collections.Generic.List<Vector3>();var volume=game.state.volume;
             var grid=VolumeWorld.Grid(Mathf.Max(0,VolumeWorld.At(new Vector3(m.position.x,0,m.position.z))));

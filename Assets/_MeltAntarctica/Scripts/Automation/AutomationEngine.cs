@@ -10,7 +10,7 @@ namespace MeltAntarctica
         public Func<Vector3,float,int,bool> placementClear;public Func<Vector3,Vector3,float,int,bool> sceneClear;
         public MachineGround supportGround;public Func<Vector3[],int,int,bool> connectionClear;
         public MachineConnection connectionRoute;public Action connectionsChanged;
-        sealed class Route {public List<Vector3> path;public List<(Vector3 target,Vector3 stand,float cost)> workChoices;public int step;public Vector3 goal;public float retry,nextSearch,stalled;public System.Func<Vector3,bool> mask;public bool parking;public int dockSlot=-1,emptyAttempts,delivery,jams;public Vector3 avoidTarget,workArea;public float avoidUntil,workRadius,parkRetry;public readonly List<(Vector3 at,float until)> jamSpots=new List<(Vector3 at,float until)>(),deadAreas=new List<(Vector3 at,float until)>(),deadSnow=new List<(Vector3 at,float until)>();public bool workSnow,tunnel,shut;public Vector3 digArea;}
+        sealed class Route {public List<Vector3> path;public List<(Vector3 target,Vector3 stand,float cost)> workChoices;public int step;public Vector3 goal;public float retry,nextSearch,stalled;public System.Func<Vector3,bool> mask;public bool parking;public int dockSlot=-1,emptyAttempts,delivery,jams;public Vector3 avoidTarget,workArea;public float avoidUntil,workRadius,parkRetry;public readonly List<(Vector3 at,float until)> jamSpots=new List<(Vector3 at,float until)>(),deadAreas=new List<(Vector3 at,float until)>(),deadSnow=new List<(Vector3 at,float until)>(),deadDigs=new List<(Vector3 at,float until)>();public bool workSnow,tunnel,shut,leaving;public Vector3 digArea,digWay;}
         readonly Dictionary<int,Route> routes=new Dictionary<int,Route>();readonly HashSet<int> poweredBelts=new HashSet<int>();
         float clock;readonly Dictionary<int,float> manualCooldown=new Dictionary<int,float>();public AutomationState State=>game.state.automation;
         public AutomationEngine(Expedition owner){game=owner;game.state.automation=game.state.automation??new AutomationState();navigation.ground=DefaultGround;navigation.clear=WalkClear;}
@@ -186,9 +186,9 @@ namespace MeltAntarctica
             if(FlatDistance(m.position,destination)<.27f){if(navigation.Ground(destination,out var floor)&&Mathf.Abs(floor.y-m.position.y)<.4f){m.position=floor;return true;}Status(m,MachineMode.Blocked,"Destino em outro nível · sem acesso");return false;}
             if(m.battery<=.000001f){Status(m,MachineMode.NoEnergy,"Sem energia · recolha e leve à usina");return false;}
             if(r.path==null||Vector3.Distance(r.goal,destination)>.4f){
-                if(clock<r.retry){if(r.shut&&m.IsBreaker)DigOut(m,destination,dt);return false;}r.goal=destination;r.step=0;r.path=navigation.Find(m.position,destination,s.radius,m.id);r.retry=clock+2;
+                if(clock<r.retry){if(r.shut&&m.IsBreaker)DigOut(m,r.digWay,dt);return false;}r.goal=destination;r.step=0;r.path=navigation.Find(m.position,destination,s.radius,m.id);r.retry=clock+2;
                 if(r.path==null&&navigation.Deferred){r.retry=clock+.03f;m.message="Planejando trajeto";return false;}
-                r.shut=r.path==null;                if(r.path==null){Status(m,MachineMode.Blocked,"Sem acesso · caminho bloqueado");return false;}
+                r.shut=r.path==null;r.digWay=destination;if(r.path==null){Status(m,MachineMode.Blocked,"Sem acesso · caminho bloqueado");return false;}
             }
             if(r.step>=r.path.Count){r.path=null;return false;}Vector3 goal=r.path[r.step],delta=goal-m.position;delta.y=0;
             if(delta.magnitude<.18f){r.step++;return false;}Vector3 next=m.position+delta.normalized*Mathf.Min(delta.magnitude,s.speed*dt);
@@ -198,6 +198,8 @@ namespace MeltAntarctica
                 // The search samples the ground more coarsely than the wheels do: remember the exact spot, or it proposes the same route forever.
                 r.jams++;if(r.jams>2){r.jamSpots.RemoveAll(j=>j.until<clock);if(r.jamSpots.Count>5)r.jamSpots.RemoveAt(0);r.jamSpots.Add((next,clock+20));}MachineState facing=null;foreach(var o in State.machines)if(o.id!=m.id&&!o.packed&&o.IsRobot&&FlatDistance(o.position,m.position)<s.radius+Spec(o).radius+.4f&&(facing==null||FlatDistance(o.position,m.position)<FlatDistance(facing.position,m.position)))facing=o;
                 if(facing!=null&&r.jams>(m.id>facing.id?1:6)&&YieldToTraffic(m,facing,destination,Mathf.Max(dt,.25f)))return false;
+                // A breaker breaks what stops its wheels instead of looking for a way around it forever.
+                if(m.IsBreaker&&r.jams>2){r.shut=true;r.digWay=next;r.retry=clock+1;}
                 Status(m,MachineMode.Blocked,"Trajeto alterado · buscando desvio");return false;
             }
             foreach(var other in State.machines)if(other.id!=m.id&&!other.packed&&other.IsRobot&&FlatDistance(ground,other.position)<s.radius+Spec(other).radius+.12f&&FlatDistance(ground,other.position)<FlatDistance(m.position,other.position)){
@@ -212,12 +214,19 @@ namespace MeltAntarctica
         {
             var s=Spec(m);float active=Mathf.Min(dt,m.battery*3600/s.workKW);if(active<=0)return;
             Vector3 origin=m.position+Vector3.up*.95f,way=destination-m.position;way.y=0;way.Normalize();
-            foreach(float turn in digTurns)foreach(float up in new[]{1.2f,.35f}){
-                var dir=(m.position+Quaternion.Euler(0,turn,0)*way*1.7f+Vector3.up*up-origin).normalized;
-                if(game.state.volume.ExtractTarget(origin,dir,2.6f,game.state.secondRegion,out _,game.HeatObstacle)<0)continue;
-                game.state.volume.heatingPlayer=m.owner;var loose=game.state.volume.Extract(origin,dir,2.6f,s.workPower*active,100,game.state.secondRegion,game.HeatObstacle);
-                if(loose.Total<=0)continue;State.discardedSnow+=loose.Total;Use(m,s.workKW*active/3600);m.yaw=Mathf.Repeat(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,360);m.message="Abrindo saída no gelo";return;
+            // Walls first, then the low ice ahead, near and then as far as it reaches, and last what it stands on.
+            int tries=digTurns.Length*6;
+            for(int i=0;i<=tries;i++){
+                float up=i%3==0?1.2f:i%3==1?.35f:-.1f,reach=i<digTurns.Length*3?1.7f:2.9f;
+                var dir=i==tries?Vector3.down:(m.position+Quaternion.Euler(0,digTurns[i/3%digTurns.Length],0)*way*reach+Vector3.up*up-origin).normalized;
+                if(game.state.volume.ExtractTarget(origin,dir,reach+.9f,game.state.secondRegion,out _,game.HeatObstacle)<0)continue;
+                game.state.volume.heatingPlayer=m.owner;var loose=game.state.volume.Extract(origin,dir,reach+.9f,s.workPower*active,100,game.state.secondRegion,game.HeatObstacle);
+                if(loose.Total<=0)continue;State.discardedSnow+=loose.Total;Use(m,s.workKW*active/3600);if(i<tries)m.yaw=Mathf.Repeat(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,360);m.message="Abrindo saída no gelo";return;
             }
+            // Nothing left to break within reach: roll straight on, to what is.
+            Vector3 next=m.position+way*Mathf.Min(s.speed*dt,FlatDistance(m.position,destination));float need=FlatDistance(m.position,next)/s.speed*s.driveKW/3600;
+            if(need>m.battery||!navigation.Ground(next,out var ground)||Mathf.Abs(ground.y-m.position.y)>.4f||navigation.clear!=null&&!navigation.clear(m.position,ground,s.radius,m.id)||State.machines.Exists(o=>o.id!=m.id&&!o.packed&&o.IsRobot&&FlatDistance(ground,o.position)<s.radius+Spec(o).radius+.12f))return;
+            Use(m,need);m.position=ground;m.yaw=Mathf.Repeat(Mathf.Atan2(way.x,way.z)*Mathf.Rad2Deg,360);m.message="Abrindo saída no gelo";
         }
         static readonly float[] digTurns={0,35,-35,70,-70};
         float Reserve(MachineState m,MachineState plant)=>Mathf.Max(Spec(m).battery*.18f,FlatDistance(m.position,plant.position)/Spec(m).speed*Spec(m).driveKW/3600*1.8f+.008f);
@@ -264,7 +273,13 @@ namespace MeltAntarctica
             if(route.parking){Status(m,MachineMode.Travel,"Liberando corredor da recarga");var park=plant.Point(new Vector3((plant.kind==MachineKind.AdvancedPlant?4.6f:3.6f)+7.5f+(m.id%2)*2.4f,0,-4.5f-(m.id%3)*2.4f));if(Move(m,park,dt)){route.parking=false;route.path=null;route.retry=0;Status(m,MachineMode.Idle,"Corredor livre · retomando trabalho");route.nextSearch=0;}else if(m.mode==MachineMode.Blocked){route.parking=false;route.parkRetry=clock+15;route.path=null;route.nextSearch=clock+.5f;Status(m,MachineMode.Idle,"Estacionamento indisponível · buscando trabalho");}return;}
             if(!m.hasArea&&!m.automaticArea){Status(m,MachineMode.Empty,"Defina uma área no mapa");return;}
             if(!m.hasArea){if(clock<route.nextSearch)return;m.automaticArea=true;if(!FindAnyArea(m)){if(!navigation.Deferred)Status(m,MachineMode.Empty,NothingNear);route.nextSearch=clock+(navigation.Deferred?.05f:5);return;}}
-            if(m.mode!=MachineMode.Working&&m.mode!=MachineMode.Travel){if(clock<route.nextSearch)return;if(!FindWork(m)){route.nextSearch=clock+(navigation.Deferred?.05f:5);return;}}
+            // No way to any work from here: go back to the plant, breaking a way out if need be, and start from there.
+            if(route.leaving){
+                if(!route.shut)Status(m,MachineMode.Travel,"Voltando para perto da usina");
+                if(FlatDistance(m.position,plant.position)>HomeRadius&&!Move(m,AutomationPorts.Exit(plant),dt))return;
+                route.leaving=false;route.path=null;route.nextSearch=0;Status(m,MachineMode.Idle,"Procurando outro caminho");
+            }
+            if(m.mode!=MachineMode.Working&&m.mode!=MachineMode.Travel){if(clock<route.nextSearch)return;if(!FindWork(m)){if(!navigation.Deferred&&m.mode==MachineMode.Blocked&&m.IsBreaker&&FlatDistance(m.position,plant.position)>HomeRadius){route.leaving=true;route.path=null;route.retry=0;}route.nextSearch=clock+(navigation.Deferred?.05f:5);return;}}
             {Status(m,MachineMode.Travel,"Indo à face acessível");if(!Move(m,m.goal,dt)){if(m.mode==MachineMode.Blocked){route.nextSearch=clock+.5f;route.avoidTarget=m.target;route.avoidUntil=clock+8;route.workChoices=null;}return;}}
             Vector3 origin=m.position+Vector3.up*.95f,dir=(m.target-origin).normalized;m.yaw=Mathf.Repeat(Mathf.Atan2(dir.x,dir.z)*Mathf.Rad2Deg,360);if(Vector3.Distance(origin,m.target)>3.5f){Status(m,MachineMode.Idle,"Procurando outra face");return;}
             float available=Mathf.Max(0,m.battery-Reserve(m,plant)),active=Mathf.Min(dt,available*3600/s.workKW);if(active<=0){Status(m,MachineMode.Returning,"Reserva para retorno");return;}
@@ -276,7 +291,7 @@ namespace MeltAntarctica
         bool FindWork(MachineState m)
         {
             // Ice first, which is what pays; with no ice left to reach, the snow goes too.
-            var cache=Cache(m);
+            var cache=Cache(m);navigation.NewSearch();
             if(cache.tunnel){if(Tunnel(m))return true;if(navigation.Deferred)return false;cache.tunnel=false;}
             bool snow=cache.workChoices!=null&&cache.workSnow;
             if(FindGroundWork(m,snow))return true;if(navigation.Deferred)return false;
@@ -285,7 +300,7 @@ namespace MeltAntarctica
             if(m.mode!=MachineMode.Blocked)return false;
             cache.tunnel=true;if(Tunnel(m))return true;if(!navigation.Deferred)cache.tunnel=false;return false;
         }
-        const float TunnelRadius=3;
+        const float TunnelRadius=3,HomeRadius=7;
         // Farther than this from its plant a breaker works from cleared ground only: walking over the glacier it could reach
         // places from which, once loaded, there was no way back.
         const float IceWalk=15;
@@ -293,11 +308,16 @@ namespace MeltAntarctica
         // on that line. It always starts at the plant so every trip continues the same passage.
         bool Tunnel(MachineState m)
         {
-            var cache=Cache(m);if(cache.workChoices!=null)return FindGroundWork(m,true);
+            var cache=Cache(m);if(cache.workChoices!=null&&(FindGroundWork(m,true)||navigation.Deferred))return cache.workChoices==null;
             var plant=State.Find(m.plant);if(plant==null)return false;Vector3 way=m.area-plant.position;way.y=0;float length=way.magnitude;
-            for(float d=Spec(plant).radius;d<length;d+=.5f){
-                var p=plant.position+way*(d/length);float bed=IceLandscape.Bedrock(p.x,p.z);
-                foreach(float up in new[]{.45f,.95f,1.6f}){p.y=bed+up;if(game.state.volume.SampleDensity(p)<.5f)continue;cache.digArea=p;return FindGroundWork(m,true);}
+            // The whole width of the robot, not just the middle: it could not follow a passage narrower than itself.
+            float half=Spec(m).radius+.7f;Vector3 forward=way/length,side=new Vector3(forward.z,0,-forward.x);int tries=0;cache.deadDigs.RemoveAll(a=>a.until<clock);
+            for(float d=Spec(plant).radius;d<length;d+=.5f)foreach(float across in new[]{0,-.5f,.5f,-1f,1f}){
+                var p=plant.position+forward*d+side*(across*half);float bed=IceLandscape.Bedrock(p.x,p.z);
+                foreach(float up in new[]{.45f,.95f,1.6f}){
+                    p.y=bed+up;if(game.state.volume.SampleDensity(p)<.5f||cache.deadDigs.Exists(a=>FlatDistance(a.at,p)<1.5f))continue;
+                    cache.digArea=p;if(FindGroundWork(m,true))return true;if(navigation.Deferred||++tries>=4)return false;break;
+                }
             }return false;
         }
         const string NothingNear="Nada ao alcance · leve para perto da neve ou marque uma área no mapa";
@@ -322,7 +342,7 @@ namespace MeltAntarctica
         bool FindGroundWork(MachineState m,bool snow=false)
         {
             var cache=Cache(m);if(cache.workChoices!=null){m.area=cache.workArea;m.areaRadius=cache.workRadius;m.hasArea=true;return ResolveGroundWork(m,cache.workChoices,true);}
-            cache.workSnow=snow;if(FindWorkHere(m,snow))return true;
+            navigation.NewSearch();cache.workSnow=snow;if(FindWorkHere(m,snow))return true;
             var volume=game.state.volume;var choices=new List<(Vector3 target,Vector3 stand,float cost)>();bool exists=false;
             var inside=WorkMask(m);var home=State.Find(m.plant);
             void Candidate(Vector3 point,Vector3 normal){
@@ -333,6 +353,7 @@ namespace MeltAntarctica
                 float cost=FlatDistance(m.position,stand);if(choices.Count>=6&&cost>=choices[choices.Count-1].cost||choices.Exists(c=>c.cost<=cost&&FlatDistance(c.stand,stand)<2.4f))return;
                 foreach(var other in State.machines)if(other.id!=m.id&&!other.packed&&other.IsRobot&&FlatDistance(stand,other.position)<Spec(m).radius+Spec(other).radius+.3f)return;
                 Vector3 origin=stand+Vector3.up*.95f,dir=(point-origin).normalized;if(Vector3.Distance(point,origin)>3.4f||!volume.Trace(origin,dir,3.5f,out var hit,out _,false)||Vector3.Distance(hit,point)>1.1f||volume.ExtractTarget(origin,dir,3.5f,game.state.secondRegion,out _,game.HeatObstacle,false,inside)<0)return;
+                if(navigation.clear!=null&&!navigation.clear(stand,stand+Vector3.up*.01f,Spec(m).radius,m.id))return;
                 choices.RemoveAll(c=>FlatDistance(c.stand,stand)<2.4f);choices.Add((point,stand,cost));choices.Sort((a,b)=>a.cost.CompareTo(b.cost));if(choices.Count>6)choices.RemoveAt(6);
             }
             Vector3 centre=cache.tunnel?cache.digArea:m.area;float reach=cache.tunnel?TunnelRadius:m.areaRadius;
@@ -367,7 +388,8 @@ namespace MeltAntarctica
             if(!exists){Status(m,MachineMode.Empty,"Área concluída · sem material");if(m.IsBreaker&&m.cargo>0)Status(m,MachineMode.Returning,"Área concluída · retornando com carga");}
             else Status(m,MachineMode.Blocked,"Sem acesso · mude o quebrador de lugar ou marque outra área");
             // Route searches span many frames, so an automatic breaker must remember which places already failed.
-            if(m.automaticArea)(cache.workSnow?cache.deadSnow:cache.deadAreas).Add((m.area,clock+90));return false;
+            if(cache.tunnel)cache.deadDigs.Add((cache.digArea,clock+30));
+            else if(m.automaticArea)(cache.workSnow?cache.deadSnow:cache.deadAreas).Add((m.area,clock+90));return false;
         }
     }
 }
