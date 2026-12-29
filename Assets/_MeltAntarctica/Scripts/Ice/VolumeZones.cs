@@ -28,22 +28,39 @@ namespace MeltAntarctica
             return zoneColumns[zone];
         }
         // Metres of a column that the player can still see, and its highest cell with any ice, or -1.
-        float Drawn(int column,out int top){float sum=0;top=-1;for(int y=0,id=column;y<NY;y++,id+=NX*NZ){var m=Get(id);if(m.Total<=0)continue;top=y;if(NodeDensity(id,m)>=.5f)sum+=m.Total;}return sum;}
+        float Drawn(int column,out int top)
+        {
+            float sum=0;top=-1;for(int y=0,id=column;y<NY;y++,id+=NX*NZ){var m=Get(id);if(m.Total<=0)continue;top=y;if(NodeDensity(id,m)>=.5f)sum+=m.Total;}
+            if(sum<=0||sum>ThinRemainder)return sum;fieldChecks++;return ThinShown(column%NX,column/NX,top)?sum:0;
+        }
+        int fieldChecks;const int FieldChecks=32;
+        // Whether a thin column shows on screen. The surface is drawn from a field smoothed over neighbouring cells, so a
+        // film whose own cell is still above the threshold can be under it there: bare rock for the player.
+        public const float BareGround=.03f;
+        public bool ThinShown(int x,int z,int highest)
+        {
+            if(emptyFixture)return true;float px=IceLandscape.MinX+x+.5f,pz=IceLandscape.Front+z+.5f,ground=GroundHeight(x,z);
+            // Rock is solid all the way down, so a film resting on it is drawn if the field just above the rock is. The mesh
+            // starts at the first cell's centre: nothing lower than that is ever drawn.
+            if(SampleTerrainDensity(new Vector3(px,Mathf.Max(.5f,ground+BareGround),pz))>=.5f)return true;
+            for(int y=highest;y>=0&&y+1>ground;y--){float middle=y+.5f;if(middle<=ground+BareGround)break;int id=Id(x,y,z);var m=Get(id);if(m.Total>0&&NodeDensity(id,m)>=.5f&&SampleTerrainDensity(new Vector3(px,middle,pz))>=.5f)return true;}
+            return false;
+        }
         // Adds up the drawn ice of one zone at a time, a few columns per tick, and leaves a zone as soon as it has
         // too much: with the whole map to melt this is a handful of columns.
         void WatchDrawn(long cleared)
         {
             var list=ColumnsOf(watched);double limit=zoneInitial[watched]*(1-ZoneFinish);float progress=ZoneProgress(watched);
             bool open=!MapZones.Cleared(cleared,watched)&&zoneInitial[watched]>0&&progress>=.25f&&progress<ZoneFinish;
-            for(int n=SweepScan;open&&n>0&&watchedColumn<list.Length&&watchedDrawn<=limit;n--)watchedDrawn+=Drawn(list[watchedColumn++],out _);
+            fieldChecks=0;for(int n=SweepScan;open&&n>0&&fieldChecks<FieldChecks&&watchedColumn<list.Length&&watchedDrawn<=limit;n--)watchedDrawn+=Drawn(list[watchedColumn++],out _);
             if(open&&watchedColumn<list.Length&&watchedDrawn<=limit)return;
             littleDrawn[watched]=open&&watchedDrawn<=limit;watched=(watched+1)%MapZones.Count;watchedColumn=0;watchedDrawn=0;
         }
         // A few columns per tick: looking at a whole zone at once would be felt as a stutter.
         void SweepLeftovers(int zone)
         {
-            var list=ColumnsOf(zone);
-            for(int n=Mathf.Min(SweepScan,list.Length);n>0&&sweep.Count<SweepColumns;n--){
+            var list=ColumnsOf(zone);fieldChecks=0;
+            for(int n=Mathf.Min(SweepScan,list.Length);n>0&&fieldChecks<FieldChecks&&sweep.Count<SweepColumns;n--){
                 int k=sweepCursor[zone]=(sweepCursor[zone]+1)%list.Length,column=list[k];if(sweeping.Contains(column))continue;
                 if(Drawn(column,out int top)<=ThinRemainder&&top>=0){sweeping.Add(column);sweep.Add(new SweepColumn{column=column,y=top});}
             }

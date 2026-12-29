@@ -95,6 +95,27 @@ namespace MeltAntarctica.Tests
             while(Left()>=.02&&seconds<90){for(int i=0;i<20;i++)g.Tick(.1f);seconds+=2;}
             Assert.Less(seconds,90);
         }
+        // Seen in a real game: the drawn surface is smoothed over neighbouring cells, so an uneven film whose own cells are
+        // just above the threshold leaves bare rock on screen. The map kept it white and the zone stopped at 77%.
+        [Test]public void FilmHiddenBySmoothingIsNeitherMappedNorHoldsTheZone()
+        {
+            var g=new Expedition();g.AddPlayer(0);var v=g.state.volume;int zone=Zone("Pátio da Base"),x0=999,x1=0,z0=999,z1=0;var random=new System.Random(3);
+            for(int c=0;c<Layer;c++)if(MapZones.OfColumn(c)==zone){int x=c%VolumeWorld.NX,z=c/VolumeWorld.NX;x0=Math.Min(x0,x-3);x1=Math.Max(x1,x+3);z0=Math.Min(z0,z-3);z1=Math.Max(z1,z+3);}
+            for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){float part=.15f+.65f*(float)random.NextDouble();for(int y=0;y<VolumeWorld.NY;y++){int id=VolumeWorld.Id(x,y,z);var m=v.Get(id);if(m.Total>0)v.Set(id,new FrozenMass(0,y==0?m.Total*part:0),false);}}
+            var map=new AutomationMapData(v);var body=new GameObject("Film");var collider=body.AddComponent<MeshCollider>();int hidden=0,first=-1;
+            // Whatever is still drawn is melted, round by round, as a player would, and the map must follow the screen.
+            for(int round=0;round<30;round++){
+                while(map.Pending>0)map.Step(4096,false);var mesh=VolumeMesher.Build(v,new Vector3Int(x0-2,0,z0-2),x1-x0+5,8,z1-z0+5,null,Vector3.zero);collider.sharedMesh=null;if(mesh.vertexCount>0)collider.sharedMesh=mesh;Physics.SyncTransforms();
+                var drawn=new List<int>();hidden=0;int wrong=0;
+                for(int z=z0+2;z<=z1-2;z++)for(int x=x0+2;x<=x1-2;x++){
+                    var from=new Vector3(IceLandscape.MinX+x+.5f,30,IceLandscape.Front+z+.5f);bool seen=mesh.vertexCount>0&&collider.Raycast(new Ray(from,Vector3.down),out var hit,40)&&hit.point.y>v.GroundHeight(x,z)+VolumeWorld.BareGround;
+                    var p=(Color)map.Pixel(x,z);bool white=p.b>=p.r;if(white)drawn.Add(z*VolumeWorld.NX+x);if(white!=seen)wrong++;else if(!seen&&v.Get(x,0,z).Total>0)hidden++;}
+                UnityEngine.Object.DestroyImmediate(mesh);if(first<0){first=drawn.Count;Debug.Log("FILM drawn="+first+" hidden="+hidden+" wrong="+wrong+" of "+(x1-x0-3)*(z1-z0-3));}Assert.LessOrEqual(wrong,(x1-x0-3)*(z1-z0-3)*.03f,"Only the very edge of a patch may differ");
+                if(drawn.Count==0)break;foreach(int c in drawn)v.Set(c,default,false);
+            }
+            UnityEngine.Object.DestroyImmediate(body);map.Dispose();Assert.Greater(hidden,20,"A film is left that nobody can see");Assert.Less(v.ZoneProgress(zone),VolumeWorld.ZoneFinish);
+            float seconds=0;while(!MapZones.Cleared(g.state.zonesCleared,zone)&&seconds<60){g.Tick(.1f);seconds+=.1f;}Assert.Less(seconds,60);
+        }
         [Test]public void ThickBlocksAndUnfinishedZonesWaitForThePlayer()
         {
             var g=new Expedition();var w=g.AddPlayer(0);var v=g.state.volume;int zone=Zone("Enseada Leste"),other=Zone("Baixada Clara"),block=-1;
