@@ -88,7 +88,7 @@ namespace MeltAntarctica
                 gear.pivot.localRotation=Quaternion.Euler(w.pitch,0,0);
                 gear.pivot.gameObject.SetActive(w.exosuit==0);if(w.exosuit>0){ToolAir.For(gear.sound).Drive(exoAvatars[w.id].Heating,ToolAir.ExosuitVoice(w.exosuit),meltSounds.Effects);continue;}
                 if(gear.tool!=w.tool){gear.tool=w.tool;gear.rig.Configure(this,w.tool,gear.sound);}
-                var tool=defaultTools[w.tool];var dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=ToolRules.Range(tool,w.Level(1));Vector3 origin=w.position+Vector3.up*.65f,impact;bool touching=IceLandscape.Trace(state,origin,dir,range,out impact);var aim=touching?impact:origin+dir*range;
+                var tool=defaultTools[w.tool];var dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=tool.range;Vector3 origin=w.position+Vector3.up*.65f,impact;bool touching=IceLandscape.Trace(state,origin,dir,range,out impact);var aim=touching?impact:origin+dir*range;
                 gear.rig.Animate(w.heating&&!w.reload&&w.energy>0&&!CentralLayout.Contains(w.position),w.reload,Mathf.Clamp01(Vector3.Distance(a.position,w.position)),range,ToolRules.Radius(tool,w.Level(2)),aim,meltSounds.Effects);
                 MeltContact(w.id,gear.rig.InUse&&touching&&(state.volume!=null||IceLandscape.MeltableAt(state,aim.x,aim.z))&&MeltSounds.Reaches(state,origin,aim),aim,ToolRules.Radius(tool,w.Level(2)));
             }

@@ -67,7 +67,7 @@ namespace MeltAntarctica.Tests
         }
         [Test]public void AnyFirstPurchaseEndsIt()
         {
-            foreach(var buy in new Action<Worker>[]{w=>w.owned|=2,w=>w.exosuits=1,w=>w.upgrades[3]=1}){var g=new Expedition();var w=g.AddPlayer(0);buy(w);Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w));}
+            foreach(var buy in new Action<Worker>[]{w=>w.owned|=2,w=>w.exosuits=1,w=>w.upgrades[4]=1}){var g=new Expedition();var w=g.AddPlayer(0);buy(w);Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w));}
         }
     }
 }

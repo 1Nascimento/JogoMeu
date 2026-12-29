@@ -42,6 +42,7 @@ namespace MeltAntarctica
         // 0: save from before three finds moved out of cells that never had ice. claimedFinds: which of those three it had already paid.
         // 1: save from before the old vehicle was on the map. vehicleCell: where it is buried, or -1 if this crew already had one.
         public int findLayout,claimedFinds,vehicleCell;
+        public int upgradeRules; // 0: save from when each tool had six upgrades with five levels. See ToolUpgrades.
     }
     [Serializable] public class Command
     {
@@ -73,7 +74,7 @@ namespace MeltAntarctica
         public static ExpeditionState Create(int version=5,bool withSurface=true)
         {
             if(version==5||version==4||version==3) {
-                var landscape=new ExpeditionState {version=version,findLayout=2,vehicleCell=VehicleCell,ice=new IceState[IceLandscape.Count],secondRegion=true};
+                var landscape=new ExpeditionState {version=version,findLayout=2,upgradeRules=ToolUpgrades.Version,vehicleCell=VehicleCell,ice=new IceState[IceLandscape.Count],secondRegion=true};
                 if(version>=4&&withSurface){landscape.surface=new float[IceLandscape.FineCount];Array.Fill(landscape.surface,1f);}
                 for(int i=0;i<landscape.ice.Length;i++) {
                     Vector3 p=IceLandscape.Center(i);int region=i<IceLandscape.Columns*IceLandscape.CoastRows?0:1;
@@ -133,7 +134,7 @@ namespace MeltAntarctica
                 int bit=1<<c.value; if((w.owned&bit)!=0||(!InfiniteMoney&&w.money<tools[c.value].price)) return false;
                 if(!InfiniteMoney)w.money-=tools[c.value].price; w.owned|=bit; w.tool=c.value; return true;
             }
-            if(c.kind=="upgrade"&&c.value>=0&&c.value<6) {
+            if(c.kind=="upgrade"&&ToolRules.IsUpgrade(c.value)) {
                 int idx=w.tool*6+c.value, level=w.upgrades[idx], cost=UpgradeCost(w,c.value);
                 if(level>=ToolRules.MaxLevel||(!InfiniteMoney&&w.money<cost)) return false; if(!InfiniteMoney)w.money-=cost; w.upgrades[idx]++; return true;
             }
@@ -143,21 +144,8 @@ namespace MeltAntarctica
             }
             return false;
         }
-        // Upgrade prices come from melt-rate tests in the real voxel world (Dec 2026, three ice faces per case).
-        // Base: the flame thrower's first power level pays itself back in about 10 minutes of melting. The four
-        // tools before it are cheaper so that upgrades keep up with the quick start (see EquipmentCatalog).
-        // Weight: what each category adds to the melt rate next to power, measured alone and taken out of a
-        // maxed tool. Power doubles a tool; radius and efficiency only matter on the big tools; range and
-        // capacity barely change the rate, so they are cheap conveniences (floor 8%).
-        static readonly int[] UpgradeBase={30,60,120,250,900};
-        static readonly float[,] UpgradeWeight={
-            {1,.08f,.08f,.08f,.08f,.08f},
-            {1,.08f,.08f,.08f,.08f,.08f},
-            {1,.08f,.10f,.08f,.08f,.08f},
-            {1,.08f,.25f,.10f,.08f,.08f},
-            {1,.08f,.31f,.14f,.08f,.11f}};
         public int UpgradeCost(Worker w,int category)=>UpgradePrice(w,category);
-        public static int UpgradePrice(Worker w,int category){int tool=Mathf.Clamp(w.tool,0,4);double cost=UpgradeBase[tool]*UpgradeWeight[tool,category]*Math.Pow(1.55,w.upgrades[w.tool*6+category]);return Math.Max(10,(int)Math.Round(cost/10)*10);}
+        public static int UpgradePrice(Worker w,int category)=>ToolUpgrades.Price(w.tool,category);
         // A local CharacterController is already authoritative. During a long frame it can
         // move farther than a remote packet's speed budget; rejecting that pose permanently
         // desynchronizes the ray origin, aim and heat button from the local camera.
@@ -172,14 +160,14 @@ namespace MeltAntarctica
             dt=Mathf.Clamp(dt,0,.1f); state.elapsed+=dt;
             foreach(var w in state.players) {
                 var t=tools[w.tool]; float capacity=ToolRules.Capacity(w.Level(4));
-                if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(5))); continue; }
+                if(w.reload||!w.heating) { w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(4))); continue; }
                 if(w.energy<=0) continue;
                 if(CentralLayout.Contains(w.position))continue;
                 Vector3 origin=w.position+Vector3.up*.65f, dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;
-                float range=ToolRules.Range(t,w.Level(1)), radius=ToolRules.Radius(t,w.Level(2));
+                float range=t.range, radius=ToolRules.Radius(t,w.Level(2));
                 if(!IceLandscape.Trace(state,origin,dir,range,out var hit))continue;
                 if(!IceLandscape.MeltableAt(state,hit.x,hit.z))continue;
-                w.energy=Mathf.Max(0,w.energy-dt*t.drain/ToolRules.EfficiencyFactor(w.Level(3)));
+                w.energy=Mathf.Max(0,w.energy-dt*t.drain);
                 ApplyHeat(w,hit,t,dt,radius);
             }
             if(!state.secondRegion&&Progress(0)>=.65f) { state.secondRegion=true; foreach(var w in state.players) w.pendingBonus+=300; }
@@ -195,12 +183,12 @@ namespace MeltAntarctica
                 if(unlimited){w.energy=capacity;if(w.exosuit>0)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;}
                 if(TickExosuit(w,dt)){if(unlimited)w.exoEnergy=ExosuitRules.Spec(w.exosuit).capacity;continue;}
                 var t=tools[w.tool];
-                if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(5)));continue;}
+                if(w.reload||!w.heating){w.energy=Mathf.Min(capacity,w.energy+dt*(w.reload?ToolRules.ReloadRate:ToolRules.IdleRate)*ToolRules.RechargeFactor(w.Level(4)));continue;}
                 if(w.energy<=0||CentralLayout.Contains(w.position))continue;
-                Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=ToolRules.Range(t,w.Level(1)),radius=ToolRules.Radius(t,w.Level(2));
-                state.volume.heatingPlayer=w.id;float activeDt=Mathf.Min(dt,w.energy*ToolRules.EfficiencyFactor(w.Level(3))/Mathf.Max(.01f,t.drain));
+                Vector3 origin=w.position+Vector3.up*.65f,dir=Quaternion.Euler(w.pitch,w.yaw,0)*Vector3.forward;float range=t.range,radius=ToolRules.Radius(t,w.Level(2));
+                state.volume.heatingPlayer=w.id;float activeDt=Mathf.Min(dt,w.energy/Mathf.Max(.01f,t.drain));
                 float melted=state.volume.Heat(origin,dir,range,radius,activeDt*t.power*ToolRules.PowerFactor(w.Level(0)),state.secondRegion,HeatObstacle);
-                if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain/ToolRules.EfficiencyFactor(w.Level(3)));}
+                if(melted>0){w.meltedVolume+=melted;if(!unlimited)w.energy=Mathf.Max(0,w.energy-activeDt*t.drain);}
             }
             Automation.Tick(elapsed);state.volume.ProcessSupport();state.volume.ProcessStructure();state.volume.ProcessSnow(elapsed);TickZones(elapsed);RefreshVolumeProgress();
         }
@@ -345,7 +333,7 @@ namespace MeltAntarctica
         }
         public static ExpeditionState Migrate(ExpeditionState old)
         {
-            ExpandLegacyMap(old);MoveFinds(old);PlaceVehicle(old);
+            ExpandLegacyMap(old);MoveFinds(old);PlaceVehicle(old);ToolUpgrades.Migrate(old);
             // The old barrier between the coast and Station 02 is gone: the whole map is open from the start.
             if(old!=null)old.secondRegion=true;
             if(old.version==5){old.EnsureVolume();return old;}

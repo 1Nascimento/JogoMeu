@@ -1,4 +1,7 @@
 using NUnit.Framework;
+using System;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 namespace MeltAntarctica.Tests
@@ -24,38 +27,52 @@ namespace MeltAntarctica.Tests
         float Measure(int category)
         {
             var tool=game.tools[w.tool];Stand(2);w.energy=50;
-            switch(category){
-                case 0:return (float)(Melt()/Step/IcePerHeat);
-                case 1:
-                    float low=1,high=60;while(high-low>.02f){float d=(low+high)/2;Stand(d);w.energy=50;if(Melt()>0)low=d;else high=d;}return low;
-                case 2:Assert.Greater(Melt(),0);return game.state.volume.heatSpots[0].w;
-                case 3:float full=Full();w.energy=full;Melt();return full*Step/(full-w.energy);
-                case 4:return Full();
-                default:float target=Full();w.energy=0;w.reload=true;float time=0;while(w.energy<target&&time<20){game.Tick(Step);time+=Step;}w.reload=false;return time;
-            }
+            if(category==ToolRules.PowerUpgrade)return (float)(Melt()/Step/IcePerHeat);
+            if(category==ToolRules.RadiusUpgrade){Assert.Greater(Melt(),0);return game.state.volume.heatSpots[0].w;}
+            float full=Full();w.energy=full;Melt();return full*Step/(full-w.energy);
         }
         float Full(){w.energy=0;w.reload=true;w.heating=false;for(int i=0;i<10;i++)game.Tick(1);w.reload=false;return w.energy;}
-        [Test]public void UpgradeValuesMatchTheSimulationBeforeAndAfterEveryPurchase([NUnit.Framework.Range(0,4)]int tool,[NUnit.Framework.Range(0,5)]int category)
+        [Test]public void UpgradeValuesMatchTheSimulationBeforeAndAfterTheOnlyPurchase([NUnit.Framework.Range(0,4)]int tool,[Values(0,2,4)]int category)
         {
-            string[] unit={""," m"," m"," s","%"," s"};float[] tolerance={.01f,.35f,.0001f,.02f,.01f,.045f};
-            w.owned=31;w.tool=tool;w.upgrades[tool*6+4]=category==4?0:2;var spec=game.tools[tool];
-            for(int level=0;level<=ToolRules.MaxLevel;level++){
-                float now=ToolRules.Value(spec,w,category,level),real=Measure(category);
-                Assert.AreEqual(now,real,category<1||category==3?now*tolerance[category]:tolerance[category],"level "+level);
-                string text=ToolRules.UpgradeText(spec,w,category,false);
-                if(level==ToolRules.MaxLevel){Assert.AreEqual(ToolRules.Number(now,false)+unit[category],text);break;}
-                string next=ToolRules.Number(ToolRules.Value(spec,w,category,level+1),false);Assert.AreNotEqual(ToolRules.Number(now,false),next,"a purchase always shows");
-                Assert.AreEqual(ToolRules.Number(now,false)+" → "+next+unit[category],text);
-                w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(game.Apply(0,new Command{kind="upgrade",value=category}));Assert.AreEqual(level+1,w.Level(category));
-            }
-            w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsFalse(game.Apply(0,new Command{kind="upgrade",value=category}));
+            string unit=category==0?"":category==4?" s":" m";w.owned=31;w.tool=tool;var spec=game.tools[tool];
+            float now=ToolRules.Value(spec,category,0),next=ToolRules.Value(spec,category,1);Assert.Greater(next,now);
+            Assert.AreEqual(now,Measure(category),now*.02f);string a=ToolRules.Number(now,false),b=ToolRules.Number(next,false);Assert.AreNotEqual(a,b,"a purchase always shows");
+            Assert.AreEqual(a+" → "+b+unit,ToolRules.UpgradeText(spec,w,category,false));
+            w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(game.Apply(0,new Command{kind="upgrade",value=category}));Assert.AreEqual(1,w.Level(category));
+            Assert.AreEqual(next,Measure(category),next*.02f);Assert.AreEqual(b+unit,ToolRules.UpgradeText(spec,w,category,false));
+            w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsFalse(game.Apply(0,new Command{kind="upgrade",value=category}),"bought once");
+        }
+        [Test]public void ThereAreOnlyThreeUpgradesAndABiggerBatteryRefillsAsFast()
+        {
+            w.position=CentralLayout.Position(CentralStation.Shop);foreach(int c in new[]{-1,1,3,5,6})Assert.IsFalse(game.Apply(0,new Command{kind="upgrade",value=c}));
+            float Fill(){float target=Full(),time=0;w.energy=0;w.reload=true;while(w.energy<target&&time<20){game.Tick(Step);time+=Step;}w.reload=false;return time;}
+            float small=Fill();Assert.AreEqual(ToolRules.FillSeconds(0),small,.05f);w.upgrades[4]=1;Assert.AreEqual(200,Full(),.01f);Assert.AreEqual(small,Fill(),.05f);
+        }
+        [Test]public void OldLevelsBecomeSingleUpgradesAndTheExtraMoneyComesBack()
+        {
+            var s=game.state;s.upgradeRules=0;w.money=1000;w.energy=225;w.owned=31;w.tool=4;
+            for(int c=0;c<6;c++)w.upgrades[24+c]=5;   // Flame thrower with everything.
+            w.upgrades[0]=1;                            // One $30 power level on the first dryer.
+            w.upgrades[6+3]=2;                          // Efficiency only: becomes the battery.
+            w.upgrades[12+1]=3;                         // Range only: just money back.
+            ToolUpgrades.Migrate(s);
+            CollectionAssert.AreEqual(new[]{1,0,1,0,1,0},new ArraySegment<int>(w.upgrades,24,6));Assert.AreEqual(1,w.upgrades[0]);Assert.AreEqual(1,w.upgrades[6+4]);Assert.AreEqual(0,w.upgrades[12+1]);
+            foreach(int level in w.upgrades)Assert.That(level,Is.InRange(0,1));Assert.AreEqual(3*2-1,w.upgrades.Sum());
+            Assert.Greater(w.money,1000+10000,"a maxed flame thrower cost more than the new three");Assert.Less(w.money,1000+20000);Assert.AreEqual(200,w.energy);
+            int money=w.money;ToolUpgrades.Migrate(s);Assert.AreEqual(money,w.money,"only once");Assert.AreEqual(1,s.upgradeRules);
+        }
+        [Test]public void AnOldSaveFileIsConvertedWhenRead()
+        {
+            var g=new Expedition();var p=g.AddPlayer(0);p.money=500;p.upgrades[0]=5;p.upgrades[5]=2;string path=Path.Combine(Path.GetTempPath(),"MeltUpgradeTests",Guid.NewGuid()+".json");
+            SaveStore.Write(path,g.state);string json=File.ReadAllText(path);StringAssert.Contains("\"upgradeRules\":1",json);File.WriteAllText(path,json.Replace("\"upgradeRules\":1,","").Replace(",\"upgradeRules\":1",""));
+            var old=SaveStore.Read(path);Assert.IsNotNull(old);var r=old.players[0];Assert.AreEqual(1,r.upgrades[0]);Assert.AreEqual(1,r.upgrades[4]);Assert.AreEqual(0,r.upgrades[5]);Assert.Greater(r.money,500);
+            SaveStore.Write(path,old);var again=SaveStore.Read(path);Assert.AreEqual(r.money,again.players[0].money);File.Delete(path);
         }
         [Test]public void ChangingARuleChangesWhatIsShown()
         {
             var a=new ToolSpec("a","a",0,8,8.5f,1.1f,6.5f);var b=new ToolSpec("b","b",0,16,9.5f,2.2f,13);w.tool=2;
-            Assert.AreEqual("8 → 10,8",ToolRules.UpgradeText(a,w,0,false));Assert.AreEqual("16 → 21,6",ToolRules.UpgradeText(b,w,0,false));Assert.AreEqual("16 → 21.6",ToolRules.UpgradeText(b,w,0,true));
-            for(int i=1;i<4;i++)Assert.AreNotEqual(ToolRules.UpgradeText(a,w,i,false),ToolRules.UpgradeText(b,w,i,false));
-            string use=ToolRules.UpgradeText(a,w,3,false),fill=ToolRules.UpgradeText(a,w,5,false);w.upgrades[2*6+4]=3;Assert.AreNotEqual(use,ToolRules.UpgradeText(a,w,3,false));Assert.AreNotEqual(fill,ToolRules.UpgradeText(a,w,5,false));
+            Assert.AreEqual("8 → 16",ToolRules.UpgradeText(a,w,0,false));Assert.AreEqual("2,2 → 3,3 m",ToolRules.UpgradeText(b,w,2,false));Assert.AreEqual("2.2 → 3.3 m",ToolRules.UpgradeText(b,w,2,true));
+            foreach(int i in ToolRules.Upgrades)Assert.AreNotEqual(ToolRules.UpgradeText(a,w,i,false),ToolRules.UpgradeText(b,w,i,false));
             var machine=new MachineSpec{workPower=25};Assert.AreEqual(25,ToolRules.Force(machine,MachineKind.ThermalDrone));machine.workPower=50;Assert.AreEqual(50,ToolRules.Force(machine,MachineKind.ThermalDrone));
         }
         [Test]public void SuitsAndVehiclesUseTheSameStrengthScaleAsTheTools()

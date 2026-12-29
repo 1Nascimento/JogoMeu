@@ -79,15 +79,19 @@ namespace MeltAntarctica.Tests
 
         [Test] public void EarlyToolsStayCheapAndTheGameUsesTheSameNumbers()
         {
-            var tools=EquipmentCatalog.Defaults();int[] prices={0,250,800,1700,4500};float[] power={1,3.5f,10,25,60};
+            var tools=EquipmentCatalog.Defaults();int[] prices={0,450,1500,4000,11000};float[] power={1,3.5f,10,25,60};
             var asset=UnityEditor.AssetDatabase.LoadAssetAtPath<EquipmentCatalog>("Assets/_MeltAntarctica/ScriptableObjects/Equipment.asset").tools;
             for(int i=0;i<tools.Length;i++){
                 Assert.AreEqual(prices[i],tools[i].price);Assert.AreEqual(power[i],tools[i].power);
                 Assert.AreEqual(tools[i].price,asset[i].price,"Scene catalog "+i);Assert.AreEqual(tools[i].power,asset[i].power,"Scene catalog "+i);
                 Assert.AreEqual(tools[i].range,asset[i].range);Assert.AreEqual(tools[i].radius,asset[i].radius);Assert.AreEqual(tools[i].drain,asset[i].drain);
             }
-            int[] first={30,60,120,250,900};
-            for(int i=0;i<first.Length;i++)Assert.AreEqual(first[i],Expedition.UpgradePrice(new Worker{tool=i},0));
+            // All three upgrades of a tool together cost far less than the next one, and a doubled tool never beats it.
+            for(int i=0;i<tools.Length;i++){
+                int all=0;foreach(int c in ToolRules.Upgrades)all+=Expedition.UpgradePrice(new Worker{tool=i},c);
+                Assert.Less(all,(i<4?tools[i+1].price:ExosuitRules.Basic.price)*.3f,"Upgrades of tool "+i);
+                Assert.Less(ToolRules.Power(tools[i],1),i<4?tools[i+1].power:ExosuitRules.Basic.heatPower);
+            }
             Assert.AreEqual(45000,ExosuitRules.Basic.price);Assert.AreEqual(110000,ExosuitRules.Advanced.price);
             // Finishing a small zone near the base pays half of what its ice pays; a big one keeps the old tenth, plus the cap.
             Assert.AreEqual(290,MapZones.Bonus(72));Assert.AreEqual(41500,MapZones.Bonus(50000),500);
