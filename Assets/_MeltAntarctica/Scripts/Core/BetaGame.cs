@@ -409,10 +409,10 @@ namespace MeltAntarctica
                     if(Button(420,325,500,Text("Configurações","Settings")))panel="settings";
                     if(Button(420,375,500,Text("Voltar ao menu principal","Return to main menu"))) {StopGame();panel="main";}
                 }
-                if(panel=="shop"||panel=="collection"||panel=="report")DrawTerminals();
+                if(panel=="shop"||panel=="collection"||panel=="report"){DrawTerminals();DrawTutorialButton(me);}
                 if(panel=="settings")DrawSettings();
                 if(panel=="newgame")DrawNewGame();
-                if(panel=="oldgames")DrawOldGames();
+                if(panel=="oldgames")DrawOldGames();if(panel=="deletegame")DrawDeleteGame();
                 if(panel=="exosuits")DrawExosuitShop();
                 if(panel=="automation"||panel=="autoshop")DrawAutomationPanel();
                 if(panel=="credits") {Label(420,145,650,"MELT ANTARCTICA",heading);Label(420,220,690,Text("Mundo, modelos, materiais e áudio originais gerados proceduralmente.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. Um mistério glacial. Um orçamento ridículo.\nUma equipe com secadores.\n\nEsta aventura é ficção, sem pretensão científica.","Original procedural world, models, materials and audio.\n\nUnity · Universal Render Pipeline · Input System\n\n2087. A glacial mystery. A ridiculous budget.\nOne team with hair dryers.\n\nThis adventure is fiction, not climate science."));}
@@ -496,7 +496,7 @@ namespace MeltAntarctica
             settings.english=GUI.Toggle(new Rect(420,205,280,28),settings.english,"English / Português brasileiro");
             Slider(240,Text("Sensibilidade","Sensitivity"),ref settings.sensitivity,.03f,.35f);Slider(280,"FOV",ref settings.fov,60,105);
             Slider(320,Text("Volume geral","Master volume"),ref settings.master,0,1);Slider(360,Text("Efeitos","Effects"),ref settings.effects,0,1);Slider(400,Text("Ambiente","Ambient"),ref settings.ambient,0,1);
-            bool tips=GUI.Toggle(new Rect(420,530,600,24),settings.tutorial!=Tutorial.Finished,Text("Dicas do começo (até a primeira compra)","First steps tips (until the first purchase)"));if(tips!=(settings.tutorial!=Tutorial.Finished))settings.tutorial=tips?Tutorial.On:Tutorial.Finished;
+            bool tips=GUI.Toggle(new Rect(420,530,600,24),settings.tutorial!=Tutorial.Off,Text("Tutorial em cada partida nova","Tutorial in every new expedition"));if(tips!=(settings.tutorial!=Tutorial.Off))settings.tutorial=tips?Tutorial.On:Tutorial.Off;
             if(Button(420,450,330,Text("Qualidade: ","Quality: ")+new[]{"Low","Medium","High","Ultra"}[settings.quality]))settings.quality=(settings.quality+1)%4;
             if(Button(770,450,330,Text("Limite de FPS: ","FPS limit: ")+(settings.fps<=0?Text("sem limite","unlimited"):settings.fps.ToString())))settings.fps=settings.fps<=0?30:settings.fps==30?60:settings.fps==60?120:settings.fps==120?144:settings.fps==144?240:0;
             settings.minimapFixed=GUI.Toggle(new Rect(740,205,400,28),settings.minimapFixed,Text("Minimapa fixo (norte sempre em cima)","Fixed minimap (north always up)"));

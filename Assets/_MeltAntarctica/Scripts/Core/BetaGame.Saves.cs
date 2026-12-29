@@ -9,7 +9,7 @@ namespace MeltAntarctica
     public sealed partial class BetaGame
     {
         static readonly NumberFormatInfo ptNumbers=new NumberFormatInfo{NumberGroupSeparator=".",NumberDecimalSeparator=","};
-        bool menuRead,menuHasSave,menuHasOld,newGameOnline;SaveInfo menuSave;List<SaveInfo> oldGames;Vector2 oldScroll;GUIStyle mainButton;
+        bool menuRead,menuHasSave,menuHasOld,newGameOnline;SaveInfo menuSave;List<SaveInfo> oldGames;string deletePath,deleteText,deleteBack;Vector2 oldScroll;GUIStyle mainButton,smallButton;
         void WriteSettings(){Directory.CreateDirectory(Path.GetDirectoryName(settingsPath));File.WriteAllText(settingsPath,JsonUtility.ToJson(settings));}
         void ReadMenu()
         {
@@ -33,7 +33,8 @@ namespace MeltAntarctica
             ReadMenu();float y=menuHasSave?330:360,narrow=menuHasOld?180:370;
             if(menuHasSave){
                 string detail=menuSave==null?Text("Partida salva","Saved expedition"):Describe(menuSave);
-                if(MainButton(70,y,370,64,"<b>"+Text("Continuar","Continue")+"</b>\n<size=15>"+detail+"</size>"))StartGame(false,true);y+=72;
+                if(MainButton(70,y,276,64,"<b>"+Text("Continuar","Continue")+"</b>\n<size=15>"+detail+"</size>"))StartGame(false,true);
+                if(SmallButton(354,y,86,64,Text("Excluir","Delete")))AskDelete(savePath,detail,"main");y+=72;
                 if(Button(70,y,narrow,Text("Nova expedição","New expedition")))NewGame(false);
             }else if(MainButton(70,y,narrow,39,Text(menuHasOld?"Nova expedição":"Iniciar expedição solo",menuHasOld?"New expedition":"Start solo expedition")))NewGame(false);
             if(menuHasOld&&Button(260,y,180,Text("Partidas antigas","Old expeditions"))){oldGames=null;oldScroll=default;panel="oldgames";}
@@ -67,12 +68,35 @@ namespace MeltAntarctica
             if(oldGames==null)oldGames=SaveArchive.List(savePath);
             Label(420,135,650,Text("PARTIDAS ANTIGAS","OLD EXPEDITIONS"),heading);
             Label(420,185,720,oldGames.Count==0?Text("Nenhuma partida guardada pôde ser lida.","No kept expedition could be read."):Text("A partida recuperada vai para o botão Continuar. A atual fica guardada aqui no lugar dela.","The expedition you bring back goes to the Continue button. The current one is kept here in its place."));
-            oldScroll=GUI.BeginScrollView(new Rect(420,250,770,370),oldScroll,new Rect(0,0,745,oldGames.Count*52));SaveInfo chosen=null;
+            oldScroll=GUI.BeginScrollView(new Rect(420,250,770,370),oldScroll,new Rect(0,0,745,oldGames.Count*52));SaveInfo chosen=null,doomed=null;
             for(int i=0;i<oldGames.Count;i++){
-                var game=oldGames[i];Label(0,i*52+8,560,game.played.ToString(settings.english?"yyyy-MM-dd HH:mm":"dd/MM/yyyy HH:mm",CultureInfo.InvariantCulture)+"   ·   "+Describe(game));
-                if(Button(575,i*52,165,Text("Recuperar","Bring back")))chosen=game;
+                var game=oldGames[i];Label(0,i*52+8,475,When(game)+"   ·   "+Describe(game));
+                if(Button(490,i*52,140,Text("Recuperar","Bring back")))chosen=game;
+                if(SmallButton(640,i*52,100,39,Text("Excluir","Delete")))doomed=game;
             }
-            GUI.EndScrollView();if(chosen!=null)RestoreGame(chosen);
+            GUI.EndScrollView();if(chosen!=null)RestoreGame(chosen);else if(doomed!=null)AskDelete(doomed.path,When(doomed)+"   ·   "+Describe(doomed),"oldgames");
+        }
+        string When(SaveInfo game)=>game.played.ToString(settings.english?"yyyy-MM-dd HH:mm":"dd/MM/yyyy HH:mm",CultureInfo.InvariantCulture);
+        bool SmallButton(float x,float y,float w,float h,string text)
+        {
+            if(smallButton==null)smallButton=new GUIStyle(button){fontSize=15,alignment=TextAnchor.MiddleCenter,padding=new RectOffset(4,4,4,4)};
+            bool pressed=GUI.Button(new Rect(x,y,w,h),text,smallButton)&&!exoSpectator;if(pressed)PlayClick();return pressed;
+        }
+        void AskDelete(string path,string text,string back){deletePath=path;deleteText=text;deleteBack=back;panel="deletegame";}
+        void DrawDeleteGame()
+        {
+            Label(420,135,650,Text("EXCLUIR ESTA PARTIDA?","DELETE THIS EXPEDITION?"),heading);
+            Label(420,205,720,deletePath==savePath?Text("É a partida do botão Continuar:","It is the one under the Continue button:"):Text("É uma partida guardada:","It is a kept expedition:"));
+            Label(420,235,720,deleteText,heading);
+            Label(420,295,720,Text("Ela será apagada de vez. Não dá para recuperar depois.","It will be erased for good. It cannot be brought back later."));
+            if(MainButton(420,390,500,44,Text("Voltar e manter a partida","Go back and keep it")))panel=deleteBack;
+            if(Button(420,446,500,Text("Excluir para sempre","Delete forever")))DeleteGame();
+        }
+        void DeleteGame()
+        {
+            try{SaveArchive.Delete(savePath,deletePath);Notify(Text("Partida excluída.","Expedition deleted."));}
+            catch(Exception e){Debug.LogException(e);Notify(Text("Não deu para excluir. ","Could not delete it. ")+e.Message);}
+            menuRead=false;oldGames=null;ReadMenu();panel=deleteBack=="oldgames"&&menuHasOld?"oldgames":"main";
         }
         void RestoreGame(SaveInfo chosen)
         {

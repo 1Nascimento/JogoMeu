@@ -21,12 +21,13 @@ Montar a linha agora são quatro peças: usina de energia, quebrador, usina de �
 - Quebradores não ficam mais parados um de frente para o outro, na fila de descarga, tentando sair da recarga, insistindo em gelo sem caminho ou diante de uma saliência estreita. Antes a linha podia parar de render depois de meia hora.
 - Saves antigos: usina e quebrador avançados viram a máquina normal já melhorada; divisor, reservatório e cano são reembolsados com a água e o gelo que tinham dentro.
 
-## Partida salva protegida e dicas do começo
+## Partida salva protegida e tutorial
 
 - Com partida salva, o menu destaca **Continuar**, com o dinheiro e a % derretida. "Nova expedição" e "Criar sala LAN / IP" perguntam antes de trocar de partida.
 - Ao começar outra, a anterior é copiada para a pasta `old-expeditions`, ao lado do save, e volta pelo menu em **Partidas antigas**. Se a cópia falhar, a partida nova não começa. Ao recuperar uma, a atual fica guardada no lugar dela.
+- **Excluir** apaga de vez a partida de "Continuar" ou uma das antigas. Pergunta antes, porque não tem volta.
 - Um save que não abre não vira mais partida nova por cima dele. Uma sala que não abre (porta em uso) também não grava mais por cima do save.
-- Dicas do começo: três objetivos pequenos no canto, um de cada vez, com uma luz no lugar certo: derreter gelo, enviar o relatório e comprar a primeira melhoria. Somem na primeira compra e não voltam. Aparecem em partida nova e também em "Continuar", se nada foi comprado ainda. Dá para ligar e desligar em Configurações.
+- Tutorial em toda partida nova, um passo de cada vez, sem travar o jogo: andar e olhar, derreter a neve marcada com um círculo, recarregar, ler o mapa, juntar o valor, enviar o relatório e comprar a primeira melhoria. Cada passo avança quando a pessoa faz a ação e destaca na tela o que explica. Segurar **T** pula; a primeira compra encerra. "Continuar" retoma do mesmo passo. Dá para desligar em Configurações.
 - Testes e execuções automáticas usam uma pasta de save própria e não tocam na partida de quem joga.
 
 ## Relatórios perto da porta e valores das melhorias

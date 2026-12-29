@@ -18,7 +18,7 @@ namespace MeltAntarctica
         public bool heating, reload;
         public int exosuits,exosuit,exoMode;public float exoEnergy=100;public bool exoBoost;
         public double cleanedArea,reportedArea,lastReportArea,meltedVolume,reportedVolume,lastReportVolume;
-        public int pendingBonus,reportsSent,lastPayment;
+        public int pendingBonus,reportsSent,lastPayment,tutorial; // tutorial: see Tutorial.Basics
         public int ReportValue=>Math.Max(0,(int)Math.Floor(cleanedArea*CentralLayout.PayPerSquareMeter)-(int)Math.Floor(reportedArea*CentralLayout.PayPerSquareMeter))+Math.Max(0,(int)Math.Floor(meltedVolume*CentralLayout.PayPerCubicMeter)-(int)Math.Floor(reportedVolume*CentralLayout.PayPerCubicMeter))+pendingBonus+cargo;
         public int Level(int category) => Level(tool,category);
         public int Level(int ofTool,int category) => upgrades[ofTool*6+category];

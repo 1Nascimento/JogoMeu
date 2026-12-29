@@ -1,5 +1,5 @@
 {
   "name": "MeltAntarctica.PlayModeTests",
-  "references": ["MeltAntarctica.Runtime"],
+  "references": ["MeltAntarctica.Runtime","Unity.InputSystem"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

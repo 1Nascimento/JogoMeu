@@ -34,6 +34,10 @@ namespace MeltAntarctica.Tests
             Assert.AreEqual(before,File.ReadAllText(save));Assert.AreEqual(500,SaveStore.Read(save).players[0].money);
             var left=SaveArchive.List(save);Assert.AreEqual(1,left.Count);Assert.AreEqual(9,left[0].money);
         }
+        [Test]public void DeleteRefusesFilesOutsideTheArchive()
+        {
+            Write(1);string other=Path.Combine(folder,"settings-v1.json");File.WriteAllText(other,"{}");Assert.Throws<InvalidOperationException>(()=>SaveArchive.Delete(save,other));Assert.IsTrue(File.Exists(other));Assert.IsTrue(File.Exists(save));
+        }
         [Test]public void CopiesInTheSameSecondDoNotReplaceEachOther()
         {
             Write(1);for(int i=0;i<3;i++)SaveArchive.Store(save);Assert.AreEqual(3,SaveArchive.List(save).Count);
@@ -49,25 +53,34 @@ namespace MeltAntarctica.Tests
     {
         [Test]public void EachStepFollowsWhatThePlayerDid()
         {
-            var g=new Expedition();var w=g.AddPlayer(0);TutorialStep Step()=>Tutorial.Step(g.state,w);int goal=Tutorial.Goal(w);
-            Assert.AreEqual(TutorialStep.Melt,Step());w.meltedVolume=(goal-1)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Melt,Step());
+            var g=new Expedition();var w=g.AddPlayer(0);TutorialStep Step()=>Tutorial.Step(g.state,w,Tutorial.Basics);int goal=Tutorial.Goal(w);
+            Assert.AreEqual(TutorialStep.Earn,Step());w.meltedVolume=(goal-1)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Earn,Step());
             w.meltedVolume=(goal+.5)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Report,Step());
             w.position=CentralLayout.Position(CentralStation.Reports);Assert.IsTrue(g.Apply(0,new Command{kind="report"}));Assert.AreEqual(TutorialStep.Buy,Step());
             w.position=CentralLayout.Position(CentralStation.Shop);Assert.IsTrue(g.Apply(0,new Command{kind="upgrade",value=0}));Assert.AreEqual(TutorialStep.Done,Step());
         }
+        [Test]public void BasicsComeFirstAndSkippingEndsEverything()
+        {
+            var g=new Expedition();var w=g.AddPlayer(0);for(int i=0;i<Tutorial.Basics;i++)Assert.AreEqual((TutorialStep)i,Tutorial.Step(g.state,w,i));
+            Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w,Tutorial.Skipped));w.upgrades[2]=1;Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w,0));
+        }
+        [Test]public void OlderExpeditionsAlreadyKnowTheBasicsOnceTheyMelted()
+        {
+            var w=new Worker();Assert.AreEqual(0,Tutorial.Resume(w));w.meltedVolume=2;Assert.AreEqual(Tutorial.Basics,Tutorial.Resume(w));w.tutorial=2;Assert.AreEqual(2,Tutorial.Resume(w));w.tutorial=Tutorial.Skipped;Assert.AreEqual(Tutorial.Skipped,Tutorial.Resume(w));
+        }
         [Test]public void AnEarlyReportKeepsAskingOnlyForWhatIsMissing()
         {
-            var g=new Expedition();var w=g.AddPlayer(0);int goal=Tutorial.Goal(w);w.money=goal/2;w.reportsSent=1;Assert.AreEqual(TutorialStep.Melt,Tutorial.Step(g.state,w));
-            w.meltedVolume=(goal-w.money+.5)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Report,Tutorial.Step(g.state,w));
+            var g=new Expedition();var w=g.AddPlayer(0);int goal=Tutorial.Goal(w);w.money=goal/2;w.reportsSent=1;Assert.AreEqual(TutorialStep.Earn,Tutorial.Step(g.state,w,Tutorial.Basics));
+            w.meltedVolume=(goal-w.money+.5)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Report,Tutorial.Step(g.state,w,Tutorial.Basics));
         }
         [Test]public void FreeMoneyStillWalksThroughTheSteps()
         {
-            var g=new Expedition();var w=g.AddPlayer(0);g.InfiniteMoney=true;w.money=1000000;Assert.AreEqual(TutorialStep.Melt,Tutorial.Step(g.state,w));
-            w.meltedVolume=(Tutorial.Goal(w)+.5)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Report,Tutorial.Step(g.state,w));w.reportsSent=1;Assert.AreEqual(TutorialStep.Buy,Tutorial.Step(g.state,w));
+            var g=new Expedition();var w=g.AddPlayer(0);g.InfiniteMoney=true;w.money=1000000;Assert.AreEqual(TutorialStep.Earn,Tutorial.Step(g.state,w,Tutorial.Basics));
+            w.meltedVolume=(Tutorial.Goal(w)+.5)/CentralLayout.PayPerCubicMeter;Assert.AreEqual(TutorialStep.Report,Tutorial.Step(g.state,w,Tutorial.Basics));w.reportsSent=1;Assert.AreEqual(TutorialStep.Buy,Tutorial.Step(g.state,w,Tutorial.Basics));
         }
         [Test]public void AnyFirstPurchaseEndsIt()
         {
-            foreach(var buy in new Action<Worker>[]{w=>w.owned|=2,w=>w.exosuits=1,w=>w.upgrades[4]=1}){var g=new Expedition();var w=g.AddPlayer(0);buy(w);Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w));}
+            foreach(var buy in new Action<Worker>[]{w=>w.owned|=2,w=>w.exosuits=1,w=>w.upgrades[4]=1}){var g=new Expedition();var w=g.AddPlayer(0);buy(w);Assert.AreEqual(TutorialStep.Done,Tutorial.Step(g.state,w,Tutorial.Basics));}
         }
     }
 }

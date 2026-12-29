@@ -58,5 +58,12 @@ namespace MeltAntarctica
             if(File.Exists(save))File.Replace(partial,save,save+".bak");else File.Move(partial,save);
             File.Delete(archived);
         }
+        // For good, and only what the player chose. The backup of the current save goes too, or Continue would bring it back.
+        public static void Delete(string save,string path)
+        {
+            if(path==save||path==save+".bak"){File.Delete(save+".bak");File.Delete(save);return;}
+            if(Path.GetFullPath(Path.GetDirectoryName(path))!=Path.GetFullPath(FolderOf(save)))throw new InvalidOperationException("Not a kept expedition");
+            File.Delete(path);
+        }
     }
 }
