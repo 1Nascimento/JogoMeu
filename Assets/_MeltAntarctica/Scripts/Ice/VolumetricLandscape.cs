@@ -25,7 +25,7 @@ namespace MeltAntarctica
         readonly List<Vector3Int> heatChunks=new List<Vector3Int>();readonly List<VolumeSurfaceNets.Job> group=new List<VolumeSurfaceNets.Job>();readonly HashSet<Vector3Int> pending=new HashSet<Vector3Int>();
         public bool IsPending(Vector3Int chunk)=>pending.Contains(chunk);
         bool GroupDone(){foreach(var j in group)if(!j.done)return false;return true;}
-        public static int GroupRefreshes;public static long PrepareTicks;
+        public static int GroupRefreshes;public static long PrepareTicks;const int GroupLimit=40;int lastHeat=-1000;
         void FinishGroup(){GroupRefreshes++;foreach(var j in group){while(!j.done)System.Threading.Thread.Yield();}pending.Clear();
             // A failed build never leaves a chunk stuck on an old surface: it goes back to the dirty set and is rebuilt.
             applied.Clear();foreach(var j in group){try{var tile=ApplyMesh(j);if(tile!=null)applied.Add((tile,j.chunk));}catch(System.Exception e){Debug.LogException(e);volume.dirty.Add(j.chunk);}}group.Clear();
@@ -127,6 +127,7 @@ namespace MeltAntarctica
             if(state.volume!=volume&&group.Count>0){foreach(var j in group)while(!j.done)System.Threading.Thread.Yield();group.Clear();pending.Clear();}
             volume=state.volume;EmitPowder();if(unlocked!=state.secondRegion){unlocked=state.secondRegion;gateObject.SetActive(!unlocked);}
             foreach(var c in volume.dirty)if(queuedChunks.Add(c))rebuildQueue.Enqueue(c);
+            if(volume.heatSpots.Count>0)lastHeat=Time.frameCount;
             int budget=force?int.MaxValue:Mathf.Max(1,maxChunksPerFrame);long started=System.Diagnostics.Stopwatch.GetTimestamp();
             // The area being worked (every heated point: both exosuit palms, a flame, machines) and any small local
             // change are rebuilt on worker threads and swapped in together, normally on the next frame. The surface
@@ -143,7 +144,9 @@ namespace MeltAntarctica
                 volume.heatSpots.Clear();
                 // Other changes (a falling mass, sliding snow, edits from the host) join the same group, up to a
                 // budget, so neighbouring chunks of one change are always shown together.
-                if(pick.Count<40)foreach(var c in volume.dirty){if(pick.Count>=40)break;if(!pick.Contains(c))pick.Add(c);}
+                // Chunks under debris that just came to rest go first.
+                foreach(var c in priorityChunks){if(pick.Count>=GroupLimit)break;if(volume.dirty.Contains(c)&&!pick.Contains(c))pick.Add(c);}
+                if(pick.Count<GroupLimit)foreach(var c in volume.dirty){if(pick.Count>=GroupLimit)break;if(!pick.Contains(c))pick.Add(c);}
                 for(int i=0;i<pick.Count;i++){var c=pick[i];if(!ValidChunk(c)){volume.dirty.Remove(c);continue;}volume.dirty.Remove(c);queuedChunks.Remove(c);pending.Add(c);long p0=System.Diagnostics.Stopwatch.GetTimestamp();var job=PrepareChunk(c,false);PrepareTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-p0;group.Add(job);}
                 // The world is read for every chunk at once across the worker threads (it does not change meanwhile), then
                 // the surfaces are built in the background.
@@ -154,6 +157,10 @@ namespace MeltAntarctica
                     var batch=group.ToArray();System.Threading.Tasks.Task.Run(()=>System.Threading.Tasks.Parallel.For(0,batch.Length,i=>VolumeSurfaceNets.Compute(batch[i])));}
             }
             if(force)volume.heatSpots.Clear();
+            // While something is melting, every chunk is built in the background groups: building even one smooth chunk
+            // here on the main thread cost a visible hitch each frame. When nothing is heated (a mass falling on its
+            // own), the old budget also builds here, so the chunks it crosses do not wait behind the groups.
+            if(!force&&Time.frameCount-lastHeat<30){budget=0;priorityChunks.RemoveAll(c=>!volume.dirty.Contains(c));}
             mSync.Begin();for(int i=0;i<priorityChunks.Count&&budget>0;){var c=priorityChunks[i];if(pending.Contains(c)){i++;continue;}if(!volume.dirty.Remove(c)){priorityChunks.RemoveAt(i);continue;}queuedChunks.Remove(c);Rebuild(c);budget--;priorityChunks.RemoveAt(i);if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds){budget=0;break;}}
             while(rebuildQueue.Count>0&&budget>0){var c=rebuildQueue.Dequeue();queuedChunks.Remove(c);if(pending.Contains(c))continue;if(!volume.dirty.Remove(c))continue;Rebuild(c);budget--;if(!force&&(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000.0/System.Diagnostics.Stopwatch.Frequency>=meshBudgetMilliseconds)break;}
             mSync.End();mBodies.Begin();var alive=aliveScratch;alive.Clear();var empty=emptyScratch;empty.Clear();
@@ -173,7 +180,7 @@ namespace MeltAntarctica
                     var r=b.go.GetComponent<MeshRenderer>();var lo=r.bounds.min-Vector3.one*1.5f;var hi=r.bounds.max+Vector3.one*1.5f;int a=VolumeWorld.At(Vector3.Max(lo,new Vector3(IceLandscape.MinX,0,IceLandscape.Front))),z=VolumeWorld.At(Vector3.Min(hi,new Vector3(IceLandscape.MinX+VolumeWorld.NX-.01f,VolumeWorld.NY-.01f,IceLandscape.Front+VolumeWorld.NZ-.01f)));
                     if(a>=0&&z>=0){var p=VolumeWorld.Grid(a);var q=VolumeWorld.Grid(z);for(int cz=p.z/8;cz<=q.z/8;cz++)for(int cy=p.y/8;cy<=q.y/8;cy++)for(int cx=p.x/8;cx<=q.x/8;cx++){var c=new Vector3Int(cx,cy,cz);if(!volume.dirty.Contains(c))continue;l.chunks.Add(c);if(!priorityChunks.Contains(c))priorityChunks.Add(c);}}
                     lingering.Add(l);}}settled.Clear();
-            for(int i=lingering.Count-1;i>=0;i--){var l=lingering[i];l.chunks.RemoveWhere(c=>!volume.dirty.Contains(c));if(l.chunks.Count>0&&Time.time-l.since<3&&!force)continue;Destroy(l.body.go);if(l.body.mesh!=null)Destroy(l.body.mesh);lingering.RemoveAt(i);}
+            for(int i=lingering.Count-1;i>=0;i--){var l=lingering[i];l.chunks.RemoveWhere(c=>!volume.dirty.Contains(c)&&!pending.Contains(c));if(l.chunks.Count>0&&Time.time-l.since<3&&!force)continue;Destroy(l.body.go);if(l.body.mesh!=null)Destroy(l.body.mesh);lingering.RemoveAt(i);}
             var gone=goneScratch;gone.Clear();foreach(var pair in bodies)if(!alive.Contains(pair.Key)){Destroy(pair.Value.go);if(pair.Value.mesh!=null)Destroy(pair.Value.mesh);gone.Add(pair.Key);}foreach(int id in gone)bodies.Remove(id);mBodies.End();
         }
         void RememberLocalCollisions(Body body,FrozenFragment fragment)
