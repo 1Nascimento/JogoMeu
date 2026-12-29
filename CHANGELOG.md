@@ -1,5 +1,15 @@
 # Histórico
 
+## O quebrador quebra tudo o que alcança
+
+- Ele não fica mais preso na vala que ele mesmo cava em gelo baixo, dizendo que está sem acesso. Agora quebra primeiro tudo o que alcança de onde está e, se ficar cercado, abre uma saída.
+- Gelo vem primeiro. Quando não há mais gelo ao alcance, ele remove a neve também, em vez de parar.
+- Gelo raso também: a borda baixa em volta do pátio sai até o chão.
+- Área marcada atrás do gelo: ele abre, da usina de energia até lá, uma passagem da largura dele.
+- Se o gelo travar as rodas, ele quebra o que está no caminho. Sem nada ao alcance, volta para perto da usina e tenta de novo.
+- Longe da base ele anda só por chão limpo, para não ficar sem volta com a caçamba cheia.
+- Quando não há mesmo o que fazer, a mensagem diz para mudar o quebrador de lugar ou marcar outra área.
+
 ## Três melhorias por equipamento, compradas uma vez
 
 - Cada equipamento de derreter tem só **potência**, **bateria** e **raio**. Cada uma é comprada uma única vez e a diferença é grande: o dobro de potência, o dobro de bateria e 50% a mais de raio.

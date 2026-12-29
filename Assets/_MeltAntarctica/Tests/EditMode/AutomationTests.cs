@@ -131,6 +131,37 @@ namespace MeltAntarctica.Tests
             Assert.IsTrue(cleared,"Snow cover was not removed: "+chain.breaker.message);Assert.IsTrue(collected,"Buried ice was not collected: "+chain.breaker.message);
             Assert.AreEqual(g.state.automation.extractedIce,chain.breaker.cargo+chain.plant.stock+g.state.automation.processedIce+LotIce(g),.0005,"Only ice enters the cargo chain");
         }
+        // A low sheet of ice, the edge of any yard: too high to climb, too low to have a wall to work from.
+        static MachineState BreakerBeside(Expedition g,int depth,FrozenMass mass,int x0=92,int x1=100,int z0=104)
+        {
+            for(int z=z0;z<z0+depth;z++)for(int x=x0;x<=x1;x++)g.state.volume.Set(VolumeWorld.Id(x,0,z),mass,false);
+            var c=Chain(g);c.plant.energy=8;c.plant.stock=0;c.breaker.battery=g.state.automation.rules.specs[(int)MachineKind.Breaker].battery;
+            Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=c.breaker.id,position=new Vector3(0,1,29),radius=8}));var flat=g.Automation.navigation.ground;
+            g.Automation.navigation.ground=(Vector3 p,out Vector3 floor,out bool firm)=>{bool ok=flat(p,out floor,out firm);floor.y=Mathf.Max(floor.y,g.state.volume.SurfaceHeight(p.x,p.z));return ok;};return c.breaker;
+        }
+        static float Left(Expedition g,int x0,int x1,int z0,int z1){float t=0;for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++){int id=VolumeWorld.Id(x,0,z);if(g.state.volume.NodeDensity(id)>=.5f)t+=g.state.volume.Get(id).Total;}return t;}
+        [TestCase(.8f)][TestCase(.65f)][TestCase(.52f)] public void BreakerClearsALowSheetWithoutTrappingItself(float height)
+        {
+            var g=Fixture();var r=BreakerBeside(g,7,new FrozenMass(height,0));Assert.Greater(Left(g,92,100,104,110),25);
+            for(int i=0;i<9000&&Left(g,92,100,104,110)>0;i++){g.Tick(.1f);foreach(var m in g.state.automation.machines)if(m.IsPlant)m.stock=Math.Min(m.stock,2);}
+            Assert.AreEqual(0,Left(g,92,100,104,110),.001f,r.message+" at "+r.position);Assert.Greater(g.state.automation.extractedIce,20);
+        }
+        [Test] public void BreakerClearsSnowWhenThereIsNoIce()
+        {
+            var g=Fixture();var r=BreakerBeside(g,4,new FrozenMass(0,.9f));
+            for(int i=0;i<6000&&Left(g,92,100,104,107)>0;i++)g.Tick(.1f);
+            Assert.AreEqual(0,Left(g,92,100,104,107),.001f,r.message+" at "+r.position);Assert.AreEqual(0,g.state.automation.extractedIce);Assert.AreEqual(0,r.cargo);
+        }
+        [Test] public void BreakerOpensAWayToAnAreaMarkedInsideTheIce()
+        {
+            var g=Fixture();var r=BreakerBeside(g,17,new FrozenMass(1,0),84,108);
+            for(int z=104;z<=120;z++)for(int x=84;x<=108;x++)for(int y=1;y<4;y++)g.state.volume.Set(VolumeWorld.Id(x,y,z),new FrozenMass(1,0),false);
+            // A route still being computed when the area is marked must not leave the breaker waiting for it forever.
+            var nav=g.Automation.navigation;nav.incremental=true;for(int i=1;i<9;i++)nav.Find(r.position,r.position+Vector3.back*i*3,.5f,r.id);Assert.IsTrue(nav.Deferred);nav.incremental=false;
+            Assert.IsTrue(g.Apply(0,new Command{kind="auto/area",value=r.id,position=new Vector3(0,1,38),radius=3}));
+            for(int i=0;i<1200&&g.state.automation.extractedIce<=0;i++)g.Tick(.1f);
+            Assert.Greater(g.state.automation.extractedIce,0,r.message+" at "+r.position);
+        }
         static double LotIce(Expedition g){double t=0;foreach(var lot in g.state.automation.lots)t+=lot.ice;return t;}
         [Test] public void BrokenAndPackedConveyorsPreserveTransitCargo()
         {

@@ -239,14 +239,20 @@ namespace MeltAntarctica
         }
         public FrozenMass Extract(Vector3 origin,Vector3 direction,float range,float effort,float capacity,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,bool snowOnly=false,Func<Vector3,bool> workMask=null)
         {
-            if(capacity<=.000001f||!Trace(origin,direction,range,out var hit,out var fragment,false))return default;
-            if(obstacle!=null&&obstacle(origin,direction,range)<Vector3.Distance(origin,hit)-.08f)return default;
-            Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return default;var p=Grid(center);int best=-1;float distance=float.MaxValue;
+            if(capacity<=.000001f)return default;int cell=ExtractTarget(origin,direction,range,regionTwo,out var fragment,obstacle,snowOnly,workMask);
+            return cell<0?default:ExtractCell(cell,effort,capacity,fragment,snowOnly);
+        }
+        // The cell Extract would break from here, or -1. Lets a robot check a spot before choosing it.
+        public int ExtractTarget(Vector3 origin,Vector3 direction,float range,bool regionTwo,out FrozenFragment fragment,Func<Vector3,Vector3,float,float> obstacle=null,bool snowOnly=false,Func<Vector3,bool> workMask=null)
+        {
+            if(!Trace(origin,direction,range,out var hit,out fragment,false))return -1;
+            if(obstacle!=null&&obstacle(origin,direction,range)<Vector3.Distance(origin,hit)-.08f)return -1;
+            Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return -1;var p=Grid(center);int best=-1;float distance=float.MaxValue;
             for(int z=Mathf.Max(0,p.z-1);z<=Mathf.Min(NZ-1,p.z+1);z++)for(int y=Mathf.Max(0,p.y-1);y<=Mathf.Min(NY-1,p.y+1);y++)for(int x=Mathf.Max(0,p.x-1);x<=Mathf.Min(NX-1,p.x+1);x++){
                 int id=Id(x,y,z);if(!regionTwo&&(Region(id)==1||Mathf.Abs(Center(id).z-IceLandscape.Border)<7))continue;var m=fragment==null?Get(id):fragment.Get(id);if(m.Total<=0||snowOnly&&m.snow<=.000001f)continue;
                 Vector3 target=fragment==null?Center(id):fragment.ToWorld(Center(id));if(workMask!=null&&!workMask(target))continue;float d=Vector3.Distance(target,hit);if(d>1.15f||Vector3.Distance(origin,target)>range+.6f||d>=distance||!VisibleCell(origin,target,id,fragment))continue;
                 if(obstacle!=null&&obstacle(origin,(target-origin).normalized,Vector3.Distance(origin,target))<Vector3.Distance(origin,target)-.7f)continue;best=id;distance=d;
-            }return best<0?default:ExtractCell(best,effort,capacity,fragment,snowOnly);
+            }return best;
         }
         readonly List<KeyValuePair<int,float>> heatCandidates=new List<KeyValuePair<int,float>>();
         bool VisibleCell(Vector3 origin,Vector3 target,int targetCell,FrozenFragment targetFragment)
