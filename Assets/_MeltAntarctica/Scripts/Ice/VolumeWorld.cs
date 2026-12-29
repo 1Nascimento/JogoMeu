@@ -69,6 +69,16 @@ namespace MeltAntarctica
         // Loose deposits and fragments: any mass stays visible so thin layers can be seen and hit.
         public static float Density(FrozenMass m)=>m.Total<=.000001f?0:.5f+.5f*Mathf.Pow(Mathf.Clamp01(m.Total),1f/3);
         public float NodeDensity(int id)=>id<0||id>=Count?0:NodeDensity(id,Get(id));
+        // A cell's density depends only on its own mass (and the fixed landscape), so beams and the heat brush,
+        // which read the same cells over and over, keep it per 8x8x8 chunk until the cell changes. Same values.
+        readonly Dictionary<int,float[]> densityCache=new Dictionary<int,float[]>();
+        static int DensityChunk(int id,out int local){int y=id/(NX*NZ),r=id%(NX*NZ),z=r/NX,x=r%NX;local=((y&7)*8+(z&7))*8+(x&7);return ((y>>3)*((NZ+7)/8)+(z>>3))*((NX+7)/8)+(x>>3);}
+        float CachedDensity(int id)
+        {
+            if(id<0||id>=Count)return 0;int chunk=DensityChunk(id,out int local);
+            if(!densityCache.TryGetValue(chunk,out var values)){values=new float[512];for(int i=0;i<512;i++)values[i]=float.NaN;densityCache[chunk]=values;}
+            float d=values[local];if(float.IsNaN(d))values[local]=d=NodeDensity(id,Get(id));return d;
+        }
         public float NodeDensity(int id,FrozenMass mass)
         {
             if(id<0||id>=Count)return 0;if(emptyFixture)return Density(mass);var g=Grid(id);int column=g.z*NX+g.x;float phi=Mathf.Clamp01(.5f+(tops[column]-(g.y+.5f))/16f);var initial=Initial(id);
@@ -121,7 +131,7 @@ namespace MeltAntarctica
         }
         public void Set(int id,FrozenMass value,bool structural=true)
         {
-            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;Mark(id);ZoneChanged(id,value.Total-before.Total);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
+            if(id<0||id>=Count)return;var before=Get(id);edits[id]=value;edited[id]=true;revision++;bricks[BrickOf(id)]=0;if(densityCache.TryGetValue(DensityChunk(id,out int cachedCell),out var cachedValues))cachedValues[cachedCell]=float.NaN;Mark(id);ZoneChanged(id,value.Total-before.Total);SnowChanged(id,before,value);if(value.Total>0&&id/(NX*NZ)>highestEdit)highestEdit=id/(NX*NZ);
             if(structural&&((before.ice>0&&value.ice==0)||(before.Total>0&&value.Total==0)||(value.ice>0&&NodeDensity(id,before)>=.5f&&NodeDensity(id,value)<.5f))){foreach(int n in Neighbors(id))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);if(before.ice>LoadBearingIce)QueueStructure(id);}
         }
         public event Action<int> Changed;
@@ -170,8 +180,8 @@ namespace MeltAntarctica
         {
             // Beams, the drone and the ground probe read the cells, not the smoothed field the mesh draws: that field
             // thins a film on the rock below the surface threshold, and snow nothing can hit stays on the map forever.
-            bool isStatic=get==null;get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
-            float Sample(int i,int j,int k)=>Valid(i,j,k)?(isStatic?NodeDensity(Id(i,j,k)):Density(get(Id(i,j,k)))):0;
+            bool isStatic=get==null;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z,total=0;
+            float Sample(int i,int j,int k)=>Valid(i,j,k)?(isStatic?CachedDensity(Id(i,j,k)):Density(get(Id(i,j,k)))):0;
             float Row(int j,int k)=>Cubic(Sample(x-1,j,k),Sample(x,j,k),Sample(x+1,j,k),Sample(x+2,j,k),tx);
             float Slice(int k)=>Cubic(Row(y-1,k),Row(y,k),Row(y+1,k),Row(y+2,k),ty);
             total=Cubic(Slice(z-1),Slice(z),Slice(z+1),Slice(z+2),tz);return total;
@@ -192,9 +202,27 @@ namespace MeltAntarctica
             for(int k=z-1;k<=z+2;k++)for(int j=Mathf.Max(0,y-1);j<=y+2;j++)for(int i=x-1;i<=x+2;i++)if(Valid(i,j,k)&&edited[Id(i,j,k)])return true;
             return false;
         }
+        // Beams cross a lot of air on the way to the ice. A 2x2x2 brick whose cells all have a density below the
+        // surface threshold can only give a sampled density below it (the interpolation never leaves the range of
+        // its inputs), so a sample whose whole neighbourhood lies in such bricks is a miss without reading 64 cells.
+        // The answer is the same as reading them; it is only cheaper. Bricks are re-checked after any edit inside.
+        const int BX=(NX+1)/2,BY=(NY+1)/2,BZ=(NZ+1)/2;readonly byte[] bricks=new byte[BX*BY*BZ];
+        static int BrickOf(int id){int y=id/(NX*NZ),r=id%(NX*NZ);return ((y>>1)*BZ+((r/NX)>>1))*BX+((r%NX)>>1);}
+        bool BrickClear(int bx,int by,int bz)
+        {
+            if(bx<0||by<0||bz<0||bx>=BX||by>=BY||bz>=BZ)return true;int b=(by*BZ+bz)*BX+bx;byte state=bricks[b];
+            if(state==0){state=1;for(int y=by*2;y<Mathf.Min(NY,by*2+2)&&state==1;y++)for(int z=bz*2;z<Mathf.Min(NZ,bz*2+2)&&state==1;z++)for(int x=bx*2;x<Mathf.Min(NX,bx*2+2);x++)if(CachedDensity(Id(x,y,z))>=.5f){state=2;break;}bricks[b]=state;}
+            return state==1;
+        }
+        bool SurelyAir(Vector3 p)
+        {
+            int x=Mathf.FloorToInt(p.x-IceLandscape.MinX-.5f),y=Mathf.FloorToInt(p.y-.5f),z=Mathf.FloorToInt(p.z-IceLandscape.Front-.5f);
+            int x0=(x-1)>>1,x1=(x+2)>>1,y0=(y-1)>>1,y1=(y+2)>>1,z0=(z-1)>>1,z1=(z+2)>>1;
+            for(int k=z0;k<=z1;k++)for(int j=y0;j<=y1;j++)for(int i=x0;i<=x1;i++)if(!BrickClear(i,j,k))return false;return true;
+        }
         public bool Trace(Vector3 origin,Vector3 dir,float range,out Vector3 hit,out FrozenFragment fragment,bool drawn=true)
         {
-            dir=dir.normalized;fragment=null;hit=default;for(float d=0;d<=range;d+=.18f){Vector3 p=origin+dir*d;FrozenFragment found=null;float density=BeamDensity(p,drawn);
+            dir=dir.normalized;fragment=null;hit=default;for(float d=0;d<=range;d+=.18f){Vector3 p=origin+dir*d;FrozenFragment found=null;float density=!drawn&&SurelyAir(p)?0:BeamDensity(p,drawn);
                 if(density<.5f)foreach(var f in fragments)if(f.Contains(p)&&SampleDensity(f.ToOriginal(p),f.Get)>=.5f){density=1;found=f;break;}
                 if(density<.5f)continue;float lo=Mathf.Max(0,d-.18f),hi=d;for(int n=0;n<6;n++){float mid=(lo+hi)*.5f;var q=origin+dir*mid;float s=found==null?BeamDensity(q,drawn):SampleDensity(found.ToOriginal(q),found.Get);if(s>=.5f)hi=mid;else lo=mid;}hit=origin+dir*hi;fragment=found;return true;
             }return false;
@@ -267,10 +295,18 @@ namespace MeltAntarctica
         public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,Func<Vector3,bool> workMask=null,bool drawn=true)
         {
             if(!Trace(origin,dir,range,out var hit,out var fragment,drawn))return 0;
-            if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
+            // Only what stands before the hit can block it, so the obstacle probe stops there (same answer, far fewer
+            // colliders crossed by a long beam).
+            if(obstacle!=null){float reached=Vector3.Distance(origin,hit);if(obstacle(origin,dir,Mathf.Min(range,reached))<reached-.08f)return 0;}
             Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+HeatSpread+.25f);
             var candidates=heatCandidates;candidates.Clear();float weights=0;
-            for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++)for(int x=Mathf.Max(0,p.x-r);x<=Mathf.Min(NX-1,p.x+r);x++){
+            // On the terrain, each row only visits the cells that can be within reach (one cell of margin); the
+            // exact distance test below still decides, in the same order, so the result is the same.
+            float limit=radius+HeatSpread+.5f;
+            for(int z=Mathf.Max(0,p.z-r);z<=Mathf.Min(NZ-1,p.z+r);z++)for(int y=Mathf.Max(0,p.y-r);y<=Mathf.Min(NY-1,p.y+r);y++){
+                int xs=Mathf.Max(0,p.x-r),xe=Mathf.Min(NX-1,p.x+r);
+                if(fragment==null){float dz=IceLandscape.Front+z+.5f-hit.z,dy=y+.5f-hit.y,rest=limit*limit-dy*dy-dz*dz;if(rest<0)continue;float half=Mathf.Sqrt(rest),cx=hit.x-IceLandscape.MinX-.5f;xs=Mathf.Max(xs,Mathf.FloorToInt(cx-half)-1);xe=Mathf.Min(xe,Mathf.CeilToInt(cx+half)+1);}
+                for(int x=xs;x<=xe;x++){
                 // Cheapest rejections first: outside the reach, then the locked region, then empty cells.
                 int id=Id(x,y,z);Vector3 point=fragment==null?Center(id):fragment.ToWorld(Center(id));float distance=Vector3.Distance(point,hit);float reach=radius+HeatSpread;if(distance>=reach+.5f)continue;
                 if(!regionTwo&&(z>=RegionStart||Mathf.Abs(IceLandscape.Front+z+.5f-IceLandscape.Border)<7))continue;var mass=fragment==null?Get(id):fragment.Get(id);if(mass.Total<=0)continue;
@@ -279,13 +315,13 @@ namespace MeltAntarctica
                 // whole sphere at once emptied the inside unseen and then whole parts vanished when it opened.
                 if(workMask!=null&&!workMask(point))continue;
                 int open=0;
-                if(fragment==null){if(y>0&&NodeDensity(id-NX*NZ)<.5f)open++;if(x>0&&NodeDensity(id-1)<.5f)open++;if(x<NX-1&&NodeDensity(id+1)<.5f)open++;if(z>0&&NodeDensity(id-NX)<.5f)open++;if(z<NZ-1&&NodeDensity(id+NX)<.5f)open++;if(y<NY-1&&NodeDensity(id+NX*NZ)<.5f)open++;}
+                if(fragment==null){if(y>0&&CachedDensity(id-NX*NZ)<.5f)open++;if(x>0&&CachedDensity(id-1)<.5f)open++;if(x<NX-1&&CachedDensity(id+1)<.5f)open++;if(z>0&&CachedDensity(id-NX)<.5f)open++;if(z<NZ-1&&CachedDensity(id+NX)<.5f)open++;if(y<NY-1&&CachedDensity(id+NX*NZ)<.5f)open++;}
                 else foreach(int n in Neighbors(id))if(fragment.Get(n).Total<=0)open++;if(open==0&&distance>.9f&&!(x==0||z==0||x==NX-1||z==NZ-1||y==NY-1))continue;
                 float weight=SurfaceBrushWeight(point-hit,reach)*(.6f+.4f*Mathf.Min(open,3)/3f);
                 // Faces turned towards the beam take more of it than faces seen edge-on.
                 float along=Vector3.Dot(point-hit,dir);weight*=Mathf.Clamp01(1-Mathf.Max(0,along-.35f)/1.4f);
                 if(weight<=0)continue;candidates.Add(new KeyValuePair<int,float>(id,weight));weights+=weight;
-            }
+            }}
             if(fragment==null&&heatSpots.Count<32)heatSpots.Add(new Vector4(hit.x,hit.y,hit.z,radius));
             // Cells used to be erased part way (ice cells at half, snow caps at about a quarter), so terrain melted
             // faster than the heat alone would melt it, and the tools, machines and pay were balanced on that pace.
@@ -404,7 +440,7 @@ namespace MeltAntarctica
         public float CellRemaining(int cell)=>initialByCell[cell]<=0?0:Mathf.Clamp01(1-(float)(removedByCell[cell]/initialByCell[cell]));
         public string Encode(){if(cacheRevision!=revision){cache=VolumeCodec.Encode(edits);cacheRevision=revision;}return cache??VolumeCodec.Encode(edits);}
         public void QueueSavedSupport(){foreach(var change in edits)if(change.Value.snow>MinSnow&&HangingSnow(change.Key))snowAwake.Add(change.Key);foreach(var change in edits)if(change.Value.Total==0&&Initial(change.Key).Total>0)foreach(int n in Neighbors(change.Key))if(Get(n).Total>0&&supportQueued.Add(n))supportSeeds.Enqueue(n);}
-        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key)){Mark(p.Key);ZoneChanged(p.Key,Initial(p.Key).Total-p.Value.Total);}foreach(var p in incoming){bool known=edits.TryGetValue(p.Key,out var old);if(known&&old.ice==p.Value.ice&&old.snow==p.Value.snow)continue;Mark(p.Key);if(p.Key>=0&&p.Key<Count)ZoneChanged(p.Key,p.Value.Total-(known?old:Initial(p.Key)).Total);}foreach(var p in edits)edited[p.Key]=false;edits.Clear();foreach(var p in incoming){edits[p.Key]=p.Value;if(p.Key>=0&&p.Key<Count)edited[p.Key]=true;}revision=incomingRevision;}
+        public void ApplyEdits(Dictionary<int,FrozenMass> incoming,int incomingRevision){foreach(var p in edits)if(!incoming.ContainsKey(p.Key)){Mark(p.Key);ZoneChanged(p.Key,Initial(p.Key).Total-p.Value.Total);}foreach(var p in incoming){bool known=edits.TryGetValue(p.Key,out var old);if(known&&old.ice==p.Value.ice&&old.snow==p.Value.snow)continue;Mark(p.Key);if(p.Key>=0&&p.Key<Count)ZoneChanged(p.Key,p.Value.Total-(known?old:Initial(p.Key)).Total);}foreach(var p in edits)edited[p.Key]=false;edits.Clear();foreach(var p in incoming){edits[p.Key]=p.Value;if(p.Key>=0&&p.Key<Count)edited[p.Key]=true;}revision=incomingRevision;System.Array.Clear(bricks,0,bricks.Length);densityCache.Clear();}
         public IEnumerable<Vector3Int> InitialChunks(){if(emptyFixture){foreach(var c in dirty)yield return c;yield break;}for(int z=0;z<NZ;z+=Chunk)for(int x=0;x<NX;x+=Chunk){float lo=100,hi=0;for(int dz=0;dz<=Chunk;dz++)for(int dx=0;dx<=Chunk;dx++){int gx=Mathf.Min(NX-1,x+dx),gz=Mathf.Min(NZ-1,z+dz);float h=tops[gz*NX+gx];lo=Mathf.Min(lo,h);hi=Mathf.Max(hi,h);}int bottom=x==0||z==0||x==NX-Chunk||z==NZ-Chunk?0:Mathf.Max(0,Mathf.FloorToInt(lo/Chunk)-1);for(int y=bottom;y<=Mathf.Min(NY/Chunk-1,Mathf.CeilToInt(hi/Chunk));y++)yield return new Vector3Int(x/Chunk,y,z/Chunk);}}
     }
 }
