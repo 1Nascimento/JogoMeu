@@ -5,7 +5,12 @@ namespace MeltAntarctica
 {
     public sealed partial class AutomationEngine
     {
-        bool FindGroundArea(MachineState m)
+        bool FindAnyArea(MachineState m)
+        {
+            var cache=Cache(m);if(cache.workChoices!=null&&cache.workSnow)return FindGroundArea(m,true);
+            return FindGroundArea(m,false)||!navigation.Deferred&&m.IsBreaker&&FindGroundArea(m,true);
+        }
+        bool FindGroundArea(MachineState m,bool snow)
         {
             // Search nearby material at wheel-accessible height, not the mountain tops.
             var candidates=new System.Collections.Generic.List<Vector3>();var volume=game.state.volume;
@@ -14,13 +19,13 @@ namespace MeltAntarctica
             for(int z=Mathf.Max(1,grid.z-span);z<=Mathf.Min(VolumeWorld.NZ-2,grid.z+span);z+=4)
             for(int x=Mathf.Max(1,grid.x-span);x<=Mathf.Min(190,grid.x+span);x+=4)
             for(int y=Mathf.Max(0,Mathf.FloorToInt(m.position.y-.5f));y<=Mathf.Min(VolumeWorld.NY-1,Mathf.CeilToInt(m.position.y+3));y++){
-                int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if((m.IsBreaker?mass.ice:mass.Total)<=.001f||volume.NodeDensity(id,mass)<.5f||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;
+                int id=VolumeWorld.Id(x,y,z);var mass=volume.Get(id);if((m.IsBreaker&&!snow?mass.ice:mass.Total)<=.001f||volume.NodeDensity(id,mass)<.5f||!game.state.secondRegion&&VolumeWorld.Region(id)==1)continue;
                 var p=VolumeWorld.Center(id);if(FlatDistance(m.position,p)>span+2)continue;candidates.Add(p);break;
             }
             candidates.Sort((a,b)=>FlatDistance(m.position,a).CompareTo(FlatDistance(m.position,b)));
-            var dead=Cache(m).deadAreas;dead.RemoveAll(a=>a.until<clock);candidates.RemoveAll(p=>dead.Exists(a=>FlatDistance(a.at,p)<4));
+            var dead=snow?Cache(m).deadSnow:Cache(m).deadAreas;dead.RemoveAll(a=>a.until<clock);candidates.RemoveAll(p=>dead.Exists(a=>FlatDistance(a.at,p)<4));
             var oldArea=m.area;float oldRadius=m.areaRadius;bool oldMarked=m.hasArea;var tried=new System.Collections.Generic.List<Vector3>();
-            foreach(var p in candidates){if(tried.Exists(a=>FlatDistance(a,p)<6))continue;tried.Add(p);m.area=p;m.areaRadius=6;m.hasArea=true;if(FindGroundWork(m))return true;if(navigation.Deferred||tried.Count>=8)break;}
+            foreach(var p in candidates){if(tried.Exists(a=>FlatDistance(a,p)<6))continue;tried.Add(p);m.area=p;m.areaRadius=6;m.hasArea=true;if(FindGroundWork(m,snow))return true;if(navigation.Deferred||tried.Count>=8)break;}
             m.area=oldArea;m.areaRadius=oldRadius;m.hasArea=oldMarked;return false;
         }
         MachineState IceReceiver(MachineState belt){var n=belt;for(int i=0;i<64&&n!=null&&!n.packed&&n.on;i++){if(n.AcceptsIce)return n;if(n.kind!=MachineKind.Belt)return null;n=State.Find(n.next);}return null;}
