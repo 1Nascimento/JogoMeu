@@ -14,7 +14,7 @@ namespace MeltAntarctica
         internal struct Quad {public int a,b,c,d;public bool owned;}
         internal sealed class Workspace
         {
-            public FrozenMass[] masses;public float[] raw,reference,delta,support,originalDensity,passX,passY,density;public int[] cellVertex,remap;public Vector3[] next,normals;public readonly float[] cornerDensity=new float[8];
+            public FrozenMass[] masses;public float[] raw,reference,delta,support,passX,passY,density;public byte[] patches;public int[] cellVertex,remap;public Vector3[] next,normals;public readonly float[] cornerDensity=new float[8];
             public readonly List<Vector3> positions=new List<Vector3>(),original=new List<Vector3>(),vertices=new List<Vector3>(),outputNormals=new List<Vector3>(),coordinates=new List<Vector3>();
             public readonly List<Vector2> coverage=new List<Vector2>(),layer=new List<Vector2>();public readonly List<Quad> quads=new List<Quad>();public readonly List<List<int>> neighbors=new List<List<int>>();public readonly List<Color> colors=new List<Color>();public readonly List<int> indices=new List<int>();
             public readonly Dictionary<ulong,int> refinedEdges=new Dictionary<ulong,int>();
@@ -80,13 +80,28 @@ namespace MeltAntarctica
                 if(!fragment&&p.y<0&&-low.y<ry&&VolumeWorld.Valid(p.x,0,p.z)){p.y=0;m=masses[((z+Margin)*my-low.y+Margin)*mx+x+Margin];}
                 int node=(z*ry+y)*rx+x;bool valid=VolumeWorld.Valid(p.x,p.y,p.z);int id=valid?VolumeWorld.Id(p.x,p.y,p.z):-1;
                 float actual=valid?(fragment?VolumeWorld.Density(m):world.NodeDensity(id,m)):0;
-                reference[node]=fragment?actual:world.ReferenceDensity(id);delta[node]=actual-reference[node];deformed|=Mathf.Abs(delta[node])>.0000001f;
+                // A detached piece is material in otherwise empty space, just like a loose deposit.
+                // Its reference is air, not its current mass: it needs the same refinement as the terrain.
+                reference[node]=fragment?0:world.ReferenceDensity(id);delta[node]=actual-reference[node];deformed|=Mathf.Abs(delta[node])>.0000001f;
                 raw[node]=actual;support[node]=m.Total>.000001f?1:0;minimum=Mathf.Min(minimum,actual);maximum=Mathf.Max(maximum,actual);
             }
             if(!deformed&&(minimum>=Iso||maximum<Iso)){job.done=true;return job;}
             int Mod(int n)=>(n%Detail+Detail)%Detail;int FloorGrid(int n)=>(n-Mod(n))/Detail;
-            bool rounded=!fragment&&deformed;
+            bool rounded=deformed;
             var density=Buffer(ref work.density,nx*ny*nz);
+            // Eight half-grid nodes and many projected vertices share a coarse patch. Cache whether it
+            // actually contains an edit and whether it needs the thin-material safeguard, once per patch.
+            const byte Ready=1,Changed=2,Thin=4;
+            var patches=Buffer(ref work.patches,rx*ry*rz);if(rounded)Array.Clear(patches,0,rx*ry*rz);
+            byte Patch(int block){
+                byte flags=patches[block];if((flags&Ready)!=0)return flags;
+                int count=0;bool changed=false;int plane=rx*ry;
+                for(int z=0;z<4;z++)for(int y=0;y<4;y++){
+                    int b=block+z*plane+y*rx;
+                    for(int x=0;x<4;x++){int i=b+x;changed|=delta[i]!=0;if(support[i]>0)count++;}
+                }
+                flags=(byte)(Ready|(changed?Changed:0)|(count<6?Thin:0));patches[block]=flags;return flags;
+            }
             void Reconstruct(float[] source,float[] target){
             var passX=Buffer(ref work.passX,nx*ry*rz);
             for(int x=0;x<nx;x++){
@@ -103,16 +118,22 @@ namespace MeltAntarctica
                 for(int y=0;y<ny;y++)for(int x=0;x<nx;x++){int i=(b*ny+y)*nx+x,stride=nx*ny;target[Node(x,y,z)]=VolumeWorld.Cubic(passY[i-stride],passY[i],passY[i+stride],passY[i+2*stride],t);}
             }
             }
-            Reconstruct(raw,density);
-            var previous=Buffer(ref work.originalDensity,nx*ny*nz);
-            if(rounded){Array.Copy(density,previous,nx*ny*nz);Reconstruct(reference,density);}
-            if(rounded)for(int z=0;z<nz;z++)for(int y=0;y<ny;y++)for(int x=0;x<nx;x++){
-                int gx=origin.x+x,gy=origin.y+y,gz=origin.z+z;
-                int bx=FloorGrid(gx)-low.x-1,by=FloorGrid(gy)-low.y-1,bz=FloorGrid(gz)-low.z-1;
-                int phase=Mod(gx)+Mod(gy)*Detail+Mod(gz)*Detail*Detail;
-                int n=Node(x,y,z),block=(bz*ry+by)*rx+bx;
-                float filtered=density[n]+MeltSurfaceField.GridDelta(delta,block,rx,ry,phase,Detail);
-                density[n]=Mathf.Clamp01(MeltSurfaceField.SupportCount(support,block,rx,ry)<6?Mathf.Max(previous[n],filtered):filtered);
+            if(rounded&&(fragment||world.emptyFixture))Array.Clear(density,0,nx*ny*nz);else Reconstruct(rounded?reference:raw,density);
+            // The raw cubic is only needed around very thin deposits; everywhere else the reference
+            // plus the radial edit is the original result. Do not reconstruct a second entire lattice.
+            if(rounded)for(int z=0;z<nz;z++){
+                int gz=origin.z+z,bz=FloorGrid(gz)-low.z-1,pz=Mod(gz);
+                for(int y=0;y<ny;y++){
+                    int gy=origin.y+y,by=FloorGrid(gy)-low.y-1,py=Mod(gy),row=(bz*ry+by)*rx;
+                    for(int x=0;x<nx;x++){
+                        int gx=origin.x+x,px=Mod(gx),block=row+FloorGrid(gx)-low.x-1;
+                        byte flags=Patch(block);if((flags&Changed)==0)continue;
+                        int n=Node(x,y,z),phase=px+py*Detail+pz*Detail*Detail;
+                        float filtered=density[n]+MeltSurfaceField.GridDelta(delta,block,rx,ry,phase,Detail);
+                        if((flags&Thin)!=0)filtered=Mathf.Max(MeltSurfaceField.CubicPatch(raw,block,rx,ry,px*Step,py*Step,pz*Step),filtered);
+                        density[n]=Mathf.Clamp01(filtered);
+                    }
+                }
             }
             var positions=work.positions;var original=work.original;
             var cellVertex=Buffer(ref work.cellVertex,cx*cy*cz);Array.Fill(cellVertex,-1,0,cx*cy*cz);var cornerDensity=work.cornerDensity;
@@ -125,11 +146,14 @@ namespace MeltAntarctica
                 for(int e=0;e<12;e++){int a=Edges[e,0],b=Edges[e,1];float da=cornerDensity[a],db=cornerDensity[b];if((da>=Iso)==(db>=Iso))continue;sum+=Vector3.Lerp((Vector3)Corners[a],(Vector3)Corners[b],(Iso-da)/(db-da));count++;}
                 Vector3 p=Position(x,y,z)+sum*(Step/count);cellVertex[Cell(x,y,z)]=positions.Count;positions.Add(p);original.Add(p);
             }}
+            if(positions.Count==0){job.done=true;return job;}
             var quads=work.quads;var neighbors=work.neighbors;
             for(int i=0;i<positions.Count;i++){if(i>=neighbors.Count)neighbors.Add(new List<int>(6));else neighbors[i].Clear();}
             void Link(int a,int b){if(!neighbors[a].Contains(b))neighbors[a].Add(b);if(!neighbors[b].Contains(a))neighbors[b].Add(a);}
+            bool hasOwnedFaces=false;
             void Face(int a,int b,int c,int d,bool positive,bool owned){
                 if(a<0||b<0||c<0||d<0)return;if(!positive){int swap=b;b=d;d=swap;}
+                hasOwnedFaces|=owned;
                 quads.Add(new Quad{a=a,b=b,c=c,d=d,owned=owned});Link(a,b);Link(b,c);Link(c,d);Link(d,a);
             }
             for(int z=1;z<cz;z++)for(int y=1;y<cy;y++)for(int x=1;x<cx;x++){
@@ -139,28 +163,35 @@ namespace MeltAntarctica
                 if(positive!=(density[Node(x,y+1,z)]>=Iso))Face(cellVertex[Cell(x-1,y,z-1)],cellVertex[Cell(x-1,y,z)],cellVertex[Cell(x,y,z)],cellVertex[Cell(x,y,z-1)],positive,owned);
                 if(positive!=(density[Node(x,y,z+1)]>=Iso))Face(cellVertex[Cell(x-1,y-1,z)],cellVertex[Cell(x,y-1,z)],cellVertex[Cell(x,y,z)],cellVertex[Cell(x-1,y,z)],positive,owned);
             }
+            // The dirty margin also includes chunks whose halo sees the surface but whose own volume is empty.
+            // Their output is empty, so there is nothing to fair, project, shade or upload.
+            if(!hasOwnedFaces){job.done=true;return job;}
             // Bounded fairing rounds cuts without moving a vertex more than 30 cm: three passes so a melted bowl
             // reads as worn snow and ice, not the half-metre steps and corners of the grid.
             // Halo includes all dependencies, including normal accumulation.
+            Vector3 basis=Position(0,0,0);
             float Field(Vector3 p){
-                var q=(p-Position(0,0,0))/Step;int x=Mathf.Clamp(Mathf.FloorToInt(q.x),0,nx-2),y=Mathf.Clamp(Mathf.FloorToInt(q.y),0,ny-2),z=Mathf.Clamp(Mathf.FloorToInt(q.z),0,nz-2);
+                var q=(p-basis)/Step;int x=Mathf.Clamp(Mathf.FloorToInt(q.x),0,nx-2),y=Mathf.Clamp(Mathf.FloorToInt(q.y),0,ny-2),z=Mathf.Clamp(Mathf.FloorToInt(q.z),0,nz-2);
                 float tx=Mathf.Clamp01(q.x-x),ty=Mathf.Clamp01(q.y-y),tz=Mathf.Clamp01(q.z-z);
                 return Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(density[Node(x,y,z)],density[Node(x+1,y,z)],tx),Mathf.Lerp(density[Node(x,y+1,z)],density[Node(x+1,y+1,z)],tx),ty),Mathf.Lerp(Mathf.Lerp(density[Node(x,y,z+1)],density[Node(x+1,y,z+1)],tx),Mathf.Lerp(density[Node(x,y+1,z+1)],density[Node(x+1,y+1,z+1)],tx),ty),tz);
             }
-            float Continuous(Vector3 p,out bool affected){
+            int ContinuousPatch(Vector3 p,out float tx,out float ty,out float tz){
                 float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;
-                int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;
+                int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);tx=fx-x;ty=fy-y;tz=fz-z;
                 int bx=Mathf.Clamp(x-low.x-1,0,rx-4),by=Mathf.Clamp(y-low.y-1,0,ry-4),bz=Mathf.Clamp(z-low.z-1,0,rz-4);
-                Span<float> a=stackalloc float[64];Span<float> r=stackalloc float[64];Span<float> d=stackalloc float[64];int supportCount=0;
-                for(int k=0;k<4;k++)for(int j=0;j<4;j++)for(int i=0;i<4;i++){
-                    int source=((bz+k)*ry+by+j)*rx+bx+i,target=k*16+j*4+i;
-                    a[target]=work.raw[source];r[target]=reference[source];d[target]=delta[source];if(support[source]>0)supportCount++;
-                }
-                float change=MeltSurfaceField.Delta(d,tx,ty,tz);affected=Mathf.Abs(change)>.0000001f;
-                float value=MeltSurfaceField.CubicPatch(r,tx,ty,tz)+change;
-                return Mathf.Clamp01(supportCount<6?Mathf.Max(MeltSurfaceField.CubicPatch(a,tx,ty,tz),value):value);
+                return (bz*ry+by)*rx+bx;
             }
-            Vector3 Project(Vector3 p){if(rounded){Continuous(p,out bool changed);if(!changed)return p;}for(int k=0;k<3;k++){
+            float Continuous(Vector3 p,out bool affected,bool onlyAffected=false){
+                int block=ContinuousPatch(p,out float tx,out float ty,out float tz);byte flags=Patch(block);
+                float change=(flags&Changed)==0?0:MeltSurfaceField.Delta(delta,block,rx,ry,tx,ty,tz);affected=Mathf.Abs(change)>.0000001f;
+                if(onlyAffected&&!affected)return 0;
+                float value=MeltSurfaceField.CubicPatch(reference,block,rx,ry,tx,ty,tz)+change;
+                if((flags&Thin)!=0&&(flags&Changed)!=0)value=Mathf.Max(MeltSurfaceField.CubicPatch(raw,block,rx,ry,tx,ty,tz),value);
+                return Mathf.Clamp01(value);
+            }
+            bool Affected(Vector3 p){int block=ContinuousPatch(p,out float tx,out float ty,out float tz);return (Patch(block)&Changed)!=0&&Mathf.Abs(MeltSurfaceField.Delta(delta,block,rx,ry,tx,ty,tz))>.0000001f;}
+            // The fairing projection only used the edit flag from Continuous, not the reconstructed value.
+            Vector3 Project(Vector3 p){if(!Affected(p))return p;for(int k=0;k<3;k++){
                 const float e=.08f;Vector3 g=new Vector3(Field(p+Vector3.right*e)-Field(p-Vector3.right*e),Field(p+Vector3.up*e)-Field(p-Vector3.up*e),Field(p+Vector3.forward*e)-Field(p-Vector3.forward*e))/(2*e);
                 if(g.sqrMagnitude<.0000001f)break;p-=Vector3.ClampMagnitude(g*((Field(p)-Iso)/g.sqrMagnitude),.15f);
             }return p;}
@@ -169,7 +200,7 @@ namespace MeltAntarctica
                 for(int i=0;i<positions.Count;i++){
                     Vector3 average=Vector3.zero;foreach(int n in neighbors[i])average+=positions[n];
                     Vector3 p=neighbors[i].Count==0?positions[i]:Vector3.Lerp(positions[i],average/neighbors[i].Count,.5f);
-                    var bounded=original[i]+Vector3.ClampMagnitude(p-original[i],FairingLimit);next[i]=rounded||fragment?Project(bounded):bounded;
+                    var bounded=original[i]+Vector3.ClampMagnitude(p-original[i],FairingLimit);next[i]=rounded?Project(bounded):bounded;
                 }
                 for(int i=0;i<positions.Count;i++)positions[i]=next[i];
             }
@@ -178,7 +209,6 @@ namespace MeltAntarctica
             foreach(var q in quads){Accumulate(q.a,q.b,q.c);Accumulate(q.a,q.c,q.d);}
             // Shade from the smooth density field rather than from the faceted triangles: face normals of a
             // surface-nets mesh pick up every half-cell kink and showed as ripples and dark creases in the light.
-            Vector3 basis=Position(0,0,0);
             float D(int x,int y,int z)=>density[Node(Mathf.Clamp(x,0,nx-1),Mathf.Clamp(y,0,ny-1),Mathf.Clamp(z,0,nz-1))];
             Vector3 NodeGradient(int x,int y,int z)=>new Vector3(D(x+1,y,z)-D(x-1,y,z),D(x,y+1,z)-D(x,y-1,z),D(x,y,z+1)-D(x,y,z-1));
             for(int i=0;i<positions.Count;i++){
@@ -190,7 +220,7 @@ namespace MeltAntarctica
                 if(smooth.sqrMagnitude>1e-8f&&Vector3.Dot(smooth.normalized,face)>.2f)normals[i]=Vector3.Slerp(face,smooth.normalized,.8f);
             }
             if(rounded)for(int i=0;i<positions.Count;i++){
-                var p=positions[i];float value=Continuous(p,out bool changed);if(!changed)continue;var n=normals[i].normalized;
+                var p=positions[i];float value=Continuous(p,out bool changed,true);if(!changed)continue;var n=normals[i].normalized;
                 float slope=(Continuous(p+n*.08f,out _)-Continuous(p-n*.08f,out _))/.16f;
                 if(Mathf.Abs(slope)>.00001f)positions[i]=p-n*Mathf.Clamp((value-Iso)/slope,-.08f,.08f);
             }
@@ -200,13 +230,14 @@ namespace MeltAntarctica
             int OutputVertex(Vector3 p,Vector3 n){
                 int output=vertices.Count;vertices.Add(p-offset);coordinates.Add(p);outputNormals.Add(n);
                 var mass=world.SampleMass(p,materialFetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));
-                work.coverage.Add(new Vector2(Mathf.Max(world.SurfaceSnowFraction(p,n,materialFetch),world.SurfaceSnowCoverage(p,n,materialFetch)),1));work.layer.Add(new Vector2(world.SnowLine(p),1));return output;
+                float snow=world.SurfaceSnowFraction(p,n,materialFetch);if(snow<1)snow=Mathf.Max(snow,world.SurfaceSnowCoverage(p,n,materialFetch));
+                work.coverage.Add(new Vector2(snow,1));work.layer.Add(new Vector2(world.SnowLine(p),1));return output;
             }
             int Vertex(int i){if(remap[i]<0)remap[i]=OutputVertex(positions[i],normals[i].normalized);return remap[i];}
             int Midpoint(int a,int b){
                 ulong key=((ulong)(uint)Mathf.Min(a,b)<<32)|(uint)Mathf.Max(a,b);if(work.refinedEdges.TryGetValue(key,out int found))return found;
                 Vector3 p=(positions[a]+positions[b])*.5f,n=(normals[a]+normals[b]).normalized;
-                float value=Continuous(p,out bool changed);
+                float value=Continuous(p,out bool changed,true);
                 if(changed){
                     float slope=(Continuous(p+n*.08f,out _)-Continuous(p-n*.08f,out _))/.16f;
                     if(Mathf.Abs(slope)>.00001f)p-=n*Mathf.Clamp((value-Iso)/slope,-.08f,.08f);

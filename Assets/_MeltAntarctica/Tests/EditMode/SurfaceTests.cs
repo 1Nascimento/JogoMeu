@@ -22,6 +22,23 @@ namespace MeltAntarctica.Tests
             foreach(var part in new[]{left,right}){p=part.vertices;n=part.normals;for(int i=0;i<p.Length;i++){Assert.IsTrue(reference.TryGetValue(Key(p[i]),out var expected),"Chunk vertex differs from continuous mesh");Assert.Less(Vector3.Distance(expected,n[i]),.0001f);}}
             Object.DestroyImmediate(left);Object.DestroyImmediate(right);Object.DestroyImmediate(combined);
         }
+        [Test] public void IrregularDetachedPieceKeepsItsRefinedSurface()
+        {
+            var v=Shape();var piece=new FrozenFragment{pivot=VolumeWorld.Center(VolumeWorld.Id(8,6,80))};
+            foreach(var cell in v.edits)piece.cells.Add(cell.Key,cell.Value);
+            var start=new Vector3Int(1,0,73);var terrain=VolumeMesher.Build(v,start,14,14,14);
+            foreach(int id in piece.cells.Keys)v.Set(id,default,false);
+            var fragment=VolumeMesher.Build(v,start,14,14,14,piece.Get,piece.pivot);
+            try{
+                Assert.Greater(terrain.vertexCount,0);Assert.AreEqual(terrain.vertexCount,fragment.vertexCount);
+                CollectionAssert.AreEqual(terrain.triangles,fragment.triangles);
+                var expected=terrain.vertices;var actual=fragment.vertices;var en=terrain.normals;var an=fragment.normals;
+                for(int i=0;i<expected.Length;i++){
+                    Assert.Less(Vector3.Distance(expected[i],actual[i]+piece.pivot),.00001f,"Detaching must only change the coordinate origin");
+                    Assert.Less(Vector3.Distance(en[i],an[i]),.00001f,"Detaching must preserve the smooth normals");
+                }
+            }finally{Object.DestroyImmediate(terrain);Object.DestroyImmediate(fragment);}
+        }
         [Test] public void CubicReconstructionNeverOvershootsOrCreatesDensity()
         {
             for(int i=0;i<=100;i++){float t=i/100f;Assert.That(VolumeWorld.Cubic(0,0,1,0,t),Is.InRange(0f,1f));Assert.AreEqual(0,VolumeWorld.Cubic(1,0,0,1,t));Assert.AreEqual(.3f,VolumeWorld.Cubic(.3f,.3f,.3f,.3f,t),.00001f);}

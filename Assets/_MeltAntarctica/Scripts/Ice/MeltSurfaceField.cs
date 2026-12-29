@@ -21,6 +21,18 @@ namespace MeltAntarctica
             }
             return VolumeWorld.Cubic(slices[0],slices[1],slices[2],slices[3],tz);
         }
+        // The mesher already has a dense snapshot. Read the same 4x4x4 patch in place,
+        // rather than copying up to three patches onto the stack for every vertex.
+        internal static float CubicPatch(float[] data,int origin,int sx,int sy,float tx,float ty,float tz)
+        {
+            Span<float> slices=stackalloc float[4];int plane=sx*sy;
+            for(int z=0;z<4;z++){
+                int b=origin+z*plane;
+                float Row(int i)=>VolumeWorld.Cubic(data[i],data[i+1],data[i+2],data[i+3],tx);
+                slices[z]=VolumeWorld.Cubic(Row(b),Row(b+sx),Row(b+2*sx),Row(b+3*sx),ty);
+            }
+            return VolumeWorld.Cubic(slices[0],slices[1],slices[2],slices[3],tz);
+        }
         public static float Delta(ReadOnlySpan<float> data,float tx,float ty,float tz)
         {
             float sum=0,total=0;
@@ -30,15 +42,27 @@ namespace MeltAntarctica
             }
             return sum/Mathf.Max(.00000001f,total);
         }
-        static readonly float[][] halfWeights=CreateWeights(2), thirdWeights=CreateWeights(3);
-        static float[][] CreateWeights(int detail){var result=new float[detail*detail*detail][];
+        internal static float Delta(float[] data,int origin,int sx,int sy,float tx,float ty,float tz)
+        {
+            Span<float> dx=stackalloc float[4],dy=stackalloc float[4],dz=stackalloc float[4];
+            for(int i=0;i<4;i++){float x=i-1-tx,y=i-1-ty,z=i-1-tz;dx[i]=x*x;dy[i]=y*y;dz[i]=z*z;}
+            float sum=0,total=0;int plane=sx*sy;
+            for(int z=0;z<4;z++)for(int y=0;y<4;y++){
+                if(dy[y]+dz[z]>=4)continue;int b=origin+z*plane+y*sx;
+                for(int x=0;x<4;x++){float w=Weight(dx[x]+dy[y]+dz[z]);if(w<=0)continue;sum+=data[b+x]*w;total+=w;}
+            }
+            return sum/Mathf.Max(.00000001f,total);
+        }
+        struct KernelSample{public int x,y,z;public float weight;}
+        static readonly KernelSample[][] halfWeights=CreateWeights(2), thirdWeights=CreateWeights(3);
+        static KernelSample[][] CreateWeights(int detail){var result=new KernelSample[detail*detail*detail][];
             for(int phase=0;phase<result.Length;phase++){
-                var a=new float[64];float total=0;result[phase]=a;
+                var a=new System.Collections.Generic.List<KernelSample>(32);float total=0;
                 for(int z=0;z<4;z++)for(int y=0;y<4;y++)for(int x=0;x<4;x++){
                     float dx=x-1-(phase%detail)/(float)detail,dy=y-1-((phase/detail)%detail)/(float)detail,dz=z-1-((phase/(detail*detail))%detail)/(float)detail;
-                    total+=a[z*16+y*4+x]=Weight(dx*dx+dy*dy+dz*dz);
+                    float w=Weight(dx*dx+dy*dy+dz*dz);if(w<=0)continue;total+=w;a.Add(new KernelSample{x=x,y=y,z=z,weight=w});
                 }
-                for(int i=0;i<64;i++)a[i]/=total;
+                var samples=a.ToArray();for(int i=0;i<samples.Length;i++)samples[i].weight/=total;result[phase]=samples;
             }return result;
         }
         public static int SupportCount(float[] data,int origin,int sx,int sy){int result=0;
@@ -48,10 +72,9 @@ namespace MeltAntarctica
             =>GridDelta(data,origin,sx,sy,phase,2);
         public static float GridDelta(float[] data,int origin,int sx,int sy,int phase,int detail)
         {
-            var weights=(detail==3?thirdWeights:halfWeights)[phase];float result=0;int i=0;
-            for(int z=0;z<4;z++)for(int y=0;y<4;y++)for(int x=0;x<4;x++,i++){
-                float w=weights[i];if(w>0)result+=data[origin+(z*sy+y)*sx+x]*w;
-            }return result;
+            var weights=(detail==3?thirdWeights:halfWeights)[phase];float result=0;int plane=sx*sy;
+            foreach(var s in weights)result+=data[origin+s.z*plane+s.y*sx+s.x]*s.weight;
+            return result;
         }
     }
     public sealed partial class VolumeWorld
