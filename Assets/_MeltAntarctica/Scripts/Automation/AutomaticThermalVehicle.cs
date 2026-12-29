@@ -190,7 +190,7 @@ namespace MeltAntarctica
                 // The beam may land on a lip in front of the column: aim at what it really hits.
                 var pivot = Pivot(m);
                 var sight = peak - pivot;
-                if (surveyedTerrain.Trace(pivot, sight, sight.magnitude, out var hit, out var struck) && struck == null && (hit - peak).sqrMagnitude > 4)
+                if (surveyedTerrain.Trace(pivot, sight, sight.magnitude, out var hit, out var struck,false) && struck == null && (hit - peak).sqrMagnitude > 4)
                 {
                     peak = hit + sight.normalized * .3f;
                     if (!StillFrozen(peak) || FlatDistance(peak, m.position) < AutopilotMinTarget ||
@@ -367,7 +367,7 @@ namespace MeltAntarctica
             var nearest = plan.peaks[0];
             foreach (var peak in plan.peaks) if ((peak - pivot).sqrMagnitude < (nearest - pivot).sqrMagnitude) nearest = peak;
             var sight = nearest - pivot;
-            if (!any && FlatDistance(nearest, m.position) >= AutopilotMinTarget && surveyedTerrain.Trace(pivot, sight, Mathf.Min(sight.magnitude, Spec(m).range - 1), out var wall, out _) &&
+            if (!any && FlatDistance(nearest, m.position) >= AutopilotMinTarget && surveyedTerrain.Trace(pivot, sight, Mathf.Min(sight.magnitude, Spec(m).range - 1), out var wall, out _, false) &&
                 FlatDistance(wall, m.position) >= 3)
             {
                 TakeVehicleTarget(plan, wall + sight.normalized * .3f, true);

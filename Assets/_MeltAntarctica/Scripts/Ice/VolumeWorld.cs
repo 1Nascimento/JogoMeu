@@ -176,11 +176,27 @@ namespace MeltAntarctica
             float Slice(int k)=>Cubic(Row(y-1,k),Row(y,k),Row(y+1,k),Row(y+2,k),ty);
             total=Cubic(Slice(z-1),Slice(z),Slice(z+1),Slice(z+2),tz);return total;
         }
-        public bool Trace(Vector3 origin,Vector3 dir,float range,out Vector3 hit,out FrozenFragment fragment)
+        // What a player's beam stops on: the cells, and also the surface the mesh draws (the smoothed field), which
+        // can stand where the cells are already thin. Reading only the cells let the dryer pass through snow the
+        // player sees, so it seemed not to melt. The drawn field is costly, so it is read only where the cells are not
+        // solid and something nearby was edited (elsewhere it is the original landscape), and machines keep the cells.
+        float BeamDensity(Vector3 p,bool drawn)
         {
-            dir=dir.normalized;fragment=null;hit=default;for(float d=0;d<=range;d+=.18f){Vector3 p=origin+dir*d;FrozenFragment found=null;float density=SampleDensity(p);
+            float cells=SampleDensity(p);if(!drawn||cells>=.5f)return cells;
+            int x=Mathf.FloorToInt(p.x-IceLandscape.MinX-.5f),y=Mathf.FloorToInt(p.y-.5f),z=Mathf.FloorToInt(p.z-IceLandscape.Front-.5f);
+            if(!NearEdit(x,y,z))return cells;float surface=SampleTerrainDensity(p);return surface>=.5f?surface:cells;
+        }
+        bool NearEdit(int x,int y,int z)
+        {
+            if(emptyFixture)return true;
+            for(int k=z-1;k<=z+2;k++)for(int j=Mathf.Max(0,y-1);j<=y+2;j++)for(int i=x-1;i<=x+2;i++)if(Valid(i,j,k)&&edited[Id(i,j,k)])return true;
+            return false;
+        }
+        public bool Trace(Vector3 origin,Vector3 dir,float range,out Vector3 hit,out FrozenFragment fragment,bool drawn=true)
+        {
+            dir=dir.normalized;fragment=null;hit=default;for(float d=0;d<=range;d+=.18f){Vector3 p=origin+dir*d;FrozenFragment found=null;float density=BeamDensity(p,drawn);
                 if(density<.5f)foreach(var f in fragments)if(f.Contains(p)&&SampleDensity(f.ToOriginal(p),f.Get)>=.5f){density=1;found=f;break;}
-                if(density<.5f)continue;float lo=Mathf.Max(0,d-.18f),hi=d;for(int n=0;n<6;n++){float mid=(lo+hi)*.5f;var q=origin+dir*mid;float s=found==null?SampleDensity(q):SampleDensity(found.ToOriginal(q),found.Get);if(s>=.5f)hi=mid;else lo=mid;}hit=origin+dir*hi;fragment=found;return true;
+                if(density<.5f)continue;float lo=Mathf.Max(0,d-.18f),hi=d;for(int n=0;n<6;n++){float mid=(lo+hi)*.5f;var q=origin+dir*mid;float s=found==null?BeamDensity(q,drawn):SampleDensity(found.ToOriginal(q),found.Get);if(s>=.5f)hi=mid;else lo=mid;}hit=origin+dir*hi;fragment=found;return true;
             }return false;
         }
         public float SurfaceHeight(float x,float z)
@@ -223,7 +239,7 @@ namespace MeltAntarctica
         }
         public FrozenMass Extract(Vector3 origin,Vector3 direction,float range,float effort,float capacity,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,bool snowOnly=false,Func<Vector3,bool> workMask=null)
         {
-            if(capacity<=.000001f||!Trace(origin,direction,range,out var hit,out var fragment))return default;
+            if(capacity<=.000001f||!Trace(origin,direction,range,out var hit,out var fragment,false))return default;
             if(obstacle!=null&&obstacle(origin,direction,range)<Vector3.Distance(origin,hit)-.08f)return default;
             Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return default;var p=Grid(center);int best=-1;float distance=float.MaxValue;
             for(int z=Mathf.Max(0,p.z-1);z<=Mathf.Min(NZ-1,p.z+1);z++)for(int y=Mathf.Max(0,p.y-1);y<=Mathf.Min(NY-1,p.y+1);y++)for(int x=Mathf.Max(0,p.x-1);x<=Mathf.Min(NX-1,p.x+1);x++){
@@ -242,9 +258,9 @@ namespace MeltAntarctica
         }
         // Where heat was last applied to the terrain, so the mesh there is refreshed together, not chunk by chunk.
         public readonly List<Vector4> heatSpots=new List<Vector4>();
-        public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,Func<Vector3,bool> workMask=null)
+        public float Heat(Vector3 origin,Vector3 dir,float range,float radius,float heat,bool regionTwo,Func<Vector3,Vector3,float,float> obstacle=null,Func<Vector3,bool> workMask=null,bool drawn=true)
         {
-            if(!Trace(origin,dir,range,out var hit,out var fragment))return 0;
+            if(!Trace(origin,dir,range,out var hit,out var fragment,drawn))return 0;
             if(obstacle!=null&&obstacle(origin,dir,range)<Vector3.Distance(origin,hit)-.08f)return 0;
             Vector3 local=fragment==null?hit:fragment.ToOriginal(hit);int center=At(local);if(center<0)return 0;var p=Grid(center);int r=Mathf.CeilToInt(radius+HeatSpread+.25f);
             var candidates=heatCandidates;candidates.Clear();float weights=0;

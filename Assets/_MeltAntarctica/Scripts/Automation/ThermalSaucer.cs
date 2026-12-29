@@ -84,8 +84,8 @@ namespace MeltAntarctica
             // The main emitter takes 40% of the heat; the six secondary lenses fan out 25° around it, so the melted
             // column widens with height instead of piling every beam on the same spot.
             var volume=game.state.volume;float power=spec.workPower*active;
-            float removed=volume.Heat(SaucerEmitter(m),Vector3.down,SaucerBeamRange,spec.beamRadius,power*.4f,game.state.secondRegion,game.HeatObstacle);
-            for(int i=0;i<6;i++)removed+=volume.Heat(SaucerLens(m,i),SaucerLensDirection(m,i),SaucerBeamRange,spec.beamRadius*.6f,power*.1f,game.state.secondRegion,game.HeatObstacle);
+            float removed=volume.Heat(SaucerEmitter(m),Vector3.down,SaucerBeamRange,spec.beamRadius,power*.4f,game.state.secondRegion,game.HeatObstacle,null,false);
+            for(int i=0;i<6;i++)removed+=volume.Heat(SaucerLens(m,i),SaucerLensDirection(m,i),SaucerBeamRange,spec.beamRadius*.6f,power*.1f,game.state.secondRegion,game.HeatObstacle,null,false);
             float used=spec.workKW*active/3600;m.battery=Mathf.Max(0,m.battery-used);m.consumedKW+=used*3600/dt;State.spentEnergy+=used;driver.meltedVolume+=removed;
             m.target=SaucerImpact(game.state.volume,m);Status(m,MachineMode.Working,"Feixe térmico concentrado · "+(m.position.y-m.target.y).ToString("F0")+" m");
         }

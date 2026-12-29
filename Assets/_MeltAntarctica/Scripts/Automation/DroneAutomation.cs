@@ -96,7 +96,7 @@ namespace MeltAntarctica
             // with the frame rate.
             f.heat+=active;if(f.heat<1/30f)return;active=f.heat;f.heat=0;
             game.state.volume.heatingPlayer=m.owner;
-            float removed=game.state.volume.Heat(m.position,Vector3.down,s.hoverHeight+2.5f,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m));
+            float removed=game.state.volume.Heat(m.position,Vector3.down,s.hoverHeight+2.5f,s.beamRadius,s.workPower*active,game.state.secondRegion,game.HeatObstacle,WorkMask(m),false);
             if(removed>0){Use(m,s.workKW*active/3600);var owner=game.Player(m.owner)??game.Player(0);if(owner!=null)owner.meltedVolume+=removed;m.target=f.target;Status(m,MachineMode.Working,"Derretendo de cima para baixo");
                 // Follow the surface down as it melts; retarget when the column is gone.
                 int top=-1;int x=Mathf.FloorToInt(f.target.x-IceLandscape.MinX),z=Mathf.FloorToInt(f.target.z-IceLandscape.Front);for(int y=Mathf.Min(VolumeWorld.NY-1,Mathf.FloorToInt(f.target.y));y>=0;y--)if(game.state.volume.Get(x,y,z).Total>0){top=y;break;}

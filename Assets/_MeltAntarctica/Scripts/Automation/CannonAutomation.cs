@@ -95,7 +95,7 @@ namespace MeltAntarctica
         {
             var spec=Spec(m);float active=Mathf.Min(duration,m.battery*3600/spec.workKW),removed=0;
             var volume=game.state.volume;volume.heatingPlayer=operatorAccount?.id??m.owner;
-            for(int i=0;i<3;i++)removed+=volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),range,spec.beamRadius,spec.workPower*active/3,game.state.secondRegion,game.HeatObstacle,workMask);
+            for(int i=0;i<3;i++)removed+=volume.Heat(ThermalVehicleEmitter(m,i),Aim(m),range,spec.beamRadius,spec.workPower*active/3,game.state.secondRegion,game.HeatObstacle,workMask,operatorAccount!=null&&workMask==null);
             if(removed<=0&&surfaceCell>=0&&workMask!=null&&volume.Get(surfaceCell).Total>0)
             {
                 // A thin film over the rock can stay below the surface tracer's density threshold, so the ray goes through it.
@@ -108,7 +108,7 @@ namespace MeltAntarctica
                 {
                     var direction=offset/distance;
                     if((game.HeatObstacle==null||game.HeatObstacle(origin,direction,distance)>=distance-.08f)&&
-                       !volume.Trace(origin,direction,Mathf.Max(0,distance-.65f),out _,out _))
+                       !volume.Trace(origin,direction,Mathf.Max(0,distance-.65f),out _,out _,false))
                         removed=MeltFilm(volume,surfaceCell,spec.beamRadius,spec.workPower*active,workMask);
                 }
             }
@@ -116,7 +116,7 @@ namespace MeltAntarctica
             if(operatorAccount!=null)operatorAccount.meltedVolume+=removed;
             return removed;
         }
-        public static Vector3 ThermalVehicleImpact(VolumeWorld volume,Vector3 start,Vector3 direction,float range){if(volume.Trace(start,direction,range,out var hit,out _))return hit;var end=start+direction*range;float ground=IceLandscape.Bedrock(end.x,end.z);if(end.y<ground&&direction.y<-.001f)end=start+direction*Mathf.Max(0,(start.y-ground)/-direction.y);end.y=Mathf.Max(ground,end.y);return end;}
+        public static Vector3 ThermalVehicleImpact(VolumeWorld volume,Vector3 start,Vector3 direction,float range){if(volume.Trace(start,direction,range,out var hit,out _,false))return hit;var end=start+direction*range;float ground=IceLandscape.Bedrock(end.x,end.z);if(end.y<ground&&direction.y<-.001f)end=start+direction*Mathf.Max(0,(start.y-ground)/-direction.y);end.y=Mathf.Max(ground,end.y);return end;}
         void ThermalVehicleStation(MachineState station,float dt){station.consumedKW=station.generatedKW=0;var power=State.Find(station.plant);if(!station.on||power==null||!power.IsPlant||power.packed||!power.on){Status(station,MachineMode.Waiting,"Conecte a estação a uma usina ativa");return;}bool occupied=false,charging=false;
             foreach(var vehicle in State.machines){if(!vehicle.IsVehicle||vehicle.packed||!vehicle.docked||vehicle.chargeStation!=station.id)continue;occupied=true;float need=Mathf.Min(Spec(vehicle).battery-vehicle.battery,Mathf.Min(Mathf.Min(Spec(station).chargeKW,Spec(power).outputKW)*dt/3600,Mathf.Max(0,power.energy-EnergyFloor(power,station))));if(need>0){power.energy-=need;vehicle.battery+=need;power.consumedKW+=need*3600/dt;station.consumedKW+=need*3600/dt;charging=true;}Status(vehicle,MachineMode.Charging,vehicle.battery>=Spec(vehicle).battery-.001f?"Bateria cheia · pronto para dirigir":need>0?"Estacionado · recarregando":"Aguardando energia da usina");}Status(station,charging?MachineMode.Working:MachineMode.Idle,charging?"Recarga veicular ativa":occupied?"Vaga ocupada":"Vaga livre");
         }

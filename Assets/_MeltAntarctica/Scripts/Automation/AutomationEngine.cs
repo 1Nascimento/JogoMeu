@@ -273,7 +273,7 @@ namespace MeltAntarctica
                 if(clock<cache.avoidUntil&&Vector3.Distance(point,cache.avoidTarget)<2.2f)return;
                 Vector3 stand=point+normal*2.05f;if(!navigation.Ground(stand,out stand)||Mathf.Abs(point.y-(stand.y+.95f))>2.3f)return;
                 foreach(var other in State.machines)if(other.id!=m.id&&!other.packed&&other.IsRobot&&FlatDistance(stand,other.position)<Spec(m).radius+Spec(other).radius+.3f)return;
-                Vector3 origin=stand+Vector3.up*.95f,dir=(point-origin).normalized;if(Vector3.Distance(point,origin)>3.4f||!volume.Trace(origin,dir,3.5f,out var hit,out _)||Vector3.Distance(hit,point)>1.1f)return;
+                Vector3 origin=stand+Vector3.up*.95f,dir=(point-origin).normalized;if(Vector3.Distance(point,origin)>3.4f||!volume.Trace(origin,dir,3.5f,out var hit,out _,false)||Vector3.Distance(hit,point)>1.1f)return;
                 if(game.HeatObstacle!=null&&game.HeatObstacle(origin,dir,3.5f)<Vector3.Distance(origin,hit)-.08f)return;
                 float cost=FlatDistance(m.position,stand);if(choices.Count>=10&&cost>=choices[choices.Count-1].cost)return;choices.Add((point,stand,cost));choices.Sort((a,b)=>a.cost.CompareTo(b.cost));if(choices.Count>10)choices.RemoveAt(10);
             }
