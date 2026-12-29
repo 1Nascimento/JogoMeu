@@ -137,6 +137,33 @@ namespace MeltAntarctica
         public event Action<int> Changed;
         public void Mark(int id){Changed?.Invoke(id);var p=Grid(id);for(int z=Mathf.Max(0,(p.z-4)/Chunk);z<=Mathf.Min(NZ/Chunk-1,(p.z+4)/Chunk);z++)for(int y=Mathf.Max(0,(p.y-4)/Chunk);y<=Mathf.Min(8,(p.y+4)/Chunk);y++)for(int x=Mathf.Max(0,(p.x-4)/Chunk);x<=Mathf.Min(23,(p.x+4)/Chunk);x++)dirty.Add(new Vector3Int(x,y,z));}
         public static IEnumerable<int> Neighbors(int id){var g=Grid(id);if(g.y>0)yield return Id(g.x,g.y-1,g.z);if(g.x>0)yield return id-1;if(g.x<NX-1)yield return id+1;if(g.z>0)yield return id-NX;if(g.z<NZ-1)yield return id+NX;if(g.y<NY-1)yield return id+NX*NZ;}
+        // The surface builder's copy of the masses around one chunk, read without a delegate call per sample.
+        // Same values as its Func lookup: outside the copy a cell reads as empty.
+        public readonly struct MassCache
+        {
+            readonly FrozenMass[] masses;readonly Vector3Int low;readonly int mx,my,mz;
+            public MassCache(FrozenMass[] masses,Vector3Int low,int mx,int my,int mz){this.masses=masses;this.low=low;this.mx=mx;this.my=my;this.mz=mz;}
+            public FrozenMass At(int x,int y,int z){x-=low.x;y-=low.y;z-=low.z;return x>=0&&y>=0&&z>=0&&x<mx&&y<my&&z<mz?masses[(z*my+y)*mx+x]:default;}
+        }
+        public FrozenMass SampleMass(Vector3 p,in MassCache cache)
+        {
+            float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;FrozenMass result=default;
+            for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++)if(Valid(x+i,y+j,z+k)){float w=(i==0?1-tx:tx)*(j==0?1-ty:ty)*(k==0?1-tz:tz);var m=cache.At(x+i,y+j,z+k);result.ice+=m.ice*w;result.snow+=m.snow*w;}return result;
+        }
+        public float SurfaceSnowFraction(Vector3 point,Vector3 normal,in MassCache cache)
+        {
+            float snow=0,total=0;foreach(float depth in SkinDepths){var m=SampleMass(point-normal*depth,cache);float w=1/(1+depth);snow+=m.snow*w;total+=m.Total*w;}
+            return total<=.0001f?0:Mathf.Clamp01(snow/total);
+        }
+        public float SurfaceSnowCoverage(Vector3 point,Vector3 normal,in MassCache cache)
+        {
+            int center=At(point);if(center<0)return 0;var g=Grid(center);float nearest=.6f;var skin=point+normal*.35f;
+            for(int z=Mathf.Max(0,g.z-1);z<=Mathf.Min(NZ-1,g.z+1);z++)for(int y=Mathf.Max(0,g.y-1);y<=Mathf.Min(NY-1,g.y+1);y++)for(int x=Mathf.Max(0,g.x-1);x<=Mathf.Min(NX-1,g.x+1);x++){
+                var mass=cache.At(x,y,z);if(mass.snow<=.000001f)continue;float bottom=emptyFixture?y:Mathf.Max(y,ground[z*NX+x]);var low=new Vector3(IceLandscape.MinX+x,bottom+mass.ice,IceLandscape.Front+z);var high=new Vector3(low.x+1,bottom+mass.Total,low.z+1);
+                var a=new Vector3(Mathf.Clamp(point.x,low.x,high.x),Mathf.Clamp(point.y,low.y,high.y),Mathf.Clamp(point.z,low.z,high.z))-point;var b=new Vector3(Mathf.Clamp(skin.x,low.x,high.x),Mathf.Clamp(skin.y,low.y,high.y),Mathf.Clamp(skin.z,low.z,high.z))-skin;
+                if(Vector3.Dot(a,normal)>=-.18f)nearest=Mathf.Min(nearest,a.magnitude);if(Vector3.Dot(b,normal)>=-.18f)nearest=Mathf.Min(nearest,b.magnitude);
+            }return Mathf.Clamp01(1-nearest/.6f);
+        }
         public FrozenMass SampleMass(Vector3 p,Func<int,FrozenMass> get=null)
         {
             get=get??Get;float fx=p.x-IceLandscape.MinX-.5f,fy=p.y-.5f,fz=p.z-IceLandscape.Front-.5f;int x=Mathf.FloorToInt(fx),y=Mathf.FloorToInt(fy),z=Mathf.FloorToInt(fz);float tx=fx-x,ty=fy-y,tz=fz-z;FrozenMass result=default;
@@ -232,7 +259,7 @@ namespace MeltAntarctica
             int gx=Mathf.FloorToInt(x-IceLandscape.MinX),gz=Mathf.FloorToInt(z-IceLandscape.Front);if(gx<0||gx>=NX||gz<0||gz>=NZ)return IceLandscape.OutsideHeight(x,z);
             if(edits.Count==0&&!emptyFixture)return IceLandscape.Bedrock(x,z)+IceLandscape.InitialDepth(x,z);
             float bed=IceLandscape.Bedrock(x,z);int highest=-1;for(int y=NY-1;y>=0;y--)if(Get(gx,y,gz).Total>0){highest=y;break;}if(highest<0)return bed;
-            for(float y=highest+2;y>=bed;y-=.2f)if(SampleDensity(new Vector3(x,y,z))>=.5f){float lo=y,hi=y+.2f;for(int i=0;i<7;i++){float mid=(lo+hi)*.5f;if(SampleDensity(new Vector3(x,mid,z))>=.5f)lo=mid;else hi=mid;}return Mathf.Max(bed,(lo+hi)*.5f);}return bed;
+            for(float y=highest+2;y>=bed;y-=.2f){var at=new Vector3(x,y,z);if(SurelyAir(at)||SampleDensity(at)<.5f)continue;float lo=y,hi=y+.2f;for(int i=0;i<7;i++){float mid=(lo+hi)*.5f;if(SampleDensity(new Vector3(x,mid,z))>=.5f)lo=mid;else hi=mid;}return Mathf.Max(bed,(lo+hi)*.5f);}return bed;
         }
         public float MeltCell(int id,float heat,FrozenFragment fragment=null,bool fading=false)
         {

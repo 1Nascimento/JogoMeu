@@ -68,8 +68,6 @@ namespace MeltAntarctica
             int Cell(int x,int y,int z)=>(z*cy+y)*cx+x;
             Vector3 Position(int x,int y,int z)=>new Vector3(IceLandscape.MinX+.5f+(origin.x+x)*Step,.5f+(origin.y+y)*Step,IceLandscape.Front+.5f+(origin.z+z)*Step);
             var masses=work.masses;
-            FrozenMass Cached(int id){var g=VolumeWorld.Grid(id);int x=g.x-cacheLow.x,y=g.y-cacheLow.y,z=g.z-cacheLow.z;return x>=0&&y>=0&&z>=0&&x<mx&&y<my&&z<mz?masses[(z*my+y)*mx+x]:default;}
-            Func<int,FrozenMass> fetch=Cached;
             var raw=Buffer(ref work.raw,rx*ry*rz);
             var support=Buffer(ref work.support,rx*ry*rz);
             var reference=Buffer(ref work.reference,rx*ry*rz);var delta=Buffer(ref work.delta,rx*ry*rz);bool deformed=false;float minimum=1,maximum=0;
@@ -226,11 +224,11 @@ namespace MeltAntarctica
             }
             var vertices=work.vertices;var outputNormals=work.outputNormals;var coordinates=work.coordinates;var colors=work.colors;var indices=work.indices;
             var remap=Buffer(ref work.remap,positions.Count);Array.Fill(remap,-1,0,positions.Count);
-            Func<int,FrozenMass> materialFetch=fetch;
+            var cache=new VolumeWorld.MassCache(masses,cacheLow,mx,my,mz);
             int OutputVertex(Vector3 p,Vector3 n){
                 int output=vertices.Count;vertices.Add(p-offset);coordinates.Add(p);outputNormals.Add(n);
-                var mass=world.SampleMass(p,materialFetch);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));
-                float snow=world.SurfaceSnowFraction(p,n,materialFetch);if(snow<1)snow=Mathf.Max(snow,world.SurfaceSnowCoverage(p,n,materialFetch));
+                var mass=world.SampleMass(p,in cache);colors.Add(new Color(1,Mathf.Clamp01(mass.snow/Mathf.Max(.00001f,mass.Total)),0,1));
+                float snow=world.SurfaceSnowFraction(p,n,in cache);if(snow<1)snow=Mathf.Max(snow,world.SurfaceSnowCoverage(p,n,in cache));
                 work.coverage.Add(new Vector2(snow,1));work.layer.Add(new Vector2(world.SnowLine(p),1));return output;
             }
             int Vertex(int i){if(remap[i]<0)remap[i]=OutputVertex(positions[i],normals[i].normalized);return remap[i];}

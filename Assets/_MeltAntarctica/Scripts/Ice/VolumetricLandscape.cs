@@ -25,6 +25,7 @@ namespace MeltAntarctica
         readonly List<Vector3Int> heatChunks=new List<Vector3Int>();readonly List<VolumeSurfaceNets.Job> group=new List<VolumeSurfaceNets.Job>();readonly HashSet<Vector3Int> pending=new HashSet<Vector3Int>();
         public bool IsPending(Vector3Int chunk)=>pending.Contains(chunk);
         bool GroupDone(){foreach(var j in group)if(!j.done)return false;return true;}
+        static readonly System.Threading.Tasks.ParallelOptions BuildOptions=new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=Mathf.Max(2,System.Environment.ProcessorCount-4)};
         public static int GroupRefreshes;public static long PrepareTicks;const int GroupLimit=40;int lastHeat=-1000;
         void FinishGroup(){GroupRefreshes++;foreach(var j in group){while(!j.done)System.Threading.Thread.Yield();}pending.Clear();
             // A failed build never leaves a chunk stuck on an old surface: it goes back to the dirty set and is rebuilt.
@@ -154,7 +155,12 @@ namespace MeltAntarctica
                     // One background task builds the whole group in parallel. Queuing one task per chunk cost the main
                     // thread several ms per group (each queue call wakes the thread pool). The jobs, their data and the
                     // resulting meshes are the same; FinishGroup still waits for every one of them.
-                    var batch=group.ToArray();System.Threading.Tasks.Task.Run(()=>System.Threading.Tasks.Parallel.For(0,batch.Length,i=>VolumeSurfaceNets.Compute(batch[i])));}
+                    // The build leaves four cores free, so Unity's own workers (physics, shadow culling, collider baking)
+                    // are not starved by it: with every core taken they waited and frames reached 100 ms. Lower thread
+                    // priority was tried instead and made other frames worse (the garbage collector waits for those threads).
+                    // Chunks are handed out one at a time: the heated ones come first and cost the most, and the default
+                    // ranges could queue several of them behind each other on one thread.
+                    var batch=group.ToArray();System.Threading.Tasks.Task.Run(()=>System.Threading.Tasks.Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0,batch.Length,1),BuildOptions,range=>{for(int i=range.Item1;i<range.Item2;i++)VolumeSurfaceNets.Compute(batch[i]);}));}
             }
             if(force)volume.heatSpots.Clear();
             // While something is melting, every chunk is built in the background groups: building even one smooth chunk
