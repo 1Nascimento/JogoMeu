@@ -53,7 +53,7 @@ namespace MeltAntarctica.Tests
         [UnityTest]public IEnumerator TutorialGoesAwayForGoodAfterTheFirstPurchase()
         {
             var g=Open();g.dinheiroInfinito=false;yield return null;g.StartGame(false,false);yield return null;var game=g.session.authority;var w=game.Player(0);
-            Assert.AreEqual(Tutorial.Running,TutorialState(g));Assert.AreEqual(TutorialStep.Melt,Get<TutorialStep>(g,"tutorialStep"));
+            Assert.IsTrue(Get<bool>(g,"tutorialShown"));Assert.AreEqual(TutorialStep.Melt,Get<TutorialStep>(g,"tutorialStep"));
             Assert.IsTrue(Get<bool>(g,"tutorialIceFound"));var ice=Get<Vector3>(g,"tutorialIce");Assert.Less(Vector3.Distance(ice,new Vector3(0,0,-9)),14,"The first ice is right outside the door");Assert.IsFalse(CentralLayout.Contains(ice));
             w.meltedVolume=(Tutorial.Goal(w)+.5)/CentralLayout.PayPerCubicMeter;yield return null;yield return null;Assert.AreEqual(TutorialStep.Report,Get<TutorialStep>(g,"tutorialStep"));
             foreach(var station in CentralLayout.Stations)Assert.Less(Vector3.Distance((Vector3)Call(g,"TutorialComputer",station),CentralLayout.Position(station)),3.2f,"The light sits on the computer, wherever it is");
@@ -62,12 +62,22 @@ namespace MeltAntarctica.Tests
             Call(g,"StopGame");UnityEngine.Object.Destroy(g.gameObject);yield return null;
             var again=Open();yield return null;again.StartGame(false,false);yield return null;Assert.AreEqual(Tutorial.Finished,TutorialState(again));Assert.IsFalse(Get<bool>(again,"tutorialShown"));
         }
-        [UnityTest]public IEnumerator WhoAlreadyPlayedDoesNotSeeTheTutorialUnlessTheyAskForIt()
+        // What happened to the first player: an empty expedition on disk and settings from before the tutorial.
+        [UnityTest]public IEnumerator EmptySaveStillGetsTheTutorial([Values]bool resume,[Values(0,1)]int version)
         {
-            WriteSave(10);var g=Open();yield return null;Assert.AreEqual(Tutorial.Finished,TutorialState(g));g.StartGame(false,true);yield return null;Assert.IsFalse(Get<bool>(g,"tutorialShown"));
-            Call(g,"SetTutorial",Tutorial.Waiting);yield return null;Assert.IsFalse(Get<bool>(g,"tutorialShown"),"Never in the middle of an old expedition");
-            g.StartGame(false,false);yield return null;Assert.IsTrue(Get<bool>(g,"tutorialShown"));
+            var e=new Expedition();e.AddPlayer(0);SaveStore.Write(save,e.state);
+            File.WriteAllText(Path.Combine(folder,"settings-v1.json"),version==0?"{\"english\":false}":"{\"english\":false,\"tutorial\":2,\"tutorialVersion\":1}");
+            var g=Open();yield return null;g.dinheiroInfinito=false;
+            if(resume)g.StartGame(false,true);else{Call(g,"NewGame",false);Call(g,"ConfirmNewGame");}
+            yield return null;yield return null;Assert.IsTrue(Get<bool>(g,"tutorialShown"));Assert.AreEqual(TutorialStep.Melt,Get<TutorialStep>(g,"tutorialStep"));
+        }
+        [UnityTest]public IEnumerator AdvancedExpeditionShowsNoTipsAndOffStaysOff()
+        {
+            WriteSave(10);var g=Open();yield return null;g.StartGame(false,true);yield return null;yield return null;Assert.IsFalse(Get<bool>(g,"tutorialShown"));Assert.AreEqual(Tutorial.On,TutorialState(g));
+            g.StartGame(false,false);yield return null;yield return null;Assert.IsTrue(Get<bool>(g,"tutorialShown"));
             Call(g,"SetTutorial",Tutorial.Finished);yield return null;Assert.IsFalse(Get<bool>(g,"tutorialShown"));
+            Call(g,"StopGame");UnityEngine.Object.Destroy(g.gameObject);yield return null;
+            var again=Open();yield return null;again.StartGame(false,false);yield return null;yield return null;Assert.IsFalse(Get<bool>(again,"tutorialShown"));
         }
         [UnityTest]public IEnumerator UnfinishedTutorialGoesOnAfterContinue()
         {

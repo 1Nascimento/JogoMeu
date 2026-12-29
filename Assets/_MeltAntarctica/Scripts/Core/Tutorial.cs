@@ -6,8 +6,8 @@ namespace MeltAntarctica
     // player, and any order works, because each step only asks what is still missing.
     public static class Tutorial
     {
-        // Values of PersonalSettings.tutorial.
-        public const int Waiting=0,Running=1,Finished=2;
+        // Values of PersonalSettings.tutorial. 1 also means on: the first version used it for "running".
+        public const int On=0,Finished=2;
         // Enough for the first power level of the starting dryer, whatever it costs.
         public static int Goal(Worker w)=>Expedition.UpgradePrice(w,0);
         public static int Earned(Worker w,bool infiniteMoney)=>(infiniteMoney?0:w.money)+w.ReportValue;

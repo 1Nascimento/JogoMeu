@@ -6,16 +6,18 @@ namespace MeltAntarctica
     public sealed partial class BetaGame
     {
         const float TutorialTick=1.6f;
-        TutorialStep tutorialStep;bool tutorialFresh,tutorialShown;string tutorialDone="";float tutorialDoneUntil,nextTutorialIce;Vector3 tutorialIce;bool tutorialIceFound;GUIStyle tutorialTitle;
-        void ResetTutorial(){tutorialFresh=tutorialShown=tutorialIceFound=false;tutorialDoneUntil=nextTutorialIce=0;}
-        // Whoever already had an expedition when the tutorial arrived knows the game.
-        void PrepareTutorial(){if(settings.tutorialVersion>0)return;settings.tutorialVersion=1;settings.tutorial=SaveArchive.Exists(savePath)?Tutorial.Finished:Tutorial.Waiting;}
+        TutorialStep tutorialStep;bool tutorialShown;string tutorialDone="";float tutorialDoneUntil,nextTutorialIce;Vector3 tutorialIce;bool tutorialIceFound;GUIStyle tutorialTitle;
+        void ResetTutorial(){tutorialShown=tutorialIceFound=false;tutorialDoneUntil=nextTutorialIce=0;}
+        // Version 1 turned the tips off for anyone with a save file, even an empty one. A save says nothing about the
+        // player: the tips show in any expedition still without its first purchase, until one is made or they are turned off.
+        void PrepareTutorial(){if(settings.tutorialVersion>1)return;settings.tutorialVersion=2;settings.tutorial=Tutorial.On;}
         void SetTutorial(int value){settings.tutorial=value;try{WriteSettings();}catch(Exception e){Debug.LogException(e);}}
         void UpdateTutorial(Worker me)
         {
             if(demoMode||smoke||exoSpectator||settings.tutorial==Tutorial.Finished){tutorialShown=false;return;}
-            if(settings.tutorial==Tutorial.Waiting){if(!tutorialFresh)return;SetTutorial(Tutorial.Running);}
             var step=Tutorial.Step(session.snapshot,me);
+            // An expedition already past the first purchase shows nothing and leaves the tips for a later one.
+            if(step==TutorialStep.Done&&!tutorialShown)return;
             if(tutorialShown&&step>tutorialStep){
                 tutorialDone=TutorialTitle(tutorialStep);tutorialDoneUntil=Time.unscaledTime+TutorialTick;
                 // The payment and the purchase already have their own sound.

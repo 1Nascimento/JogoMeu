@@ -19,7 +19,7 @@ Montar a linha agora são quatro peças: usina de energia, quebrador, usina de �
 - Com partida salva, o menu destaca **Continuar**, com o dinheiro e a % derretida. "Nova expedição" e "Criar sala LAN / IP" perguntam antes de trocar de partida.
 - Ao começar outra, a anterior é copiada para a pasta `old-expeditions`, ao lado do save, e volta pelo menu em **Partidas antigas**. Se a cópia falhar, a partida nova não começa. Ao recuperar uma, a atual fica guardada no lugar dela.
 - Um save que não abre não vira mais partida nova por cima dele. Uma sala que não abre (porta em uso) também não grava mais por cima do save.
-- Dicas do começo: três objetivos pequenos no canto, um de cada vez, com uma luz no lugar certo: derreter gelo, enviar o relatório e comprar a primeira melhoria. Somem quando a pessoa faz e não voltam. Quem já tem partida salva não as vê. Dá para ligar e desligar em Configurações.
+- Dicas do começo: três objetivos pequenos no canto, um de cada vez, com uma luz no lugar certo: derreter gelo, enviar o relatório e comprar a primeira melhoria. Somem na primeira compra e não voltam. Aparecem em partida nova e também em "Continuar", se nada foi comprado ainda. Dá para ligar e desligar em Configurações.
 - Testes e execuções automáticas usam uma pasta de save própria e não tocam na partida de quem joga.
 
 ## Relatórios perto da porta e valores das melhorias
